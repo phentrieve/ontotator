@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-28
+
 ### Added
 
 - Translation review: **Pair by hand** (#595, #640). Texts that **Check by segment pairs** cannot pair now offer **Pair by hand** (not for an empty translation or one without sentence ends, which has nothing to pair). **Next pair** under the rows lists the sentences no pair covers yet, with the next sentence of each text already selected, so a 1:1 pair is one Enter. `S` and `T` (or **+ Source sentence**, **+ Translated sentence**, or a tap) add the following sentence for n:m; with one side empty the pair is *Not in the translation* or *Not in the source*. Selections are contiguous, and pairs stay in reading order. A pair made this way is a segment pair with `origin: "manual"` and is marked ✎, as merged and split pairs now are. **⋯** › **Unpair** gives any pair's sentences back to Next pair and drops its check, with **Undo**. **Align again** keeps manual and checked pairs and aligns the rest anew, unpaired sentences included. Only the reviewer pairs, in the draft, as a working aid. No API change, no migration.
@@ -643,7 +645,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 First public release.
 
-[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.15.2...HEAD
+[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/phentrieve/ontotator/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/phentrieve/ontotator/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/phentrieve/ontotator/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/phentrieve/ontotator/compare/v0.14.1...v0.15.0
