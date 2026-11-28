@@ -475,8 +475,10 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
   const [composerSelection, setComposerSelection] = useState<PairSelection | null>(null);
   /** The last Unpair, for Undo while nothing else changed the pairs. */
   const [unpaired, setUnpaired] = useState<{ before: SegmentPair[]; after: SegmentPair[]; number: number } | null>(null);
+  /** Pair by hand was just chosen: Next pair takes the focus, which the vanished button had. */
+  const [pairingStarted, setPairingStarted] = useState(false);
   const pairByHand = () => {
-    setPairsFallback(null); setComposerSelection(null);
+    setPairsFallback(null); setComposerSelection(null); setPairingStarted(true);
     segmentPairsRef.current = []; setSegmentPairs([]);
   };
   const unpairAt = (index: number) => {
@@ -1184,7 +1186,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
           </div>}
           {pairsError && pairView && <p className="sentence-save-error" role="alert">Checked pairs are not saved. <Button size="sm" variant="quiet" onClick={() => { pairsPending.current = true; void sendPairs(); }}>Retry</Button></p>}
           {pairsOn && !readOnly && pairsFallback && <p className="translation-pairs-fallback" role="status">{pairsFallbackNote(pairsFallback, touchOnly)}</p>}
-          {pairsOn && !readOnly && pairsFallback && pairsFallback !== "empty" && <Button size="sm" onClick={pairByHand}
+          {pairsOn && !readOnly && pairsFallback && pairsFallback !== "empty" && pairsFallback !== "one-block" && <Button size="sm" onClick={pairByHand}
             title="Pair the sentences of the source and the translation yourself, one pair after another.">Pair by hand</Button>}
           {realignKept && pairView && <p className="translation-pairs-fallback" role="status">Aligning again would give unsure pairs, so your pairs were kept.</p>}
           {findOpen && pairView && <FindBar ref={findBar} onClose={closeFind} panes={findPanes} />}
@@ -1207,7 +1209,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
               {unpaired && unpaired.after === segmentPairs && <p className="pair-unpaired" role="status">{`Pair ${unpaired.number} unpaired; its sentences are selected under Next pair. `}
                 <Button size="sm" onClick={() => { changePairs(unpaired.before); setUnpaired(null); setComposerSelection(null); }}>Undo</Button></p>}
               {gaps.length > 0 && <PairComposer source={workspace.source.text} target={text} pairs={segmentPairs} gaps={gaps} selection={composerSelection}
-                sourceLang={sourceLanguage} targetLang={targetLanguage} blocked={showChanges ? "Turn off Show changes to pair sentences." : pairBusy ? "Wait a moment: the review is busy." : null} onSelect={setComposerSelection}
+                sourceLang={sourceLanguage} targetLang={targetLanguage} blocked={showChanges ? "Turn off Show changes to pair sentences." : pairBusy ? "Wait a moment: the review is busy." : null} onSelect={setComposerSelection} focusOnMount={pairingStarted}
                 onPair={next => { setUnpaired(null); changePairs(next); }} />}</>
             : <p className="task-loading" role="status">Aligning the texts…</p>}
           <p id="review-translation-note" className="translation-column-note">{showChanges

@@ -112,7 +112,7 @@ export const SegmentPairs = forwardRef<HTMLDivElement, SegmentPairsProps>(functi
           </div>;
       return <div key={`${pair.source.start}:${pair.translation.start}:${index}`} role="row" aria-rowindex={number + 1}
         className={`segment-pair is-${state}${paragraph ? " starts-paragraph" : ""}${isManual(pair) ? " is-manual" : ""}${doubtful ? " is-unsure" : ""}`} data-pair={index}>
-        <span role="cell" className="segment-pairs-number" aria-hidden="true">{number}{isManual(pair) && <span className="segment-manual" title="Paired by hand">✎</span>}</span>
+        <span role="cell" className="segment-pairs-number" aria-hidden="true">{number}{isManual(pair) && <span className="segment-manual" title="Paired, merged or split by hand">✎</span>}</span>
         <div role="cell" className="segment-cell segment-cell--source" data-side="source" data-start={pair.source.start} lang={sourceLang}>
           {sourceText === "" ? <span className="segment-empty" data-gutter="">Not in the source</span> : text(sourceText, `s${index}`)}
         </div>

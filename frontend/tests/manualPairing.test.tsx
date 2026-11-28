@@ -14,6 +14,8 @@ import { reviewWorkspace } from "./translationFixtures";
 const SOURCE = "The patient was admitted with headaches. She reported nausea and sensitivity to light. Blood pressure was 142/88 mmHg. We diagnosed a migraine.";
 const TRANSLATION = "Die Patientin wurde mit Kopfschmerzen aufgenommen. Sie berichtete über Übelkeit. Zudem bestand eine Lichtempfindlichkeit. Der Blutdruck betrug 142/88 mmHg. Wir stellten die Diagnose einer Migräne.";
 const options = { sourceLang: "en", targetLang: "de" };
+/** Eight source sentences for two translated ones: too different to align, but each text has sentence ends. */
+const LONG_SOURCE = `${SOURCE} The pulse was regular. An MRI was normal. She was sent home. A follow-up is planned.`;
 const texts = (pairs: readonly SegmentPair[]) => pairs.map(pair => [SOURCE.slice(pair.source.start, pair.source.end), TRANSLATION.slice(pair.translation.start, pair.translation.end)]);
 const gapsOf = (pairs: readonly SegmentPair[]) => unpairedGaps(pairs, SOURCE, TRANSLATION, options);
 const pairNext = (pairs: SegmentPair[], selection: Selection | null = null) => {
@@ -110,8 +112,8 @@ describe("pairing by hand", () => {
 describe("Next pair in the review", () => {
   function setup() {
     const base = reviewWorkspace();
-    const translation = "Die Patientin wurde mit Kopfschmerzen aufgenommen und berichtete über Übelkeit und Lichtempfindlichkeit und der Blutdruck war 142/88 mmHg und es ist eine Migräne";
-    const workspace = reviewWorkspace({ text: translation, draft: { ...base.draft, text: translation }, source: { ...base.source, text: SOURCE }, segment_pairs: null });
+    const translation = "Die Patientin wurde mit Kopfschmerzen aufgenommen und berichtete über Übelkeit und Lichtempfindlichkeit. Der Blutdruck war 142/88 mmHg und es ist eine Migräne.";
+    const workspace = reviewWorkspace({ text: translation, draft: { ...base.draft, text: translation }, source: { ...base.source, text: LONG_SOURCE }, segment_pairs: null });
     vi.spyOn(api, "listSourceObligations").mockResolvedValue([]);
     vi.spyOn(api, "listMyTasks").mockResolvedValue([]);
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: /min-width/.test(query), media: query, onchange: null,
@@ -133,21 +135,22 @@ describe("Next pair in the review", () => {
     const composer = screen.getByRole("region", { name: "Next pair" });
     expect(screen.queryByRole("table", { name: "Segment pairs" })).toBeNull();
     const source = within(composer).getByRole("group", { name: "Source (en), not paired" });
-    expect(within(source).getAllByRole("button")).toHaveLength(4);
+    expect(within(source).getAllByRole("button")).toHaveLength(8);
     expect(within(source).getAllByRole("button")[0].getAttribute("aria-pressed")).toBe("true");
-    // One translation sentence (no sentence ends): Pair 1:1, then S adds the next source sentence.
-    expect(within(composer).getByRole("button", { name: /Pair 1:1/ })).toBeTruthy();
-    fireEvent.keyDown(within(source).getAllByRole("button")[0], { key: "s" });
-    fireEvent.keyDown(within(source).getAllByRole("button")[0], { key: "s" });
-    fireEvent.keyDown(within(source).getAllByRole("button")[0], { key: "s" });
-    fireEvent.keyDown(composer, { key: "Enter" });
+    // Next pair has the focus the button had. Pair 1:1, then S adds the next source sentence: twice four to one.
+    expect(document.activeElement?.textContent).toContain("Pair 1:1");
+    for (let pair = 0; pair < 2; pair++) {
+      for (let i = 0; i < 3; i++) fireEvent.keyDown(screen.getByRole("region", { name: "Next pair" }), { key: "s" });
+      expect(within(screen.getByRole("region", { name: "Next pair" })).getByRole("button", { name: /Pair 4:1/ })).toBeTruthy();
+      fireEvent.keyDown(screen.getByRole("region", { name: "Next pair" }), { key: "Enter" });
+    }
     const table = await screen.findByRole("table", { name: "Segment pairs" });
-    expect(within(table).getAllByRole("row")).toHaveLength(2);
-    expect(table.querySelector(".segment-manual")?.getAttribute("title")).toBe("Paired by hand");
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(table.querySelector(".segment-manual")?.getAttribute("title")).toBe("Paired, merged or split by hand");
     expect(screen.queryByRole("region", { name: "Next pair" })).toBeNull();
     await settle();
     const saved = savePairs.mock.calls.at(-1)![1];
-    expect(saved.pairs).toEqual([expect.objectContaining({ origin: "manual", source: { start: 0, end: SOURCE.length }, checked: null })]);
+    expect(saved.pairs).toEqual([expect.objectContaining({ origin: "manual", source: { start: 0, end: SOURCE.length }, checked: null }), expect.objectContaining({ origin: "manual" })]);
     // Check it, then unpair it: the check goes, the sentences come back selected; Undo restores both.
     fireEvent.click(within(table).getByRole("button", { name: "Pair 1: Not checked" }));
     fireEvent.click(within(table).getByRole("button", { name: "Pair 1: change the pairing" }));
@@ -159,20 +162,20 @@ describe("Next pair in the review", () => {
     expect(await screen.findByRole("button", { name: "Pair 1: Checked" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Next pair" })).toBeNull();
     await settle();
-    expect(savePairs.mock.calls.at(-1)![1].pairs).toEqual([expect.objectContaining({ origin: "manual", checked: expect.stringMatching(/^[0-9a-f]{8}$/) })]);
+    expect(savePairs.mock.calls.at(-1)![1].pairs).toEqual([expect.objectContaining({ origin: "manual", checked: expect.stringMatching(/^[0-9a-f]{8}$/) }), expect.objectContaining({ origin: "manual", checked: null })]);
     await waitFor(() => expect(document.querySelector(".translation-pairs-fallback")).toBeNull());
   });
 
-  it("an empty translation has nothing to pair, so Pair by hand is not offered", async () => {
+  it.each([["an empty translation", "", "one of the texts is empty"], ["a translation without sentence ends", "Die Patientin hatte Kopfschmerzen und Übelkeit und eine Migräne", "no sentence ends"]])("%s has nothing to pair, so Pair by hand is not offered", async (_name, text, reason) => {
     const base = reviewWorkspace();
     vi.spyOn(api, "listSourceObligations").mockResolvedValue([]);
     vi.spyOn(api, "listMyTasks").mockResolvedValue([]);
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: /min-width/.test(query), media: query, onchange: null,
       addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: () => true })));
-    vi.spyOn(api, "openTranslationReview").mockResolvedValue(reviewWorkspace({ text: "", draft: { ...base.draft, text: "" }, source: { ...base.source, text: SOURCE }, segment_pairs: null }));
+    vi.spyOn(api, "openTranslationReview").mockResolvedValue(reviewWorkspace({ text, draft: { ...base.draft, text }, source: { ...base.source, text: SOURCE }, segment_pairs: null }));
     window.localStorage.setItem("ontotator.translationReview.segmentPairs.v1:alice", "1");
     render(<TranslationReviewScreen assignmentId={17} username="alice" onNavigate={vi.fn()} routeLeaveRef={{ current: null }} leaveGuardRef={{ current: null }} />);
-    await waitFor(() => expect(document.querySelector(".translation-pairs-fallback")?.textContent).toContain("one of the texts is empty"));
+    await waitFor(() => expect(document.querySelector(".translation-pairs-fallback")?.textContent).toContain(reason));
     expect(screen.queryByRole("button", { name: "Pair by hand" })).toBeNull();
   });
 });

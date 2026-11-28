@@ -15,6 +15,8 @@ export interface PairComposerProps {
   targetLang?: string;
   /** Why nothing can be paired now (Show changes is on, the review is busy); null when it can. */
   blocked?: string | null;
+  /** Focus the Pair button when Next pair appears (after Pair by hand or Unpair, whose buttons are gone). */
+  focusOnMount?: boolean;
   onSelect: (selection: Selection | null) => void;
   /** The pairs with the selection paired by hand. */
   onPair: (pairs: SegmentPair[]) => void;
@@ -51,6 +53,8 @@ export function PairComposer(props: PairComposerProps): JSX.Element {
     props.onPair(next);
     pairButton.current?.focus({ preventScroll: true });
   };
+  useEffect(() => { if (props.focusOnMount) pairButton.current?.focus({ preventScroll: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- on mount only
+  const canExtend = (side: Side) => !disabled && extendSide(selection, gaps, side) !== selection;
   const extend = (side: Side) => { if (!disabled) props.onSelect(extendSide(selection, gaps, side)); };
   const onKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
@@ -85,8 +89,8 @@ export function PairComposer(props: PairComposerProps): JSX.Element {
     <div className="pair-composer-lists">{list("source")}{list("translation")}</div>
     <div className="pair-composer-bar">
       <span className="pair-composer-muted" role="status">{selection ? `${selection.source.length} source · ${selection.translation.length} translated selected` : "Nothing selected"}</span>
-      <Button size="sm" disabled={disabled} onClick={() => extend("source")}>+ Source sentence <Kbd>S</Kbd></Button>
-      <Button size="sm" disabled={disabled} onClick={() => extend("translation")}>+ Translated sentence <Kbd>T</Kbd></Button>
+      <Button size="sm" disabled={!canExtend("source")} onClick={() => extend("source")}>+ Source sentence <Kbd>S</Kbd></Button>
+      <Button size="sm" disabled={!canExtend("translation")} onClick={() => extend("translation")}>+ Translated sentence <Kbd>T</Kbd></Button>
       <ReasonButton ref={pairButton} size="sm" variant="primary" reason={reason} onClick={commit}>{pairLabel(selection)} <Kbd>Enter</Kbd></ReasonButton>
     </div>
   </section>;

@@ -594,7 +594,7 @@ What for: pair the sentences yourself when Ontotator cannot pair the texts.
 3. If one sentence belongs with two, press `S` to add the next source sentence or `T` to add the next translated sentence, or click **+ Source sentence** or **+ Translated sentence**. The button then reads, for example, *Pair 1:2*. Click or tap a sentence to add it to the selection or remove it.
 4. If a sentence has no counterpart, unselect the other side. The button then reads *Not in the translation* or *Not in the source*.
 
-A row you paired yourself has ✎ next to its number (*Paired by hand*). You check, edit, merge and split it like any other row. Pairs are saved with your review, so they are kept when you reload. **Align again** keeps them and only fills in what is not paired yet. **Mark checked sentences** stays available: untick **Check by segment pairs** to use it. An empty translation cannot be paired.
+A row you paired, merged or split yourself has ✎ next to its number. You check, edit, merge and split it like any other row. Pairs are saved with your review, so they are kept when you reload. **Align again** keeps them and only fills in what is not paired yet. **Mark checked sentences** stays available: untick **Check by segment pairs** to use it. An empty translation, or one without sentence ends, cannot be paired: there is no **Pair by hand** then.
 
 **Show changes** also works in this view: the changed words are marked in the translation cells. You cannot edit while it is on. **Find in the texts** (`Ctrl+F`, on a Mac `Cmd+F`) searches both columns. **Couple scrolling** and **Show matching paragraph** are not shown here, because the rows already line up. **Mark checked sentences** is hidden while the rows are shown.
 
