@@ -166,6 +166,55 @@ for (const width of [1440, 390]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  test(`texts the aligner cannot pair are paired by hand: Next pair, n:m, Unpair with Undo, kept on reload (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 400 ? 900 : 844 });
+    const letter = texts(ALIGNMENT_SAMPLE.slice(0, 1));
+    const s = await scenario(page, { source: letter.source, target: letter.target.replace(/[.;:!?]/g, '') });
+    await loginExisting(page, s.users.reviewer);
+    await page.locator(`a[href="#/tasks/${s.assignment_id}"]`).click();
+    await page.getByRole('checkbox', { name: 'Check by segment pairs', exact: true }).check();
+    await page.getByRole('button', { name: 'Pair by hand', exact: true }).click();
+    const composer = page.getByRole('region', { name: 'Next pair', exact: true });
+    await expect(composer).toBeVisible();
+    await expect(page.locator('.translation-pairs-fallback')).toHaveCount(0);
+    const pairButton = composer.locator('.pair-composer-bar').getByRole('button').last();
+    // The translation is one block: two source sentences with it (S), then the rest as not in the translation.
+    await expect(pairButton).toContainText('Pair 1:1');
+    await composer.getByRole('button', { name: /\+ Source sentence/ }).click();
+    await expect(pairButton).toContainText('Pair 2:1');
+    await pairButton.click();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first().locator('.segment-manual')).toHaveAttribute('title', 'Paired by hand');
+    await expect(pairButton).toContainText('Not in the translation');
+    await pairButton.press('Enter');
+    await expect(rows(page)).toHaveCount(2);
+    if (width > 400) expect((await new AxeBuilder({ page }).include('.translation-pairs-view').analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    // Unpair the first row: its sentences are selected again; Undo brings it back.
+    await page.getByRole('button', { name: 'Pair 1: Not checked', exact: true }).click();
+    await page.getByRole('button', { name: 'Pair 1: change the pairing', exact: true }).click();
+    await page.getByRole('menuitem', { name: /Unpair/ }).click();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(pairButton).toContainText('Pair 2:1');
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Pair 1: Checked', exact: true })).toBeVisible();
+    await expect(page.locator('.translation-save-status')).toHaveText('Saved', { timeout: 15_000 });
+    await page.waitForTimeout(800);
+    const stored = await workspace(page, s.assignment_id!);
+    expect(stored.segment_pairs?.pairs.map(pair => pair.origin)).toEqual(['manual', 'manual']);
+    await page.reload();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(composer).toBeVisible();
+    if (process.env.SEGMENT_SHOTS) {
+      const folder = resolve(test.info().config.rootDir, '../../build/segment-pairs'); mkdirSync(folder, { recursive: true });
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: resolve(folder, `pair-by-hand-${width}.png`), fullPage: width < 400 });
+    }
+  });
+}
+
 test('screenshots for the pull request', async ({ browser }) => {
   test.skip(!process.env.SEGMENT_SHOTS, 'Only with SEGMENT_SHOTS=1.');
   const folder = resolve(test.info().config.rootDir, '../../build/segment-pairs'); mkdirSync(folder, { recursive: true });
