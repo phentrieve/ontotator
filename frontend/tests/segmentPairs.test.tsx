@@ -63,6 +63,9 @@ describe("segment pairs", () => {
     const split = splitPair(merged, SOURCE, TRANSLATION, 2, options)!;
     expect(slices(split, SOURCE, TRANSLATION).slice(2)).toEqual([["She is much better this morning;", "Heute Morgen geht es ihr deutlich besser."], ["she can go home today.", "Sie kann heute nach Hause."]]);
     expect(split.slice(2).every(pair => pair.origin === "manual")).toBe(true);
+    // Each half of a checked pair is a new pairing: both read "changed since checked".
+    const whole = splitPair(toggledPair(mergedWithNext(pairs, TRANSLATION, 2), TRANSLATION, 2), SOURCE, TRANSLATION, 2, options)!;
+    expect(whole.slice(2).map(pair => pairState(TRANSLATION, pair))).toEqual(["stale", "stale"]);
     // A pair of one short clause on each side has nothing to split.
     expect(splitPair(pairs, SOURCE, TRANSLATION, 1, options)).toBeNull();
     // Merging two checked pairs keeps the check.

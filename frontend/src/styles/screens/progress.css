@@ -64,6 +64,7 @@
 .progress-agreement { margin-bottom: var(--space-6); }
 .progress-heading-row { display: flex; align-items: center; gap: var(--space-2); }
 .progress-heading-row h2 { margin: 0; }
+.progress-agreement > .ui-help-text { margin: var(--space-2) 0 var(--space-3); }
 .progress-agreement h3 { margin: var(--space-5) 0 var(--space-2); font-size: var(--size-base); }
 .progress-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
 .progress-figures li { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); min-width: 0; }

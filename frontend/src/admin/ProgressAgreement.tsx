@@ -21,6 +21,13 @@ export function agreementBreakdown(pooled: AgreementPooled): BreakdownRow[] {
 
 /** Progress › Agreement (issue 600, decided in issue 636): the figures of agreement.csv for the current final results.
  * Leads only, like the route; for anyone else, or when it fails, the rest of Progress stays as it is. */
+/** The note under the breakdown: how many term differences are a parent and its child, in words that fit one or more. */
+export function hierarchyNote(credited: number, differences: number): string {
+  const why = "a difference in granularity rather than a conflict.";
+  if (differences === 1) return credited === 1 ? `The term difference is a parent and its child with the same values: ${why}` : "The term difference is not a parent and its child with the same values.";
+  return `${credited} of the ${differences} term differences ${credited === 1 ? "is" : "are"} a parent and its child with the same values: ${why}`;
+}
+
 export function ProgressAgreement({ projectKey, revision }: { projectKey: string; revision: number }): JSX.Element | null {
   const [value, setValue] = useState<ProjectAgreement | null>(null);
   const help = useHelp();
@@ -79,7 +86,7 @@ export function ProgressAgreement({ projectKey, revision }: { projectKey: string
             </tbody>
           </table>
         </div>
-        {termDifferences > 0 && <p className="muted progress-people-note">{`${pooled.hierarchy_credited} of the ${termDifferences} term differences are a parent and its child with the same values: a difference in granularity rather than a conflict.`}</p>}
+        {termDifferences > 0 && <p className="muted progress-people-note">{hierarchyNote(pooled.hierarchy_credited, termDifferences)}</p>}
 
         {value.annotator_pairs.length > 0 && <>
           <h3 id="progress-agreement-pairs">By pair of annotators</h3>
