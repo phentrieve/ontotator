@@ -315,7 +315,8 @@ export function mergedWithNext(pairs: readonly SegmentPair[], target: string, in
 
 /**
  * Splits one pair in two: the aligner picks the best two-pair split of its segments (clauses of a single sentence
- * count). Null when the pair has nothing to split on either side. The halves keep the pair's checked state.
+ * count). Null when the pair has nothing to split on either side. The halves of a checked pair read "changed since
+ * checked": each is a new pairing (one may even have an empty side) that was not checked as such.
  */
 export function splitPair(pairs: readonly SegmentPair[], source: string, target: string, index: number, options: AlignOptions = {}): SegmentPair[] | null {
   const pair = pairs[index];
@@ -347,7 +348,7 @@ export function splitPair(pairs: readonly SegmentPair[], source: string, target:
   }
   if (!best) return null;
   const state = pairState(target, pair);
-  const parts = best.parts.map(part => state === "checked" ? { ...part, checked: pairHash(target, part) } : state === "stale" ? { ...part, checked: pair.checked } : part);
+  const parts = best.parts.map(part => state === "open" ? part : { ...part, checked: STALE });
   return [...pairs.slice(0, index), ...parts, ...pairs.slice(index + 1)];
 }
 

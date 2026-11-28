@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { api, ApiError, type AgreementPooled, type ProjectAgreement } from "../src/api/client";
-import { agreementBreakdown, ProgressAgreement } from "../src/admin/ProgressAgreement";
+import { agreementBreakdown, hierarchyNote, ProgressAgreement } from "../src/admin/ProgressAgreement";
 
 // The worked example of docs/design/hierarchy-agreement.md (#600): six findings each, one equal,
 // three parent/child term conflicts with the same values, one sibling conflict, one each alone.
@@ -63,4 +63,11 @@ it("stays away for people who may not see the agreement", async () => {
   await vi.waitFor(() => expect(call).toHaveBeenCalled());
   await Promise.resolve();
   expect(container.innerHTML).toBe("");
+});
+
+it("words the parent/child note for one difference and for several (issue 668)", () => {
+  expect(hierarchyNote(1, 1)).toBe("The term difference is a parent and its child with the same values: a difference in granularity rather than a conflict.");
+  expect(hierarchyNote(0, 1)).toBe("The term difference is not a parent and its child with the same values.");
+  expect(hierarchyNote(1, 3)).toMatch(/^1 of the 3 term differences is a parent/);
+  expect(hierarchyNote(3, 4)).toMatch(/^3 of the 4 term differences are a parent/);
 });

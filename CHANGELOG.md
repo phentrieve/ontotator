@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Findings of the 0.16.0 acceptance (#668):
+  - Progress › **Agreement**: the note under the breakdown reads well for a single difference (*The term difference is a parent and its child …*, no longer *1 of the 1 term differences are …*), and the open help panel has room above and below.
+  - **Check by segment pairs**: splitting a checked pair (⋯ › **Split this pair**) makes both halves *changed since checked*. Each half is a new pairing that was not checked as such; until now both stayed checked.
+  - **Pair by hand**: with **Next pair** open in a wide window, the rows keep about half a screen and each sentence list about a third, and the view scrolls. Before, both were squeezed into one screen height (about three rows, and 1.5 sentences at 1280×720).
+
 ## [0.16.0] - 2026-11-28
 
 ### Added
