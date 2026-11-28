@@ -26,6 +26,8 @@ export interface SegmentPairsProps {
   onToggle: (index: number) => void;
   onMerge: (index: number) => void;
   onSplit: (index: number) => void;
+  /** Unpair (issue 595): the pair's sentences go back to Next pair, its check is dropped. */
+  onUnpair?: (index: number) => void;
   /** Pairs the aligner is not sure about: they are marked, for the reviewer to look at the pairing itself. */
   unsure?: ReadonlySet<number>;
   /** Whether a pair can be split (it has more than one segment, or a clause, on a side). */
@@ -110,7 +112,7 @@ export const SegmentPairs = forwardRef<HTMLDivElement, SegmentPairsProps>(functi
           </div>;
       return <div key={`${pair.source.start}:${pair.translation.start}:${index}`} role="row" aria-rowindex={number + 1}
         className={`segment-pair is-${state}${paragraph ? " starts-paragraph" : ""}${isManual(pair) ? " is-manual" : ""}${doubtful ? " is-unsure" : ""}`} data-pair={index}>
-        <span role="cell" className="segment-pairs-number" aria-hidden="true">{number}</span>
+        <span role="cell" className="segment-pairs-number" aria-hidden="true">{number}{isManual(pair) && <span className="segment-manual" title="Paired by hand">✎</span>}</span>
         <div role="cell" className="segment-cell segment-cell--source" data-side="source" data-start={pair.source.start} lang={sourceLang}>
           {sourceText === "" ? <span className="segment-empty" data-gutter="">Not in the source</span> : text(sourceText, `s${index}`)}
         </div>
@@ -126,6 +128,7 @@ export const SegmentPairs = forwardRef<HTMLDivElement, SegmentPairsProps>(functi
             { id: "merge-previous", label: "Merge with the pair above", disabled: index === 0 || disabled, onSelect: () => props.onMerge(index - 1) },
             { id: "merge-next", label: "Merge with the pair below", disabled: index === pairs.length - 1 || disabled, onSelect: () => props.onMerge(index) },
             { id: "split", label: "Split this pair", description: props.canSplit(index) ? undefined : "Nothing to split: one clause on each side.", disabled: disabled || !props.canSplit(index), onSelect: () => props.onSplit(index) },
+            ...(props.onUnpair ? [{ id: "unpair", label: "Unpair", description: "Its sentences go back to Next pair, unchecked.", disabled, onSelect: () => props.onUnpair?.(index) }] : []),
           ]} />}
         </div>
       </div>;

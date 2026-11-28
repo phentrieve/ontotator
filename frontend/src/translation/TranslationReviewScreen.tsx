@@ -37,6 +37,8 @@ import { isChecked, rebaseMarks, resolveMarks, restored, splitSentences, storedM
 import { formatTime } from "../app/submissionLabels";
 import { alignTexts, assessAlignment, isManual, canSplitPair, carryChecks, mergedWithNext, pairsFit, pairsFromSentenceMarks, pairState, precheckAlignment, rebasePairs, securePairs, splitPair, textHash, toggledPair, unsurePairs, type LowConfidenceReason, type SegmentPair } from "./alignment";
 import { PairCount, SegmentPairs } from "./SegmentPairs";
+import { PairComposer } from "./PairComposer";
+import { unpair, unpairedGaps, type Selection as PairSelection } from "./manualPairing";
 import { FindBar, type FindBarHandle, type FindHit } from "./FindBar";
 import { indexCells } from "./textRanges";
 import { diffTextBounded } from "./textDiff";
@@ -463,6 +465,26 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
     const assessed = assessAlignment(workspace.source.text, text, fresh, alignOptions);
     setRealignKept(!assessed.usable);
     if (assessed.usable) changePairs(fresh);
+  };
+  /**
+   * Pairing by hand (issue 595): the sentences no pair covers are offered under the rows as Next pair. That is every
+   * sentence after Pair by hand on texts the aligner cannot pair, and the sentences of a pair after Unpair.
+   */
+  const gaps = useMemo(() => pairView && segmentPairs ? unpairedGaps(segmentPairs, workspace.source.text, text, alignOptions) : [],
+    [pairView, segmentPairs, text, workspace.source.text, alignOptions]);
+  const [composerSelection, setComposerSelection] = useState<PairSelection | null>(null);
+  /** The last Unpair, for Undo while nothing else changed the pairs. */
+  const [unpaired, setUnpaired] = useState<{ before: SegmentPair[]; after: SegmentPair[]; number: number } | null>(null);
+  const pairByHand = () => {
+    setPairsFallback(null); setComposerSelection(null);
+    segmentPairsRef.current = []; setSegmentPairs([]);
+  };
+  const unpairAt = (index: number) => {
+    const before = segmentPairsRef.current;
+    if (!before) return;
+    const result = unpair(before, index, workspace.source.text, text, alignOptions);
+    setUnpaired({ before, after: result.pairs, number: index + 1 });
+    changePairs(result.pairs); setComposerSelection(result.selection);
   };
   const unsure = useMemo(() => pairView && segmentPairs ? unsurePairs(workspace.source.text, text, segmentPairs, alignOptions) : new Set<number>(),
     [pairView, segmentPairs, text, workspace.source.text, alignOptions]);
@@ -1158,10 +1180,12 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
           {pairView && <div className="translation-tools-end">
             {segmentPairs && <PairCount target={text} pairs={segmentPairs} />}
             <Button size="sm" onClick={nextUncheckedPair} disabled={!segmentPairs || segmentPairs.every(pair => pairState(text, pair) === "checked")}>Next unchecked</Button>
-            <Button size="sm" onClick={realign} disabled={pairBusy || showChanges} title="Align the texts again. Checked pairs and pairs you merged or split stay as they are.">Align again</Button>
+            <Button size="sm" onClick={realign} disabled={pairBusy || showChanges} title="Align the texts again. Checked pairs and pairs you merged, split or paired by hand stay as they are.">Align again</Button>
           </div>}
           {pairsError && pairView && <p className="sentence-save-error" role="alert">Checked pairs are not saved. <Button size="sm" variant="quiet" onClick={() => { pairsPending.current = true; void sendPairs(); }}>Retry</Button></p>}
           {pairsOn && !readOnly && pairsFallback && <p className="translation-pairs-fallback" role="status">{pairsFallbackNote(pairsFallback, touchOnly)}</p>}
+          {pairsOn && !readOnly && pairsFallback && pairsFallback !== "empty" && <Button size="sm" onClick={pairByHand}
+            title="Pair the sentences of the source and the translation yourself, one pair after another.">Pair by hand</Button>}
           {realignKept && pairView && <p className="translation-pairs-fallback" role="status">Aligning again would give unsure pairs, so your pairs were kept.</p>}
           {findOpen && pairView && <FindBar ref={findBar} onClose={closeFind} panes={findPanes} />}
           {marksError && marking && <p className="sentence-save-error" role="alert">Checked sentences are not saved. <Button size="sm" variant="quiet" onClick={() => { pendingMarks.current ??= marks; sendMarks(); }}>Retry</Button></p>}
@@ -1169,7 +1193,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
         </div>
         {pairView && <div className="translation-pairs-view">
           {segmentPairs
-            ? <SegmentPairs ref={setPairsElement} source={workspace.source.text} target={text} pairs={segmentPairs} sourceLang={sourceLanguage} targetLang={targetLanguage}
+            ? <>{(segmentPairs.length > 0 || gaps.length === 0) && <SegmentPairs ref={setPairsElement} source={workspace.source.text} target={text} pairs={segmentPairs} sourceLang={sourceLanguage} targetLang={targetLanguage}
                 changes={pairsChanges} unsure={unsure} editable={!showChanges && !pairBusy} disabled={pairBusy} showInvisibles={showInvisibles} editing={editingPair}
                 onEditStart={setEditingPair} onEditEnd={() => setEditingPair(null)}
                 onEditPair={(index, value) => {
@@ -1179,11 +1203,16 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
                 onToggle={index => changePairs(toggledPair(segmentPairs, text, index))}
                 onMerge={index => changePairs(mergedWithNext(segmentPairs, text, index))}
                 onSplit={index => { const next = splitPair(segmentPairs, workspace.source.text, text, index, alignOptions); if (next) changePairs(next); }}
-                canSplit={index => canSplitPair(workspace.source.text, text, segmentPairs[index])} />
+                canSplit={index => canSplitPair(workspace.source.text, text, segmentPairs[index])} onUnpair={unpairAt} />}
+              {unpaired && unpaired.after === segmentPairs && <p className="pair-unpaired" role="status">{`Pair ${unpaired.number} unpaired; its sentences are selected under Next pair. `}
+                <Button size="sm" onClick={() => { changePairs(unpaired.before); setUnpaired(null); setComposerSelection(null); }}>Undo</Button></p>}
+              {gaps.length > 0 && <PairComposer source={workspace.source.text} target={text} pairs={segmentPairs} gaps={gaps} selection={composerSelection}
+                sourceLang={sourceLanguage} targetLang={targetLanguage} blocked={showChanges ? "Turn off Show changes to pair sentences." : pairBusy ? "Wait a moment: the review is busy." : null} onSelect={setComposerSelection}
+                onPair={next => { setUnpaired(null); changePairs(next); }} />}</>
             : <p className="task-loading" role="status">Aligning the texts…</p>}
           <p id="review-translation-note" className="translation-column-note">{showChanges
             ? "Each row is one pair: a part of the source and its translation. Turn off Show changes to edit."
-            : "Each row is one pair: a part of the source and its translation. Check a pair with the box at the end of its row. Click a translation to edit it. Use ⋯ to merge or split pairs."}</p>
+            : "Each row is one pair: a part of the source and its translation. Check a pair with the box at the end of its row. Click a translation to edit it. Use ⋯ to merge, split or unpair pairs."}</p>
         </div>}
         {!pairView && <div className={`translation-columns${comparison ? " translation-columns--comparison" : ""}`}>
           <div className="translation-column">
