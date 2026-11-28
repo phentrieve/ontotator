@@ -1,4 +1,4 @@
-import{i as e,n as t,r as n,s as r,t as i}from"./index-IBJkOKaY.js";import{n as a,t as o}from"./lib-CfKTiE0j.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
+import{i as e,n as t,r as n,s as r,t as i}from"./index-BCmgp2_b.js";import{n as a,t as o}from"./lib-Cykw6bCk.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
 
 This handbook explains how to work with Ontotator in the browser. It is for everyone who uses the app: annotators, translation reviewers, consolidators, leads and system administrators. It describes the version of Ontotator that you open it from. If you run the server, read the [server operations guide (for server operators)](../operations.md) instead.
 
@@ -981,11 +981,23 @@ What for: see which part of the source belongs to which part of the translation,
 2. Read the row, then click the box at the end of the row to mark the pair as checked. The row turns green. Click the box again to remove the mark.
 3. Click a translation to edit it. It becomes a text box for that pair. Press Esc or click elsewhere when you are done. If the pair was checked, it turns amber, and the head counts it as *changed*. Read it again, then click its box to check it again. Pairs you did not edit keep their marks.
 4. If a pair is wrong, click **⋯** at the end of its row: **Merge with the pair above**, **Merge with the pair below** or **Split this pair**. A pair that joins a checked and an unchecked pair turns amber.
-5. **Next unchecked** jumps to the first pair that is not checked. **Align again** pairs the texts anew, for example after many edits. Checked pairs and pairs you merged or split stay as they are.
+5. **Next unchecked** jumps to the first pair that is not checked. **Align again** pairs the texts anew, for example after many edits. Checked pairs and pairs you merged, split or paired by hand stay as they are.
+6. To pair a row's sentences differently, choose **⋯** › **Unpair**. The row goes away with its check. Its sentences go back to **Next pair** under the rows, already selected, so you can pair them again (see below). **Undo** brings the row back with its check.
 
 The head above the rows shows how many pairs are checked, for example *12 of 55 pairs checked · 1 changed*. A row that reads *Not in the translation* has a source part without a translation; read it carefully. A row that reads *Pairing unsure* may be paired wrongly, often next to a sentence the translation left out: compare it with the rows around it, and merge or split with **⋯** if it is wrong.
 
 If the texts cannot be paired: some texts cannot be paired with confidence: an empty translation, a translation without sentence ends, very different numbers of sentences, a translation that misses a whole section or most of the source's numbers, or a very long text. Then the texts are shown as usual, with a note such as *These texts cannot be shown as pairs: the texts have very different numbers of sentences.* The box stays ticked, but nothing is paired and nothing is saved for pairs. Check the texts as usual; to tick what you checked, use **Mark checked sentences**. Pairs and marks saved earlier are kept. **Align again** never replaces your pairs with unsure ones: it says *Aligning again would give unsure pairs, so your pairs were kept.*
+
+#### Pair by hand
+
+What for: pair the sentences yourself when Ontotator cannot pair the texts.
+
+1. Under the note, click **Pair by hand**. **Next pair** opens: on the left the source sentences not paired yet, on the right the translated ones.
+2. The next sentence of each text is already selected. If they belong together, press Enter or click the **Pair** button (it reads *Pair 1:1*). The pair appears as a row above, and the next two sentences are selected.
+3. If one sentence belongs with two, press \`S\` to add the next source sentence or \`T\` to add the next translated sentence, or click **+ Source sentence** or **+ Translated sentence**. The button then reads, for example, *Pair 1:2*. Click or tap a sentence to add it to the selection or remove it.
+4. If a sentence has no counterpart, unselect the other side. The button then reads *Not in the translation* or *Not in the source*.
+
+A row you paired yourself has ✎ next to its number (*Paired by hand*). You check, edit, merge and split it like any other row. Pairs are saved with your review, so they are kept when you reload. **Align again** keeps them and only fills in what is not paired yet. **Mark checked sentences** stays available: untick **Check by segment pairs** to use it. An empty translation cannot be paired.
 
 **Show changes** also works in this view: the changed words are marked in the translation cells. You cannot edit while it is on. **Find in the texts** (\`Ctrl+F\`, on a Mac \`Cmd+F\`) searches both columns. **Couple scrolling** and **Show matching paragraph** are not shown here, because the rows already line up. **Mark checked sentences** is hidden while the rows are shown.
 
