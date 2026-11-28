@@ -185,7 +185,7 @@ for (const width of [1440, 390]) {
     await expect(pairButton).toContainText('Pair 2:1');
     await pairButton.click();
     await expect(rows(page)).toHaveCount(1);
-    await expect(rows(page).first().locator('.segment-manual')).toHaveAttribute('title', 'Paired by hand');
+    await expect(rows(page).first().locator('.segment-manual')).toHaveAttribute('title', 'Paired, merged or split by hand');
     await expect(pairButton).toContainText('Not in the translation');
     await pairButton.press('Enter');
     await expect(rows(page)).toHaveCount(2);
