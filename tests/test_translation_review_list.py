@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from auth_harness import logged_in
+from legacy_query import legacy_queries
 from t1_builders import bundle, native_unit, translation_unit
 from t1_fixtures import create_project, run_import
 from test_auth_api import _app
@@ -66,7 +67,8 @@ def review(client, assignment_id, form, text=None):
         json={"expected_revision": 0, "text": text or current, "form": form},
     )
     assert saved.status_code == 200, saved.text
-    submitted = client.post(url + "/submit", json={"expected_revision": 1})
+    with legacy_queries(form["decision"] == "query"):
+        submitted = client.post(url + "/submit", json={"expected_revision": 1})
     assert submitted.status_code == 200, submitted.text
     return submitted.json()
 

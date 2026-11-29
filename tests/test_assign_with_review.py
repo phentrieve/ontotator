@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from auth_harness import HARNESS, logged_in
+from legacy_query import legacy_queries
 from sqlalchemy import select, update
 from t1_builders import bundle, correction_unit, native_unit, translation_unit
 from t1_fixtures import create_project, run_import
@@ -108,9 +109,10 @@ def decide(env, review_id, decision, text="Zieltext"):
         },
     )
     assert saved.status_code == 200, saved.text
-    submitted = env.reviewer.post(
-        f"{url}/submit", json={"expected_revision": saved.json()["revision"]}
-    )
+    with legacy_queries(decision == "query"):
+        submitted = env.reviewer.post(
+            f"{url}/submit", json={"expected_revision": saved.json()["revision"]}
+        )
     assert submitted.status_code == 200, submitted.text
     return submitted.json()
 

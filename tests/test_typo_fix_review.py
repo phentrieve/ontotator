@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from browser_server import TEST_PASSWORD
 from fastapi.testclient import TestClient
+from legacy_query import legacy_queries
 from sqlalchemy import select
 from test_browser_lead_workflow_fixture import client as client
 from test_browser_lead_workflow_fixture import lead_rows, scenario
@@ -127,11 +128,12 @@ class Lead:
             headers=headers,
         )
         assert saved.status_code == 200, saved.text
-        done = self.client.post(
-            f"{path}/submit",
-            json={"expected_revision": saved.json()["revision"]},
-            headers=headers,
-        )
+        with legacy_queries(decision == "query"):
+            done = self.client.post(
+                f"{path}/submit",
+                json={"expected_revision": saved.json()["revision"]},
+                headers=headers,
+            )
         assert done.status_code == 200, done.text
         workspace: dict[str, Any] = opened
         return workspace

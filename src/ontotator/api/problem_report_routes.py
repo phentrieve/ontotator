@@ -14,6 +14,7 @@ from ontotator.application.problem_reports import (
     ReportAction,
 )
 from ontotator.auth.audit import Actor
+from ontotator.domain.errors import AccessDenied
 from ontotator.domain.problem_reports import ReportKind
 
 router = APIRouter(prefix="/api/v1", tags=["problem-reports"])
@@ -52,6 +53,14 @@ def report(
     request: Request,
     principal: PrincipalDep,
 ) -> ProblemReportView:
+    # Issue 597: an API token only asks the lead; a text problem pauses work
+    # and is reported in the browser.
+    if principal.token is not None and body.kind != "question":
+        raise AccessDenied(
+            "TOKEN_NOT_ALLOWED",
+            "A problem report needs a browser session; an API token can only"
+            " ask the lead (kind 'question').",
+        )
     return ProblemReportService(request.app.state.repo.db).report(
         get_access(request),
         Actor.user(principal.user_id, principal.username),

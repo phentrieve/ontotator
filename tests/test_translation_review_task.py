@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 import pytest
 from auth_harness import HARNESS, grant, logged_in
+from legacy_query import legacy_queries
 from sqlalchemy import delete, event, func, insert, select, update
 from t1_builders import bundle, correction_unit, native_unit, translation_unit
 from t1_fixtures import create_project, run_import
@@ -384,6 +385,36 @@ def test_review_http_round_trip_qualification_history_reopen_and_current_metadat
     )
 
 
+def test_the_api_refuses_a_new_query_review(case_env):
+    """Issue 597: Query is retired; the draft keeps it, the submit is refused."""
+    env = case_env
+    row = assigned(env)
+    assert (
+        env.alice.patch(
+            "/api/v1/me/profile", json={"qualification": "Clinical reviewer"}
+        ).status_code
+        == 200
+    )
+    url = f"/api/v1/translation-reviews/{row['id']}"
+    workspace = env.alice.get(url).json()
+    form = {
+        "decision": "query",
+        "clinical_change": True,
+        "categories": ["source"],
+        "rationale": "Is the dose in the source right?",
+    }
+    body = {"expected_revision": 0, "text": workspace["text"], "form": form}
+    assert env.alice.put(url + "/draft", json=body).status_code == 200
+    refused = env.alice.post(url + "/submit", json={"expected_revision": 1})
+    assert refused.status_code == 422, refused.text
+    assert refused.json() == {
+        "code": "REVIEW_DECISION_RETIRED",
+        "details": {"decision": "query"},
+    }
+    again = env.alice.get(url).json()
+    assert again["submitted_record"] is None and again["draft"]["revision"] == 1
+
+
 @pytest.mark.parametrize(
     "form",
     [
@@ -429,7 +460,9 @@ def test_my_tasks_names_the_decision_of_a_submitted_review(case_env, form):
     assert env.alice.put(url + "/draft", json=body).status_code == 200
     # A draft is no decision yet.
     assert mine()["review_decision"] is None
-    submitted = env.alice.post(url + "/submit", json={"expected_revision": 1})
+    # Issue 597: a query is an old review, kept as data.
+    with legacy_queries(form["decision"] == "query"):
+        submitted = env.alice.post(url + "/submit", json={"expected_revision": 1})
     assert submitted.status_code == 200, submitted.text
     assert (mine()["status"], mine()["review_decision"]) == (
         "submitted",

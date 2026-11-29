@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 import pytest
 from conftest import call
-from contract import scope, spec
+from contract import response_schema, scope, spec
 from fake_api import PT_A, FakeApi, marked, token_view
 from mcp import Client
 from shapes import build, page, panel, row, submission, work
@@ -362,6 +362,9 @@ def _arguments(folder: Path) -> dict[str, dict[str, Any]]:
             "reason": "Text replaced",
             "confirm": True,
         },
+        "ask_lead": {"assignment_id": 4, "question": "Which term?", "confirm": True},
+        "list_questions": {"project": "p"},
+        "answer_question": {"report_id": "q1", "answer": "This one.", "confirm": True},
         "preview_change": {
             "tool": "withdraw_open_tasks",
             "arguments": {
@@ -458,6 +461,15 @@ def _flows(fake: FakeApi) -> None:
     fake.on(
         "POST", f"{P}/work-plans/bulk/preview", build("BulkPreview", revisions={"c": 1})
     )
+    # answer_question: an open question (act_on_problem_report takes any
+    # report). The rest of the report is what the fake makes of its schema.
+    report = "/api/v1/problem-reports/{report_id}"
+
+    def open_question(_request: httpx.Request) -> dict[str, Any]:
+        made: dict[str, Any] = fake.synth(response_schema("GET", report))
+        return made | {"kind": "question", "state": "open", "proposed_text": None}
+
+    fake.on("GET", report, open_question)
     change = build("ModeChangeView", change_id=1, restorable=True)
     fake.on(
         "GET",

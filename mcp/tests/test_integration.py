@@ -952,3 +952,66 @@ async def test_a_blinded_consolidator_reads_the_inputs_of_their_task(
                 "get_consolidation_inputs",
                 {"assignment_id": task["assignment_id"]},
             )
+
+
+@pytest.mark.anyio
+async def test_a_reviewer_asks_and_the_lead_answers_with_the_wording(
+    live: dict[str, str],
+) -> None:
+    """Issue 597, step 3: ask_lead with a reviewer's token, list_questions and
+    answer_question with the lead's, against the real routes. A token asks
+    only; a problem report stays a browser step."""
+    made = _scenario(live, "QUESTION_FOR_LEAD")
+    project = made["project"]
+    reviewer = made["tokens"]["ana"]
+    ask = made["tasks"]["ask"]
+    async with Client(_server(live, reviewer, read_content=True)) as client:
+        mine = await call(client, "list_questions", {"project": project})
+        assert [q["report_id"] for q in mine["items"]] == [made["report_id"]]
+        args = {
+            "assignment_id": ask,
+            "question": "Is the dose per day?",
+            "quote": "generalized hypotonia",
+        }
+        dry = await call(client, "ask_lead", args)
+        assert dry["applied"] is False and dry["plan"]["task"]["id"] == ask
+        done = await call(client, "ask_lead", args | {"confirm": True})
+        asked = done["question"]
+        assert asked["state"] == "open" and asked["pauses"] is False
+        assert asked["quote"] == "generalized hypotonia"
+    # A text problem through a token is refused; the route takes questions.
+    refused = httpx.post(
+        f"{live['url']}/api/v1/assignments/{ask}/problem-reports",
+        headers={"Authorization": f"Bearer {reviewer}"},
+        json={
+            "request_id": "token-problem",
+            "expected_workflow_revision": 0,
+            "reason": "The text is cut off.",
+        },
+        timeout=30,
+    )
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "TOKEN_NOT_ALLOWED"
+    async with Client(_server(live, made["token"])) as lead:
+        listed = await call(lead, "list_questions", {"project": project})
+        assert listed["count"] == 2
+        [old] = [q for q in listed["items"] if q["report_id"] == made["report_id"]]
+        assert old["has_proposed_text"] and "proposed_text" not in old
+        take = {
+            "report_id": made["report_id"],
+            "answer": "Yes, the long form.",
+            "take_proposed_text": True,
+        }
+        dry = await call(lead, "answer_question", take)
+        assert dry["plan"]["available"] is True
+        assert dry["plan"]["change"]["passages_changed"] == 1
+        done = await call(
+            lead,
+            "answer_question",
+            take | {"confirm": True, "preview_token": dry["preview_token"]},
+        )
+        assert done["applied"] is True
+        assert done["question"]["state"] == "resolved"
+        assert done["question"]["took_proposed_text"] is True
+        again = await call(lead, "answer_question", take)
+        assert again["plan"]["reason"] == "not_open"

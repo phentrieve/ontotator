@@ -239,6 +239,27 @@ HINTS: dict[str, str] = {
         "Accepting the version as it is (decision 'unchanged') needs an answer"
         " to the reviewer's question: pass answer."
     ),
+    # Questions to the lead (#553, #597).
+    "QUESTION_ANSWER_NOT_AVAILABLE": (
+        "The question cannot be answered this way; get_problem_report shows its"
+        " current state."
+    ),
+    "QUESTION_ANSWER_NOT_AVAILABLE/quote_not_found": (
+        "The quoted passage is no longer in the reviewer's text exactly once, so"
+        " the wording cannot be taken. Answer without take_proposed_text."
+    ),
+    "QUESTION_ANSWER_NOT_AVAILABLE/no_open_review": (
+        "The reviewer's translation review is no longer open, so the wording"
+        " cannot be taken. Answer without take_proposed_text."
+    ),
+    "QUESTION_ANSWER_NOT_AVAILABLE/not_a_question": (
+        "This is a problem report, not a question: decide it with"
+        " act_on_problem_report."
+    ),
+    "QUESTION_PARTS_INVALID": (
+        "Check quote and proposed_text: a wording needs a quote, and each is at"
+        " most 2000 characters."
+    ),
 }
 
 

@@ -110,7 +110,13 @@ def review_translation(
         text=text if text is not None else opened.text,
         form=form,
     )
-    return review.submit(access, assignment_id, expected_revision=revision)
+    # Issue 597: a query is an old review, kept as data.
+    return review.submit(
+        access,
+        assignment_id,
+        expected_revision=revision,
+        legacy_query=decision == "query",
+    )
 
 
 def wait_for_jobs(scenario: Scenario, timeout: float = 30) -> None:

@@ -1077,8 +1077,19 @@ class TranslationReviewService:
             return result
 
     def submit(
-        self, access: Access, assignment_id: int, *, expected_revision: int
+        self,
+        access: Access,
+        assignment_id: int,
+        *,
+        expected_revision: int,
+        legacy_query: bool = False,
     ) -> TranslationReviewRecord:
+        """Submit the draft as the review.
+
+        Issue 597: a new review is never a query; questions go to the lead
+        with Ask the lead. ``legacy_query`` lets test fixtures build the old
+        reviews that are still stored and decided; no route passes it.
+        """
         import hashlib
 
         with self.db.transaction() as conn:
@@ -1107,6 +1118,8 @@ class TranslationReviewService:
                 raise DomainError(
                     "REVIEW_INVALID", {"issues": [LEAD_CORRECTION_DECISION]}
                 )
+            if form.decision == "query" and not legacy_query:
+                raise DomainError("REVIEW_DECISION_RETIRED", {"decision": "query"})
             issues = check_review(
                 form,
                 machine_text=machine,

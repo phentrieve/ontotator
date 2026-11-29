@@ -260,7 +260,9 @@ ROUTE_SCOPES: Mapping[tuple[str, str], RouteScope] = {
     ("GET", "/api/v1/problem-reports/{report_id}/pause-candidates"): "read",
     ("POST", "/api/v1/problem-reports/{report_id}/seen"): SESSION,
     ("POST", "/api/v1/problem-reports/{report_id}/actions"): "project-admin",
-    ("POST", "/api/v1/assignments/{assignment_id}/problem-reports"): SESSION,
+    # Issue 597: a token asks the lead (kind "question", MCP ask_lead) as its
+    # owner; a text problem report stays a browser step (the route refuses it).
+    ("POST", "/api/v1/assignments/{assignment_id}/problem-reports"): "project-admin",
     # Annotation, review and translation review work: browser only
     ("POST", "/api/v1/assignments/{assignment_id}/open"): SESSION,
     ("POST", "/api/v1/rounds/{round_id}/open"): SESSION,
@@ -387,6 +389,9 @@ PROJECT_RESOLVED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/assignments/{assignment_id}/rounds"),
         ("POST", "/api/v1/assignments/{assignment_id}/rounds"),
         ("GET", "/api/v1/assignments/{assignment_id}/round-sources"),
+        # Questions to the lead (issue 597): ProblemReportService._prepare
+        # finds the task's project with AssignmentService._locate.
+        ("POST", "/api/v1/assignments/{assignment_id}/problem-reports"),
         # Problem reports: ProblemReportService._readable.
         ("GET", "/api/v1/problem-reports/{report_id}"),
         ("GET", "/api/v1/problem-reports/{report_id}/pause-candidates"),

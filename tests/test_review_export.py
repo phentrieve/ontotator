@@ -57,7 +57,10 @@ def submit(env, decision="accepted_unchanged", text="Übersetzt"):
         else None,
     )
     return env.service.submit(
-        env.accesses["alice"], env.ids["alice"], expected_revision=rev
+        env.accesses["alice"],
+        env.ids["alice"],
+        expected_revision=rev,
+        legacy_query=decision == "query",
     )
 
 

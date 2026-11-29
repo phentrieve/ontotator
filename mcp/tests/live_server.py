@@ -43,7 +43,8 @@ def register_scenario_route(app: FastAPI) -> None:
     ``browser_consolidation_scenarios``; ``blind-consolidation`` the same
     text consolidated by ``adj`` with annotator names hidden, with personal
     ``read`` tokens of ``adj`` and of the annotator ``ann-0001`` in
-    ``tokens``; every other name is a Documents scenario
+    ``tokens``; ``QUESTION_FOR_LEAD`` comes with a ``read`` and
+    ``project-admin`` token of its reviewer ``ana``; every other name is a Documents scenario
     (``browser_documents_scenarios.registry``) or a lead workflow scenario
     (``browser_lead_workflow_scenarios.BUILDERS``)."""
 
@@ -54,6 +55,7 @@ def register_scenario_route(app: FastAPI) -> None:
         from browser_documents_scenarios import registry
 
         people: tuple[str, ...] = ()
+        scopes = ["read"]
         if name == "consolidation":
             built = consolidation.build(app, started=False)
         elif name == "blind-consolidation":
@@ -63,6 +65,9 @@ def register_scenario_route(app: FastAPI) -> None:
             built = registry()[name](app)
         elif name in lead_workflow.BUILDERS:
             built = lead_workflow.BUILDERS[name](app)
+            if name == "QUESTION_FOR_LEAD":
+                # Issue 597: the translation reviewer asks the lead (ask_lead).
+                people, scopes = ("ana",), ["read", "project-admin"]
         else:
             raise HTTPException(404, f"Unknown scenario {name!r}")
         issued = app.state.api_tokens.create(
@@ -77,7 +82,7 @@ def register_scenario_route(app: FastAPI) -> None:
                 Actor.cli(),
                 built["users"][person],
                 name=f"mcp integration {person}",
-                scopes=["read"],
+                scopes=scopes,
                 lifetime_days=1,
             ).secret
             for person in people

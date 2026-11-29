@@ -49,7 +49,10 @@ def decide(env: Any, decision: str) -> None:
     )
     revision = save(env, decision, **form)
     env.service.submit(
-        env.accesses["alice"], env.ids["alice"], expected_revision=revision
+        env.accesses["alice"],
+        env.ids["alice"],
+        expected_revision=revision,
+        legacy_query=decision == "query",
     )
 
 
@@ -917,7 +920,12 @@ def review_as(env: Any, name: str, document_id: str, decision: str, text: str):
         text=text,
         form={"decision": decision, **form},
     )
-    return env.service.submit(access, assignment.id, expected_revision=revision)
+    return env.service.submit(
+        access,
+        assignment.id,
+        expected_revision=revision,
+        legacy_query=decision == "query",
+    )
 
 
 def test_correction_request_refused_while_a_lead_correction_is_open(accepted):

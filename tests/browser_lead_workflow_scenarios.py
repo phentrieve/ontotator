@@ -517,7 +517,9 @@ def queried_translation_for_lead(
                 "rationale": QUERY_RATIONALE,
             },
         )
-        review.submit(access, assignment_id, expected_revision=revision)
+        review.submit(
+            access, assignment_id, expected_revision=revision, legacy_query=True
+        )
     review_translation(
         scenario, docs[(QUERIED_CASES["rejected"], "de")], "ana", "rejected"
     )
@@ -561,7 +563,7 @@ def queried_translation_for_lead(
                 "rationale": REQUERY_RATIONALE,
             },
         )
-        review.submit(access, asked.id, expected_revision=revision)
+        review.submit(access, asked.id, expected_revision=revision, legacy_query=True)
     return result(
         scenario,
         all_rows(case_ids, ("de",)),
@@ -648,7 +650,9 @@ def question_for_lead(app: FastAPI) -> dict[str, Any]:
             "rationale": QUERY_RATIONALE,
         },
     )
-    review.submit(access, tasks["old_query"], expected_revision=revision)
+    review.submit(
+        access, tasks["old_query"], expected_revision=revision, legacy_query=True
+    )
     decisions = QueryDecisionService(scenario.db, scenario.app.state.jobs)
     lead = Actor.user(
         scenario.app.state.accounts.get_by_username(scenario.users["lead"]).id,

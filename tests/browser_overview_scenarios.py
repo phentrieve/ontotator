@@ -432,7 +432,13 @@ def review_translation(
         text=text,
         form=form,
     )
-    submitted = review.submit(access, assignment_id, expected_revision=revision)
+    # Issue 597: a query is an old review, kept as data.
+    submitted = review.submit(
+        access,
+        assignment_id,
+        expected_revision=revision,
+        legacy_query=decision == "query",
+    )
     if decision == "accepted_corrected":
         wait_for_jobs(scenario)
     return submitted

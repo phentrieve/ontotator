@@ -170,6 +170,41 @@ def test_open_exact_text_source_checks_comparisons_and_raw_revision_draft(review
         )
 
 
+def test_a_new_review_is_not_submitted_as_a_query(review_env):
+    """Issue 597: questions go to the lead; a draft that holds a query is kept,
+    but submitting it is refused and changes nothing."""
+    env = review_env
+    rev = save(
+        env,
+        "query",
+        clinical_change=True,
+        categories=["source"],
+        rationale="Question",
+    )
+    with pytest.raises(DomainError) as refused:
+        env.service.submit(
+            env.accesses["alice"], env.ids["alice"], expected_revision=rev
+        )
+    assert refused.value.code == "REVIEW_DECISION_RETIRED"
+    assert refused.value.details == {"decision": "query"}
+    assert count(env, TranslationReviewRow) == 0
+    workspace = env.service.open(env.accesses["alice"], env.ids["alice"])
+    assert not workspace.read_only and workspace.draft.revision == rev
+    assert workspace.draft.form["decision"] == "query"
+    # The reviewer chooses another decision and submits.
+    rev = save(
+        env,
+        "rejected",
+        clinical_change=True,
+        categories=["source"],
+        rationale="Question",
+    )
+    record = env.service.submit(
+        env.accesses["alice"], env.ids["alice"], expected_revision=rev
+    )
+    assert record.decision == "rejected"
+
+
 @pytest.mark.parametrize(
     "decision,clinical,text,categories,rationale,status,created",
     [
@@ -191,8 +226,12 @@ def test_all_decisions_are_atomic_and_submitted_open_uses_record(
         categories=categories,
         rationale=rationale,
     )
+    # Issue 597: a query is an old review, kept as data.
     record = env.service.submit(
-        env.accesses["alice"], env.ids["alice"], expected_revision=rev
+        env.accesses["alice"],
+        env.ids["alice"],
+        expected_revision=rev,
+        legacy_query=decision == "query",
     )
     assert (
         record.status_before == "automatic_check_failed"
