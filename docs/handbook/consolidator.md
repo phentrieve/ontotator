@@ -94,7 +94,7 @@ What for: decide a group by choosing, per row, the value that is right.
 5. Optional: click **+ note** to write a **Note for the lead**, and tick **Guidelines unclear here** if the guidelines did not settle the case.
 6. Click **Keep**. The group reads **decided**, the message **Decision saved** appears with **Undo**, and the next open group opens. While a dialog is open, the message is hidden; it is back when the dialog closes. A note shows under the closed group in the list, so you and the lead see it without opening the group.
 
-![An open group with the comparison table, the ✓ choices for Hypotonia and Absent, and the Keep button](images/consolidator-group-table.png)
+![An open group with the comparison table, the ✓ choices for Hypotonia and Absent, and the Keep button; Ask the lead… and Report a text problem in the header](images/consolidator-group-table.png)
 
 **Keep** stays inactive until every highlighted row has a choice. Value colours only help you scan; they carry no meaning beyond the value.
 

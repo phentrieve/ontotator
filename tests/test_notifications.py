@@ -324,8 +324,8 @@ def _ask(team: Any, request_id: str, **extra: Any) -> dict[str, Any]:
 
 def test_a_question_tells_every_lead_with_the_asker_and_no_text(team):
     # Ask the lead (issue 553) with issue 557: each lead of the project gets
-    # "Question from <asker>: <case> <lang>"; the question, the quoted passage
-    # and the proposed wording stay in the question.
+    # "Question from <asker>: <case> <lang>"; the question and the quoted
+    # passage stay in the question.
     dora = logged_in(
         team.app,
         "dora",
@@ -337,7 +337,6 @@ def test_a_question_tells_every_lead_with_the_asker_and_no_text(team):
         team,
         f"ask-leads-{team.bob_task.id}",
         quote="the quoted passage",
-        proposed_text="the proposed wording",
     )
     for lead in (team.lead, dora):
         [item] = [i for i in _items(lead) if i["kind"] == "question_received"]
@@ -346,11 +345,39 @@ def test_a_question_tells_every_lead_with_the_asker_and_no_text(team):
         assert item["case_id"] and item["language"]
         assert item["actor"]["pseudonym"] == "ann-0004"
         assert item["read"] is False
-        for text in ("Is the short form meant?", "quoted passage", "proposed wording"):
+        for text in ("Is the short form meant?", "quoted passage"):
             assert text not in str(item)
     # The asker and the other annotator hear nothing of it.
     assert "question_received" not in _kinds(team.bob)
     assert "question_received" not in _kinds(team.carol)
+
+
+def test_a_question_on_an_annotation_takes_no_proposed_wording(team):
+    # Issue 597: a proposed wording replaces a passage of an open translation
+    # review draft. On any other task the server refuses it and keeps nothing,
+    # as the UI and the MCP tool offer it in a translation review only.
+    current = team.bob.get(f"/api/v1/assignments/{team.bob_task.id}").json()
+    assert current["task"] == "annotate"
+    refused = team.bob.post(
+        f"/api/v1/assignments/{team.bob_task.id}/problem-reports",
+        json={
+            "request_id": f"ask-wording-{team.bob_task.id}",
+            "expected_workflow_revision": current["workflow_revision"],
+            "round_id": current["active_round_id"],
+            "reason": "Is the short form meant?",
+            "kind": "question",
+            "quote": "the quoted passage",
+            "proposed_text": "the proposed wording",
+        },
+    )
+    assert refused.status_code == 422, refused.text
+    error = refused.json()
+    assert error["code"] == "QUESTION_PARTS_INVALID"
+    assert error["details"] == {"reason": "proposed_text_not_offered"}
+    assert "question_received" not in _kinds(team.lead)
+    # The same question with the quote alone goes through.
+    _ask(team, f"ask-quote-{team.bob_task.id}", quote="the quoted passage")
+    assert "question_received" in _kinds(team.lead)
 
 
 def test_answering_a_pausing_question_rings_once(team):

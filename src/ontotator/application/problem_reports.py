@@ -365,6 +365,13 @@ class ProblemReportService:
             replay = self._receipt(conn, pid, access, request_id, digest)
             if replay:
                 return self._view(conn, replay["report_id"], fresh, project, replay)
+            # A proposed wording replaces a passage of the asker's open review
+            # draft, so only a translation review takes one (issue 597).
+            if proposed_text is not None and assignment["task"] != "translation_review":
+                raise DomainError(
+                    "QUESTION_PARTS_INVALID",
+                    {"reason": "proposed_text_not_offered"},
+                )
             if assignment["workflow_revision"] != expected_workflow_revision:
                 raise DomainError("WORKFLOW_REVISION_CONFLICT")
             if round_id != assignment["active_round_id"]:

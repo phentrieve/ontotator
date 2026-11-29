@@ -19,7 +19,7 @@ Every record has exactly these keys, in this serialization order:
 | reviewed_variant | `document_id`, `language`, `version`, `origin`, `text_sha256`, `translation` |
 | source_variant | `document_id`, `language`, `version`, `text_sha256` |
 | reviewer | Recorded `pseudonym`, `qualification`, `languages` |
-| decision | `accepted_unchanged`, `accepted_corrected`, `query`, or `rejected` |
+| decision | `accepted_unchanged`, `accepted_corrected`, `query` (old reviews only, see below), or `rejected` |
 | clinical_change | Recorded boolean |
 | categories | Recorded English category codes |
 | rationale | Recorded text or explicit null |
@@ -43,3 +43,11 @@ For EN source → DE translation v1 → DE correction v2 → DE correction v3, a
 Corrections' **stored** and **T1** `translation` fields remain null. The inherited projection exists only in this review JSONL field. A genuinely absent run is null. A run has exactly `provider`, `model`, `run_id`, `recipe`, `checks`; each check has exactly `code`, `passed`, `detail`. Optional values use explicit null and checks retain their recorded order.
 
 `created_variant` identifies only the correction created by that record, using its actual external ID/version/hash. It is explicit null for unchanged/query/rejected reviews. Later corrections or mutable current status never replace historical record values. Missing/corrupt lineage, mismatched baseline/proposed hash or invalid created-variant association refuses export rather than fabricating context.
+
+## Old `query` reviews and questions to the lead
+
+A review is no longer submitted as `query`. Since questions to the lead replaced it (issue 597), `POST /api/v1/translation-reviews/{id}/submit` refuses a draft that still holds `query` with 422 `REVIEW_DECISION_RETIRED` and records nothing. Reviews submitted as `query` before that stay stored as they were, and the export keeps them: such a record has `decision` `query`, `clinical_change` true, the reviewer's question in `rationale`, the text they proposed in `proposed_text`, `status_after` `reviewed` and `created_variant` null. Its format is unchanged, so `query` stays a valid value of `ontotator-translation-review/v1`, but a project that started after the change has none.
+
+The lead's decision on an old query is not a review, so it is no record of this export. It shows in the texts: the decided version becomes `accepted`, or, when the lead takes the reviewer's text, the next version is a correction with status `accepted` (in the T1 export and the text versions). The decision itself, with the lead's answer and whether the text was taken, is in the project's audit trail (`translation.query_decided`) and in the project archive (table `translation_query_decisions`).
+
+Questions to the lead are not in this export or any other export. A question is a problem report of kind `question`; it changes a text only when the lead takes the asker's proposed wording into their open review draft, and that wording then reaches this export as the `proposed_text` of the review the reviewer submits. The questions themselves, with their passage, proposed wording, answers and pauses, travel only in the project archive ([Move a project to another server](operations.md#move-a-project-to-another-server)).
