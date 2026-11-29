@@ -336,26 +336,81 @@ test.describe("acceptance of the editor room (issue 589)", () => {
 });
 
 test.describe("editor room follow-ups (issue 596)", () => {
-  // Point 2: a long mode ("Round 1, carried over from the earlier text version") takes two lines in the bar, no ellipsis.
+  // Point 2: the mode keeps its words in the one bar, also a long one ("Round 1, carried over from the earlier text
+  // version", a task carried to a new text version) and with the step-through "1 of 3" beside the case name; the case
+  // name gives way first. The mode is set the way CaseScreen sets it (its text and --mode-half, about half its length);
+  // the step-through comes from two more tasks of the same kind in My tasks.
+  const MODES = ["Round 1, carried over from the earlier text version", "Check after text change"];
   for (const size of [{ width: 1280, height: 720 }, { width: 1280, height: 600 }, { width: 1440, height: 900 }]) {
-    test(`${size.width}x${size.height}: a long mode is shown in full in the one bar`, async ({ page }) => {
-      await open(page, `room-mode-${size.width}-${size.height}`, size);
-      const long = "Round 1, carried over from the earlier text version";
-      // The mode of a carried task, with the width hint CaseScreen gives it (about half its length).
-      await page.locator(".case-toolbar--merged .case-mode").evaluate((mode, text) => {
-        mode.textContent = text;
-        (mode as HTMLElement).style.setProperty("--mode-half", `${Math.ceil(text.length / 2) + 1}ch`);
-      }, long);
-      await expect.poll(() => page.locator(".case-toolbar--merged .case-mode").evaluate((mode) =>
-        mode.scrollWidth <= mode.clientWidth + 1 && mode.scrollHeight <= mode.clientHeight + 2 && mode.clientHeight <= 34)).toBe(true);
-      expect((await box(header(page))).height).toBeLessThanOrEqual(48);
-      await expect(caseBar(page).getByRole("button", { name: /^Finish & submit/ })).toBeInViewport();
-    });
+    for (const stepper of [false, true]) {
+      test(`${size.width}x${size.height}${stepper ? ", step-through 1 of 3" : ""}: the mode keeps its words, the case name gives way first`, async ({ page }) => {
+        if (stepper) {
+          await page.route("**/api/v1/me/tasks", async (route) => {
+            const response = await route.fetch();
+            const tasks = await response.json() as Array<Record<string, unknown>>;
+            const own = tasks.filter((task) => task.project_key === FIXTURE && task.task === "annotate");
+            const more = [1, 2].map((n) => ({ ...own[0], assignment_id: 900_000 + n, document_id: `${String(own[0].document_id)}-more-${n}`,
+              case_id: `${String(own[0].case_id ?? own[0].document_id)}-more-${n}`, status: "not_started" }));
+            await route.fulfill({ response, json: [...tasks, ...more] });
+          });
+        }
+        await open(page, `room-mode-${size.width}-${size.height}${stepper ? "-steps" : ""}`, size);
+        if (stepper) await expect(caseBar(page).locator(".case-navigation__label")).toHaveText(/^1 of 3/);
+        for (const scheme of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme: scheme });
+          for (const text of MODES) {
+            const mode = page.locator(".case-toolbar--merged .case-mode");
+            await mode.evaluate((element, value) => {
+              element.textContent = value;
+              (element as HTMLElement).style.setProperty("--mode-half", `${Math.ceil(value.length / 2) + 1}ch`);
+            }, text);
+            // Whole: nothing clamped or cut, at most two lines, and no word broken across them.
+            await expect.poll(() => mode.evaluate((element) => {
+              const lines = new Set<number>();
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              for (const rect of range.getClientRects()) if (rect.width > 0) lines.add(Math.round(rect.top));
+              const words = (element.textContent ?? "").split(" ");
+              let offset = 0, broken = false;
+              const node = element.firstChild!;
+              for (const word of words) {
+                range.setStart(node, offset); range.setEnd(node, offset + word.length);
+                if (new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size > 1) broken = true;
+                offset += word.length + 1;
+              }
+              const whole = element.scrollWidth <= element.clientWidth + 1 && element.scrollHeight <= element.clientHeight + 1 && !broken;
+              return whole ? lines.size : -1;
+            }), `${text} at ${size.width}x${size.height}`).toBeGreaterThan(0);
+            const lines = await mode.evaluate((element) => {
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+            });
+            expect(lines).toBeLessThanOrEqual(2);
+            // The case name gives way first: the mode takes a second line only once the name is cut. The name keeps
+            // its opening characters; the bar keeps its controls in the window.
+            const title = caseBar(page).getByRole("heading", { level: 1 });
+            if (lines === 2) expect(await title.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+            expect((await box(title)).width).toBeGreaterThanOrEqual(60);
+            await expect(caseBar(page).getByRole("button", { name: /^Finish & submit/ })).toBeInViewport();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+            // The bar stays one line high: the mode's two small lines fit in it. Only the long mode beside the
+            // step-through at 1280 px needs more than the line has; then the case controls take a second line (#627),
+            // where everything is whole. The panes start under the bar either way.
+            const bar = await box(header(page));
+            expect(bar.height).toBeLessThanOrEqual(stepper && size.width === 1280 && text.length > 30 ? 90 : 48);
+            expect((await box(page.locator(".app-layout"))).y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+            if (process.env.ROOM_SHOTS) await page.screenshot({ path: `${process.env.ROOM_SHOTS}/mode-${size.width}x${size.height}${stepper ? "-steps" : ""}-${scheme}-${text.length}.png`, clip: { x: 0, y: 0, width: size.width, height: 120 } });
+          }
+        }
+      });
+    }
   }
 
   // Point 3: a finding selected while the column is folded is named on the strip.
-  test("1440x900: the folded column's strip names the selected finding", async ({ page }) => {
-    await open(page, "room-strip-selection", { width: 1440, height: 900 });
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1280, height: 600 }]) {
+  test(`${size.width}x${size.height}: the folded column's strip names the selected finding`, async ({ page }) => {
+    await open(page, `room-strip-selection-${size.width}-${size.height}`, size);
     await annotateSeizure(page);
     await collapse(page).click();
     await expect(expand(page)).toBeFocused();
@@ -372,10 +427,17 @@ test.describe("editor room follow-ups (issue 596)", () => {
     const strip = await box(expand(page));
     const name = await box(selection);
     expect(name.y + name.height).toBeLessThanOrEqual(strip.y + strip.height);
+    await expect(selection).toBeInViewport({ ratio: 1 });
+    for (const scheme of ["light", "dark"] as const) {
+      if (!process.env.ROOM_SHOTS) break;
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({ path: `${process.env.ROOM_SHOTS}/strip-${size.width}x${size.height}-${scheme}.png` });
+    }
     await page.mouse.click(name.x + name.width / 2, name.y + name.height / 2);
     await expect(collapse(page)).toBeFocused();
     await expect(selection).toHaveCount(0);
   });
+  }
 
   // Point 4: the tree opened from a hit at 1280 × 720 leaves the search field and the hit in view.
   test("1280x720: the tree opened from a search hit leaves the search field and the hit in view", async ({ page }) => {
@@ -396,6 +458,11 @@ test.describe("editor room follow-ups (issue 596)", () => {
     await expect.poll(() => inPanel(seizure)).toBe(true);
     // The tree keeps more than its least height.
     expect((await box(treePanel(page))).height).toBeGreaterThanOrEqual(220);
+    for (const scheme of ["light", "dark"] as const) {
+      if (!process.env.ROOM_SHOTS) break;
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({ path: `${process.env.ROOM_SHOTS}/tree-from-hit-1280x720-${scheme}.png` });
+    }
   });
 
   // Issue 652: at 1280 × 600 the tree from a hit shows its rows and "Use this term instead…" in full, and the
