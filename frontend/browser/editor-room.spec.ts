@@ -309,6 +309,35 @@ test.describe("acceptance of the editor room (issue 589)", () => {
     });
   }
 
+  // The CI flake of the test above: under load the tree's walk answered after the strip's Expand, and the loaded tree
+  // took the focus from "Collapse details panel". A walk that answers late leaves the focus where the user moved it.
+  test("1440x900: a tree that loads after the column was folded and expanded leaves the focus on Collapse", async ({ page }) => {
+    await open(page, "room-fold-tree-late", { width: 1440, height: 900 });
+    await annotateSeizure(page);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    let answered!: () => void;
+    const walkAnswered = new Promise<void>((resolve) => { answered = resolve; });
+    await page.route("**/api/v1/terms/tree/open", async (route) => {
+      await held;
+      await route.continue();
+      answered();
+    });
+    await page.getByRole("button", { name: "Show in tree" }).click();
+    await expect(treePanel(page)).toBeVisible();
+    await collapse(page).click();
+    await expect(expand(page)).toBeFocused();
+    await expand(page).click();
+    await expect(collapse(page)).toBeFocused();
+    release();
+    await walkAnswered;
+    await expect(treeItem(page, SEIZURE)).toHaveAttribute("aria-selected", "true");
+    await expect(treeItem(page, SEIZURE)).toBeInViewport();
+    // The loaded tree's reveal runs after the render that selected the row: two frames later it has had its turn.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(collapse(page)).toBeFocused();
+  });
+
   for (const size of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
     test(`${size.width}x${size.height}: the tree opened from a search hit leaves the active hit in view, clear of the divider`, async ({ page }) => {
       await open(page, `room-hit-tree-${size.width}`, size);

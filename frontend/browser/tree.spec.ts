@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { importPackage, openCase, selectText } from "./helpers";
+import { detailsRailLimits } from "../src/editor/detailsRail";
 import { clampSidebarWidth, inspectorWidth, sidebarLimits } from "../src/editor/sidebarWidth";
 import { LOW_LAYOUT_BELOW, LOW_LAYOUT_HYSTERESIS } from "../src/editor/treeHeight";
 
@@ -786,6 +787,9 @@ test.describe("ontology tree", () => {
         // The findings width follows the window in a resize handler: measure only once it has (300 px at 1440, 340 at 1599).
         const fallback = sidebarLimits({ viewport: size.width, inspector: inspectorWidth(size.width) });
         await expect(page.locator(".app-layout")).toHaveCSS("--sidebar-width", `${clampSidebarWidth(fallback.fallback, fallback)}px`);
+        // So does the details column (issue 540), in a handler of its own: measured before it has, the text was
+        // still as wide as at the last size and narrowed once the tree opened (a CI flake at 1920 px).
+        await expect(page.locator(".app-layout")).toHaveCSS("--inspector-width", `${detailsRailLimits(size.width, false).fallback}px`);
         const sidebarBefore = await box(page.locator(".app-layout > .sidebar"));
         const textBefore = await box(page.locator(".center-pane"));
         const inspectorBefore = await box(page.locator(".inspector-pane"));

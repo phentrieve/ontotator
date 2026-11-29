@@ -116,6 +116,18 @@ export const TreeBrowser: React.FC<TreeBrowserProps> = ({
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const opened = useRef(false);
+  // The walk can answer late, under load: a click or key press meanwhile (the column folded and expanded, another
+  // control used) means the user has moved on, and the loaded tree then leaves the focus where it is.
+  const userActed = useRef(false);
+  useEffect(() => {
+    const acted = () => { userActed.current = true; };
+    document.addEventListener("pointerdown", acted, true);
+    document.addEventListener("keydown", acted, true);
+    return () => {
+      document.removeEventListener("pointerdown", acted, true);
+      document.removeEventListener("keydown", acted, true);
+    };
+  }, []);
 
   // Collapsed, nothing in here keeps the keyboard focus.
   useEffect(() => {
@@ -142,7 +154,7 @@ export const TreeBrowser: React.FC<TreeBrowserProps> = ({
         if (walk.detail) setDetails({ [walk.detail.term_id]: walk.detail });
         setSelectedKey(startKey);
         setFocusedKey(firstKey);
-        if (firstKey) setReveal({ key: firstKey, focus: focusOnOpen });
+        if (firstKey) setReveal({ key: firstKey, focus: focusOnOpen && !userActed.current });
       })
       .catch((reason) => setError(messageOf(reason)));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open the tree once on mount

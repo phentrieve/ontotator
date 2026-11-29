@@ -129,7 +129,9 @@ export function UploadPanel({ projectKey, languages, onImported, onClose, canOve
         } else setView(current);
         setOperation(null);
         focusResult();
-        await refreshList(epoch);
+        // The list refreshes on its own: the panel is not busy meanwhile, so a click right after the result line
+        // (Switch to Plain text, Discard) is not lost.
+        void refreshList(epoch);
       } catch (err: unknown) {
         if (lifetime.current === epoch) { setError(err); setOperation(null); focusResult(); }
       } finally {
@@ -197,7 +199,7 @@ export function UploadPanel({ projectKey, languages, onImported, onClose, canOve
       setNotice({ tone: "info", text: "Upload discarded. Nothing was imported." });
       then?.();
       focusResult();
-      await refreshList(epoch);
+      void refreshList(epoch);
     } catch (err: unknown) { if (lifetime.current === epoch) setError(err); }
     finally { if (lifetime.current === epoch) { mutation.current = false; setAction(null); } }
   };

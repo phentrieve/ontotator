@@ -165,6 +165,29 @@ test("Discard returns to step 1 with the files kept; a discarded upload is not l
   await shot(page, "6-discarded");
 });
 
+// A CI flake of the test above: the panel stayed busy until its list of unfinished uploads had refreshed, after the
+// result line had taken the focus, and a click on "Switch to Plain text" in that moment was lost.
+test("a slow list of unfinished uploads after the check does not swallow Switch to Plain text", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const s = await leadScenario(page, "UPLOAD_DIALOG");
+  await loginLead(page, s);
+  const dialog = await openDialog(page);
+  await dialog.locator("input[type=file]").setInputFiles([{ name: "one.txt", mimeType: "text/plain", buffer: Buffer.from("Hypotonia.\n") }]);
+  let hold = false;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => url.pathname.endsWith("/uploads") && url.searchParams.has("status"), async (route) => {
+    if (hold && route.request().method() === "GET") await held;
+    await route.continue();
+  });
+  hold = true;
+  await footerOf(dialog).getByRole("button", { name: "Check", exact: true }).click();
+  await expect(dialog.getByText("Checked 1 file: problems found. Nothing can be imported.", { exact: true })).toBeFocused({ timeout: 60_000 });
+  await dialog.getByRole("button", { name: "Switch to Plain text", exact: true }).click();
+  await expect(dialog.getByLabel("Format", { exact: true })).toHaveValue("text");
+  release();
+});
+
 test("plain text uploaded as a bundle: problems per file and a format switch", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const s = await leadScenario(page, "UPLOAD_DIALOG");
