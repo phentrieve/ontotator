@@ -265,12 +265,14 @@ class StageCells:
     final: StageCell
 
 
-# The cell a step's action belongs to. decide_report / resume_task name the
+# The cell a step's action belongs to. decide_report / answer_question /
+# resume_task name the
 # annotation cell by default; ``step_cell`` moves them to Review when the held
 # task is a translation review.
 STEP_CELL: Mapping[StepCode, CellName | None] = {
     "decide_plan": "annotation",
     "decide_report": "annotation",
+    "answer_question": "annotation",
     "resume_task": "annotation",
     "confirm_final": "final",
     "handle_text_change": "annotation",
@@ -291,7 +293,7 @@ STEP_CELL: Mapping[StepCode, CellName | None] = {
     "needs_attention": None,
 }
 
-_HELD_CODES = frozenset({"decide_report", "resume_task"})
+_HELD_CODES = frozenset({"decide_report", "answer_question", "resume_task"})
 
 
 def _held_cell(facts: StageFacts) -> CellName:
@@ -317,7 +319,9 @@ def _cell(state: str, tone: Tone, **detail: Any) -> StageCell:
 def _held(facts: StageFacts) -> bool:
     step = facts.step
     return (
-        step.open_report_id is not None or step.orphan_pause_assignment_id is not None
+        step.open_report_id is not None
+        or step.open_question_id is not None
+        or step.orphan_pause_assignment_id is not None
     )
 
 

@@ -12,6 +12,7 @@ export type RowAction = NonNullable<NextStepView["action"]>;
 export const STEP_LABELS: Readonly<Record<StepCode, string>> = {
   decide_plan: "Decide the plan",
   decide_report: "Decide on problem report",
+  answer_question: "Answer question",
   resume_task: "Resume paused task",
   confirm_final: "Confirm final result",
   handle_text_change: "Handle text change",
@@ -35,6 +36,7 @@ export const STEP_LABELS: Readonly<Record<StepCode, string>> = {
 export const ACTION_LABELS: Readonly<Record<RowAction, string>> = {
   plan: "Plan…",
   decide_report: "Decide on report…",
+  answer_question: "Answer question…",
   resume_task: "Resume task…",
   review_changes: "Review changes…",
   handle_text_change: "Handle text change…",

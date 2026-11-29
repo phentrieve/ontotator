@@ -257,6 +257,9 @@ class ReportFact:
     created_at: datetime
     task_state: Literal["paused", "resumed"]
     reporter_id: int | None = None
+    # Issue 597: "question" (Ask the lead). Only a question that pauses its
+    # asker's task (an open ``TASK_ON_HOLD`` cause) becomes a step.
+    kind: Literal["problem", "question"] = "problem"
 
 
 @dataclass(frozen=True)
@@ -316,6 +319,10 @@ class RowFacts:
     ]  # (case, language) -> updated_at
     # (case, language) -> every problem report of the row, newest first
     row_reports: dict[tuple[str, str], list[dict[str, Any]]] = field(
+        default_factory=dict
+    )
+    # (case, language) -> every question to the lead of the row (issue 597)
+    row_questions: dict[tuple[str, str], list[dict[str, Any]]] = field(
         default_factory=dict
     )
     # Work plan: effective flags per row, stored plan revision per case (a
@@ -978,6 +985,7 @@ def _reports(conn: Connection, pid: int) -> dict[str, ReportFact]:
             created_at=row.created_at,
             task_state="paused" if row.paused else "resumed",
             reporter_id=row.reporter_id,
+            kind=row.kind,
         )
         for row in conn.execute(
             select(
@@ -986,6 +994,7 @@ def _reports(conn: Connection, pid: int) -> dict[str, ReportFact]:
                 ProblemReportRow.reason,
                 ProblemReportRow.created_at,
                 ProblemReportRow.reporter_id,
+                ProblemReportRow.kind,
                 UserRow.pseudonym,
                 paused,
             )
@@ -994,10 +1003,10 @@ def _reports(conn: Connection, pid: int) -> dict[str, ReportFact]:
                 ProblemReportStateRow.report_id == ProblemReportRow.report_id,
             )
             .join(UserRow, UserRow.id == ProblemReportRow.reporter_id)
-            # Issue 553: questions to the lead are not text problems.
-            .where(
-                ProblemReportRow.project_id == pid, ProblemReportRow.kind == "problem"
-            )
+            # Issue 553: questions to the lead are not text problems; they
+            # come along with their kind (issue 597), and only an
+            # OPEN_PROBLEM_REPORT cause, never a question, names a report.
+            .where(ProblemReportRow.project_id == pid)
         )
     }
 
@@ -1482,6 +1491,15 @@ def load_facts(
         if summary
         else load_row_reports(
             conn, pid, {(v.case_id, v.language) for v in versions}, people_fields
+        ),
+        row_questions={}
+        if summary
+        else load_row_reports(
+            conn,
+            pid,
+            {(v.case_id, v.language) for v in versions},
+            people_fields,
+            kind="question",
         ),
         plan=plan,
         revisions=work_plan_store.project_revisions(conn, pid),

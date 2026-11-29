@@ -238,7 +238,8 @@ export function MyTasks({ project, status, projects, onNavigate, username }: MyT
       }}><StatusBadge tone="info">Answer to your report</StatusBadge></a> : <StatusBadge tone="info">Answer to your report</StatusBadge>)}
       {/* Issue 472: a submitted translation review says what the reviewer decided, not only "Submitted". */}
       {task.status === "submitted" && task.review_decision && <p className="cell-secondary">{reviewDecisionText(task.review_decision)}</p>}
-      {task.query_answered_at && <StatusBadge tone="info">Answer from the lead</StatusBadge>}
+      {/* The lead decided an old query, or (issue 597) answered a question the owner has not read in the task yet. */}
+      {(task.query_answered_at || task.question_answered) && <StatusBadge tone="info">Answer from the lead</StatusBadge>}
       {task.held && pauseMarks(task).map(mark => <Fragment key={mark.cause}><StatusBadge tone="warning">{mark.badge}</StatusBadge><p className="task-hold-reason" title={mark.reason}>{mark.reason}</p></Fragment>)}
     </> },
     { id: "assigned", header: "Assigned", cell: task => <AssignedDate at={task.assigned_at} /> },

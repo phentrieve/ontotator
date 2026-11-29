@@ -5391,6 +5391,7 @@
                     "enum": [
                       "decide_plan",
                       "decide_report",
+                      "answer_question",
                       "resume_task",
                       "confirm_final",
                       "handle_text_change",
@@ -5994,6 +5995,7 @@
                     "enum": [
                       "decide_plan",
                       "decide_report",
+                      "answer_question",
                       "resume_task",
                       "confirm_final",
                       "handle_text_change",
@@ -19100,6 +19102,7 @@
               "enum": [
                 "decide_plan",
                 "decide_report",
+                "answer_question",
                 "resume_task",
                 "confirm_final",
                 "handle_text_change",
@@ -19359,6 +19362,7 @@
                 "enum": [
                   "decide_plan",
                   "decide_report",
+                  "answer_question",
                   "resume_task",
                   "confirm_final",
                   "handle_text_change",
@@ -19385,6 +19389,7 @@
                   "enum": [
                     "decide_plan",
                     "decide_report",
+                    "answer_question",
                     "resume_task",
                     "confirm_final",
                     "handle_text_change",
@@ -19930,6 +19935,13 @@
             },
             "type": "array",
             "title": "Problem Reports"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/RowProblemReport"
+            },
+            "type": "array",
+            "title": "Questions"
           },
           "next_step": {
             "anyOf": [
@@ -24829,6 +24841,7 @@
             "enum": [
               "decide_plan",
               "decide_report",
+              "answer_question",
               "resume_task",
               "confirm_final",
               "handle_text_change",
@@ -24877,6 +24890,7 @@
                 "enum": [
                   "plan",
                   "decide_report",
+                  "answer_question",
                   "resume_task",
                   "review_changes",
                   "handle_text_change",
@@ -31259,7 +31273,9 @@
               "text_released",
               "carried_by_typo_fix",
               "correction_requested",
-              "correction_reason_added"
+              "correction_reason_added",
+              "question_asked",
+              "question_answered"
             ],
             "title": "Kind"
           },
@@ -31405,6 +31421,10 @@
               }
             ],
             "title": "To Version"
+          },
+          "took_proposed_text": {
+            "type": "boolean",
+            "title": "Took Proposed Text"
           }
         },
         "additionalProperties": false,
@@ -31414,7 +31434,7 @@
           "at"
         ],
         "title": "RowChangeView",
-        "description": "A change of who works on a row, how, or of its final result: its\nHistory line, with who did it, when and (where one was given) why.\n\n``by`` is the person who made the change; a withdrawn final result\n(#343) names the lead in ``from_person`` instead. ``reopened``,\n``reopen_undone`` and ``round_started`` name the task and its person\n(``assignment_id``, ``to_person``); the ``final_*`` kinds name the\nresults (``from_result`` the one replaced, ``to_result`` the one final\nafterwards; null when the submission is no longer among the row's).\n``text_paused`` and ``text_released`` (issue 464) are a lead's pause and\nrelease of the text, with ``by`` and the ``reason`` given.\n``carried_by_typo_fix`` (issue 465): the submitted annotation of\n``to_person`` moved to the typo fix's new version by itself.\n``correction_requested`` is \"Ask a reviewer to correct\u2026\" and\n``correction_reason_added`` an addition to its reason (issue 483), the\ntask and its person as for ``reopened``, the text in ``reason``."
+        "description": "A change of who works on a row, how, or of its final result: its\nHistory line, with who did it, when and (where one was given) why.\n\n``by`` is the person who made the change; a withdrawn final result\n(#343) names the lead in ``from_person`` instead. ``reopened``,\n``reopen_undone`` and ``round_started`` name the task and its person\n(``assignment_id``, ``to_person``); the ``final_*`` kinds name the\nresults (``from_result`` the one replaced, ``to_result`` the one final\nafterwards; null when the submission is no longer among the row's).\n``text_paused`` and ``text_released`` (issue 464) are a lead's pause and\nrelease of the text, with ``by`` and the ``reason`` given.\n``carried_by_typo_fix`` (issue 465): the submitted annotation of\n``to_person`` moved to the typo fix's new version by itself.\n``correction_requested`` is \"Ask a reviewer to correct\u2026\" and\n``correction_reason_added`` an addition to its reason (issue 483), the\ntask and its person as for ``reopened``, the text in ``reason``.\n``question_asked`` (issue 597) is a question to the lead: ``by`` asked\nit on the task ``assignment_id``, ``reason`` is its first line.\n``question_answered`` is the answer: ``by`` the lead, ``to_person`` the\nasker, ``reason`` the answer's first line and ``took_proposed_text``\nwhether the lead took the asker's wording into their text."
       },
       "RowItemView": {
         "properties": {
@@ -34202,6 +34222,10 @@
               }
             ],
             "title": "Answered Report Id"
+          },
+          "question_answered": {
+            "type": "boolean",
+            "title": "Question Answered"
           },
           "waiting_for_translation_review": {
             "type": "boolean",

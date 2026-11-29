@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Ask the lead: the lead sees questions in the usual places (#597, rollout step 2 of #561).
+  - **Documents**: a question that pauses its asker's task is a decision, with the next step **Answer question…** (step code and action `answer_question`, category `report-or-pause`), which opens the question on **Questions**. It goes when the lead answers or the asker resumes. A question that does not pause is no decision and stays out of the count.
+  - Text card: a notice above the path for the open questions (*Open question to the lead: …*, who asked, whether the task is paused) with **Answer question…**. The row view gains `questions` (same shape as `problem_reports`).
+  - **History**: a line for each question and each answer (*question asked by …*, *question of … answered by you …*): new `RowChangeView` kinds `question_asked` and `question_answered`, with `took_proposed_text`.
+  - **My tasks**: *Answer from the lead* at a task whose question the lead answered, until the asker reads it (`TaskSummary.question_answered`).
+  - Translation review: a notice above the review for an unread answer (*The lead answered your question “…”.*, **Show the answer**) or an open question that does not pause. **Show the answer** or closing it marks the answer read.
+  - No migration. The API still accepts a `query` review until rollout step 3.
+
 ### Fixed
 
 - Findings of the 0.16.0 acceptance (#668):

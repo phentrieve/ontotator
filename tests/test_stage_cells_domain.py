@@ -800,6 +800,27 @@ def test_paused_translation_review_shows_in_review_cell() -> None:
     assert STEP_CELL["decide_report"] == STEP_CELL["resume_task"] == "annotation"
 
 
+def test_a_pausing_question_shows_the_review_cell_paused() -> None:
+    """Issue 597: a question that pauses a translation review holds it."""
+    f = facts(
+        annotate=False,
+        translation_statuses=("ready_for_review",),
+        accepted_how=None,
+        open_translation_reviews=1,
+        review_people=(ANA,),
+        open_question_id="q1",
+        paused_by=ANA,
+        paused_excerpt="Should it read muscular hypotonia?",
+        paused_task="translation_review",
+    )
+    steps = derive_steps(f.step)
+    assert steps[0].code == "answer_question"
+    assert step_cell(steps[0].code, f) == "review"
+    c = stage_cells(f, steps)
+    assert (c.review.state, c.review.tone) == ("paused", "decision")
+    assert c.review.detail.people == (ANA,)
+
+
 @pytest.mark.parametrize(
     "f, expected, details",
     [

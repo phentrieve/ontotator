@@ -261,6 +261,20 @@ def _query_decision(facts: RowFacts, document_id: str) -> dict[str, Any] | None:
     }
 
 
+def _pausing_question(
+    facts: RowFacts, warnings: Iterable[Mapping[str, Any]]
+) -> str | None:
+    """The open question to the lead that pauses a task of the row (issue
+    597): the report of a ``TASK_ON_HOLD`` cause that is a question."""
+    for warning in warnings:
+        if warning["code"] != "TASK_ON_HOLD":
+            continue
+        fact = facts.reports.get(warning.get("report_id") or "")
+        if fact is not None and fact.kind == "question":
+            return fact.report_id
+    return None
+
+
 def _report(facts: RowFacts, report_id: str | None) -> dict[str, Any] | None:
     fact = facts.reports.get(report_id) if report_id is not None else None
     if fact is None:
@@ -507,6 +521,10 @@ def _build_row(ctx: _Context, case_id: str, language: str) -> dict[str, Any]:
         translation_failed=translation_failed,
         missing_final=counts,
     )
+    # Issue 597: a question that pauses its asker's task holds the text up
+    # like a pause; its cause (TASK_ON_HOLD) stays a note.
+    if _pausing_question(facts, ctx.warnings.get(key, [])) is not None:
+        categories.add("report-or-pause")
 
     bulk_document, bulk_mode = rules.bulk_target(chains)
     open_document, open_reason = rules.open_target(
@@ -632,6 +650,7 @@ def _build_row(ctx: _Context, case_id: str, language: str) -> dict[str, Any]:
         "retained": False,
         "matches_decision": True,
         "problem_reports": facts.row_reports.get(key, []),
+        "questions": facts.row_questions.get(key, []),
         "next_step": steps[0] if steps else None,
         "steps": steps,
         "plan_row": {
@@ -1236,6 +1255,7 @@ def _row_steps(
         ),
         None,
     )
+    question_id = _pausing_question(facts, warnings)
     per_target = [
         sum(1 for item in annotations if item.document_id == target.document_id)
         for target in targets
@@ -1293,6 +1313,7 @@ def _row_steps(
         rule_on=facts.rule_on,
         per_text=facts.per_text(key),
         open_report_id=report_id,
+        open_question_id=question_id,
         orphan_pause_assignment_id=paused_id,
         unacknowledged_final_cause=any(
             w["code"] in rules.ACKNOWLEDGEABLE for w in warnings
@@ -1402,6 +1423,21 @@ def _row_steps(
                     else None
                 ),
                 task_paused=bool(report and report.task_state == "paused"),
+            )
+        elif code == "answer_question":
+            # Issue 597: "Answer question…" opens the question on Questions.
+            step_report = question_id
+            question = facts.reports.get(question_id) if question_id else None
+            assignment_id = question.assignment_id if question else None
+            detail = _detail(
+                "report",
+                excerpt=question.excerpt[:STEP_EXCERPT_LENGTH] if question else None,
+                reporter=(
+                    ctx.person(question.reporter_id, question.reporter_label)
+                    if question and question.reporter_id is not None
+                    else None
+                ),
+                task_paused=True,
             )
         elif code == "resume_task":
             assignment_id = paused_id

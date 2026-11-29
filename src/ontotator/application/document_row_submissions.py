@@ -17,6 +17,7 @@ from typing import Any
 
 from sqlalchemy import Connection, Text, and_, cast, func, select
 
+from ontotator.application.document_row_reports import report_title
 from ontotator.application.people import person_refs
 from ontotator.domain import document_rows as rules
 from ontotator.domain.errors import DomainError
@@ -35,6 +36,8 @@ from ontotator.storage.tables import (
     UserRow,
 )
 from ontotator.storage.workflow_tables import (
+    ProblemReportEventRow,
+    ProblemReportRow,
     RoundSubmissionBindingRow,
     WorkRoundRow,
     WorkRoundStateRow,
@@ -459,8 +462,9 @@ def _row_changes(
     """What leads and annotators changed on the row, oldest first:
     reassignments, mode changes, reopened tasks (and a bulk reopen that was
     undone), new rounds, every change of the final result (chosen,
-    replaced, a change undone, withdrawn (#343)), and each pause and release
-    of the text by a lead (issue 464).
+    replaced, a change undone, withdrawn (#343)), each pause and release
+    of the text by a lead (issue 464), and each question to the lead with
+    its answer (issue 597).
 
     Tasks and rounds come from the audit trail (``assignment.reopen``,
     ``assignment.reopen_undone``, ``round.create``: the reason is stored
@@ -568,9 +572,51 @@ def _row_changes(
         )
         .order_by(AuditEventRow.id)
     ).all()
+    # Issue 597: each question to the lead on the row's tasks, and each
+    # answer (``answer`` events of the question; a question is answered
+    # once, a reopened one again).
+    questions = conn.execute(
+        select(
+            ProblemReportRow.report_id,
+            ProblemReportRow.reason,
+            ProblemReportRow.reporter_id,
+            ProblemReportRow.created_at,
+            AssignmentRow.id.label("assignment_id"),
+            AssignmentRow.task,
+        )
+        .join(AssignmentRow, AssignmentRow.id == ProblemReportRow.assignment_id)
+        .where(
+            ProblemReportRow.project_id == pid,
+            ProblemReportRow.kind == "question",
+            AssignmentRow.project_id == pid,
+            AssignmentRow.document_id.in_(documents),
+        )
+        .order_by(ProblemReportRow.created_at, ProblemReportRow.report_id)
+    ).all()
+    answers = (
+        conn.execute(
+            select(
+                ProblemReportEventRow.report_id,
+                ProblemReportEventRow.actor_id,
+                ProblemReportEventRow.details,
+                ProblemReportEventRow.created_at,
+            )
+            .where(
+                ProblemReportEventRow.report_id.in_(
+                    [row.report_id for row in questions]
+                ),
+                ProblemReportEventRow.action == "answer",
+            )
+            .order_by(ProblemReportEventRow.created_at)
+        ).all()
+        if questions
+        else []
+    )
     people = person_refs(
         conn,
         {
+            *(asked_row.reporter_id for asked_row in questions),
+            *(answer.actor_id for answer in answers),
             *(row.actor_user_id for row in pauses if row.actor_user_id is not None),
             *(row.user_id for row in reassigned),
             *replacements.values(),
@@ -677,6 +723,34 @@ def _row_changes(
                 "at": row.at,
                 "by": person(row.actor_user_id),
                 "reason": (row.details or {}).get("reason"),
+            }
+        )
+    asked = {row.report_id: row for row in questions}
+    for asked_row in questions:
+        changes.append(
+            {
+                "kind": "question_asked",
+                "at": asked_row.created_at,
+                "task": asked_row.task,
+                "assignment_id": asked_row.assignment_id,
+                "by": person(asked_row.reporter_id),
+                "reason": report_title(asked_row.reason),
+            }
+        )
+    for answer in answers:
+        question = asked[answer.report_id]
+        changes.append(
+            {
+                "kind": "question_answered",
+                "at": answer.created_at,
+                "task": question.task,
+                "assignment_id": question.assignment_id,
+                "by": person(answer.actor_id),
+                "to_person": person(question.reporter_id),
+                "reason": report_title(str((answer.details or {}).get("reason") or "")),
+                "took_proposed_text": bool(
+                    (answer.details or {}).get("took_proposed_text")
+                ),
             }
         )
     # The final result, event by event: the first choice (also the first

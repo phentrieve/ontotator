@@ -314,11 +314,9 @@ def stage_facts(
     paused_by: int | None = None
     paused_excerpt: str | None = None
     held: rules.AssignmentFact | None = None
-    report = (
-        facts.reports.get(step_facts.open_report_id)
-        if step_facts.open_report_id is not None
-        else None
-    )
+    # Issue 597: a question that pauses its asker's task holds it like a report.
+    held_report = step_facts.open_report_id or step_facts.open_question_id
+    report = facts.reports.get(held_report) if held_report is not None else None
     if report is not None:
         paused_by = report.reporter_id
         paused_excerpt = report.excerpt

@@ -62,6 +62,7 @@ def test_not_in_plan_has_no_step_and_in_plan_is_its_own_fact():
     "kw, first",
     [
         (dict(annotate=True, open_report_id="r1"), "decide_report"),
+        (dict(annotate=True, open_question_id="q1"), "answer_question"),
         (dict(annotate=True, orphan_pause_assignment_id=4), "resume_task"),
         (
             dict(annotate=True, has_final=True, unacknowledged_final_cause=True),
@@ -275,6 +276,11 @@ def test_decision_badges_and_done_has_no_segment():
     assert report.badges == ("your_decision",) and segment_of(report) == "decision"
     [paused, *_] = derive_steps(facts(annotate=True, orphan_pause_assignment_id=4))
     assert paused.badges == ("your_decision", "paused")
+    # Issue 597: a question that pauses its asker's task.
+    [question, *_] = derive_steps(facts(annotate=True, open_question_id="q1"))
+    assert (question.code, question.action) == ("answer_question", "answer_question")
+    assert question.badges == ("your_decision", "paused")
+    assert segment_of(question) == "decision"
     [done] = derive_steps(facts(review=True, translation_statuses=("accepted",)))
     assert segment_of(done) is None
 
@@ -722,3 +728,20 @@ def test_open_consolidation_is_its_own_in_progress_step():
     ]
     assert row_stage(f) == "final"
     assert row_stage(replace(f, has_final=True)) == "final"
+
+
+def test_a_pausing_question_follows_a_report_and_precedes_a_pause():
+    """Issue 597: rule 1a sits between the report (1) and the pause (2)."""
+    steps = derive_steps(
+        facts(
+            annotate=True,
+            open_report_id="r1",
+            open_question_id="q1",
+            orphan_pause_assignment_id=4,
+        )
+    )
+    assert [s.code for s in steps[:3]] == [
+        "decide_report",
+        "answer_question",
+        "resume_task",
+    ]

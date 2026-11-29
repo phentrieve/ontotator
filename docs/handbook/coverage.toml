@@ -132,6 +132,10 @@ glob = "frontend/src/questions/TaskQuestionList.tsx"
 chapter = "annotator.md"
 
 [[map]]
+glob = "frontend/src/questions/TaskQuestionNotice.tsx"
+chapter = "annotator.md"
+
+[[map]]
 glob = "frontend/src/questions/QuestionsPage.tsx"
 chapter = "lead-results.md"
 

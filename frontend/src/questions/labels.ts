@@ -109,3 +109,27 @@ export function taskNoun(task: ProblemReportView["task"]): string {
     default: return "task";
   }
 }
+
+/**
+ * Issue 597: the task's notice of the asker's questions, above the review. An answer not read yet comes first; while
+ * no answer is new, the open questions that do not pause the task (a pausing one has the paused banner). Null: none.
+ */
+export function taskQuestionNotice(questions: readonly ProblemReportView[], title: (text: string) => string): { kind: "answered" | "open"; text: string; reportId: string } | null {
+  const answered = questions.filter(question => question.answered && question.answer != null);
+  if (answered.length) return {
+    kind: "answered",
+    text: answered.length === 1 ? `The lead answered your question “${title(answered[0].reason)}”.` : `The lead answered ${answered.length} of your questions.`,
+    reportId: answered[0].report_id,
+  };
+  const paused = (question: ProblemReportView) => question.holds ? question.holds.some(hold => hold.assignment_id === question.assignment_id && hold.active)
+    : (question.held_assignment_ids ?? []).includes(question.assignment_id);
+  const open = questions.filter(question => question.state === "open" && !paused(question));
+  if (!open.length) return null;
+  return {
+    kind: "open",
+    text: open.length === 1 ? `Your question “${title(open[0].reason)}” waits for the lead's answer. You can keep working.`
+      : `${open.length} of your questions wait for the lead's answer. You can keep working.`,
+    reportId: open[0].report_id,
+  };
+}
+export const SHOW_ANSWER = "Show the answer";

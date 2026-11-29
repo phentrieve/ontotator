@@ -5,7 +5,7 @@ stay findable. One query per page build; the caller holds the project lock.
 """
 
 from collections.abc import Iterable, Mapping
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import Connection, and_, func, select
 
@@ -42,11 +42,15 @@ def load_row_reports(
     pid: int,
     row_keys: Iterable[RowKey],
     people: Mapping[int, Mapping[str, Any]] | None = None,
+    *,
+    kind: Literal["problem", "question"] = "problem",
 ) -> dict[RowKey, list[dict[str, Any]]]:
     """Reports per (case_id, language), newest first; rows without one are absent.
 
     ``people`` (user id -> PersonRefView fields) names the reporters; a
-    reporter missing there is shown by pseudonym alone.
+    reporter missing there is shown by pseudonym alone. ``kind`` "question"
+    lists the row's questions to the lead instead (issue 597: the text
+    card's notice); ``active_hold_count`` then says whether one pauses.
     """
     wanted = set(row_keys)
     if not wanted:
@@ -87,8 +91,9 @@ def load_row_reports(
             ),
         )
         .join(UserRow, UserRow.id == ProblemReportRow.reporter_id)
-        # Issue 553: questions to the lead are listed on their own page.
-        .where(ProblemReportRow.project_id == pid, ProblemReportRow.kind == "problem")
+        # Issue 553: questions to the lead are no text problems; they are
+        # listed apart (issue 597).
+        .where(ProblemReportRow.project_id == pid, ProblemReportRow.kind == kind)
         .order_by(ProblemReportRow.created_at.desc(), ProblemReportRow.report_id)
     )
     result: dict[RowKey, list[dict[str, Any]]] = {}

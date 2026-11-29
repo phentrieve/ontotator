@@ -26,6 +26,7 @@ import { taskText } from "../app/identity";
 import { LeadReason, QueryAnswer } from "../tasks/LeadReason";
 import { ASK_LABEL } from "../questions/labels";
 import { TaskQuestionList } from "../questions/TaskQuestionList";
+import { TaskQuestionNotice } from "../questions/TaskQuestionNotice";
 import { useTaskQuestions } from "../questions/useTaskQuestions";
 import { autoNoteText, chooseDecision, reactToTextEdit, USER_ORIGIN, type DecisionState } from "./decisionOrigin";
 import { acceptedCorrection, OFFERED_DECISIONS, annotateThisTextLabel, categoryLabels, comparisonCountsDiffer, couplingEditingNote, couplingNote, decisionConsequence, decisionKeyHint, decisionLabels, decisionOutcomes, issueMessages, languageName, leadCorrectionKeyHint, leadCorrectionNote, matchingParagraphStatus, nextTaskLabel, paragraphCountChanged, paragraphCountsDiffer, remainingTasksText, reviewIssueMessage, showMatchingLabel, showMatchingShortcut, showMatchingTitle, translationNote, versionOriginRows } from "./labels";
@@ -1072,6 +1073,14 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
   const focusHeading = () => { decisionHeading.current?.scrollIntoView?.({ block: "nearest" }); decisionHeading.current?.focus(); };
   const focusDecision = () => { if (wide && panelCollapsed) collapsePanel(false, focusHeading); else focusHeading(); };
   /** "Change ↓" in the pinned bar: bring the decision legend into view and move focus to it. */
+  /** Issue 597: "Show the answer" brings "Questions to the lead" into view with focus on its heading. */
+  const focusQuestions = () => {
+    const focusHeading = () => {
+      const heading = screenRoot.current?.querySelector<HTMLElement>("#task-questions-heading");
+      heading?.scrollIntoView?.({ block: "start" }); heading?.focus({ preventScroll: true });
+    };
+    if (wide && panelCollapsed) collapsePanel(false, focusHeading); else focusHeading();
+  };
   const focusDecisionLegend = () => {
     const focusLegend = () => {
       const legend = screenRoot.current?.querySelector<HTMLElement>("[data-decision-legend]");
@@ -1121,6 +1130,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
 
   return <section className="translation-review" aria-label="Translation review" ref={screenRoot}>
     {held && <PausedNotice title={props.holdTitle} reason={props.holdReason ?? workspace.assignment.hold_reason} kept={`Your local translation and review input are kept.${props.holdKept ? ` ${props.holdKept}` : ""}`} />}
+    {!leadCorrection && <TaskQuestionNotice state={questions} onShow={focusQuestions} />}
     <Button className="translation-skip" onClick={focusDecision}>Skip to decision</Button>
     <div className="translation-review-bar density-compact">
       <h1>{label}</h1>

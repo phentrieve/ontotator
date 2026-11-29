@@ -7,6 +7,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { DocumentRowView, NextStepView } from "../../api/client";
 import { plural } from "../../app/labels";
+import { formatTime, personLabel } from "../../app/submissionLabels";
 import type { PanelStage, ProjectDocumentsQuery, Route } from "../../app/router";
 import { Button } from "../../ui/Button";
 import { Dialog, isTopDialog } from "../../ui/Dialog";
@@ -111,14 +112,41 @@ function OtherLanguages({ row, rows, canManage, onOpenText, onChangePlan }: Pick
   </div>;
 }
 
-/** Banners above the path: open problem reports (with "Decide on report…") and findings flagged "guidelines unclear" (X5). Each is a notice with its title and a button row. */
-function Banners({ row, projectKey, query, reportRoute, onNavigate, steps, canManage, onChanged, onMessage }: Pick<TextCardProps, "row" | "projectKey" | "query" | "reportRoute" | "onNavigate" | "canManage" | "onChanged" | "onMessage"> & { steps: readonly CardStep[] }): JSX.Element | null {
+type RowQuestion = NonNullable<DocumentRowView["questions"]>[number];
+
+/**
+ * The notice of the row's open questions to the lead (issue 597): "Open question to the lead: <question>", who asked
+ * and whether it pauses their task. A question that pauses carries the row's step "Answer question…"; one that does
+ * not is no decision, and the notice links to it on Questions with the same words.
+ */
+export function questionNotice(questions: readonly RowQuestion[], now = new Date()): { title: string; text: string } {
+  const pausing = questions.filter(question => question.active_hold_count > 0).length;
+  if (questions.length === 1) {
+    const [question] = questions;
+    const asker = personLabel(question.reporter_label, !!question.reporter?.is_me, question.reporter);
+    return {
+      title: `Open question to the lead: ${question.title}`,
+      text: `Asked by ${asker}, ${formatTime(question.created_at, { now })}. ${pausing ? "Their task is paused until you answer." : "Their task stays open."}`,
+    };
+  }
+  return {
+    title: `${questions.length} open questions to the lead`,
+    text: pausing ? `${plural(pausing, "task")} paused until you answer.` : "Their tasks stay open.",
+  };
+}
+
+/** Banners above the path: open problem reports (with "Decide on report…"), open questions to the lead (with "Answer question…") and findings flagged "guidelines unclear" (X5). Each is a notice with its title and a button row. */
+function Banners({ row, projectKey, query, reportRoute, onNavigate, steps, questionSteps, canManage, onChanged, onMessage, now }: Pick<TextCardProps, "row" | "projectKey" | "query" | "reportRoute" | "onNavigate" | "canManage" | "onChanged" | "onMessage" | "now"> & { steps: readonly CardStep[]; questionSteps: readonly CardStep[] }): JSX.Element | null {
   const id = useId();
   const [releasing, setReleasing] = useState(false);
   const open = (row.problem_reports ?? []).filter(report => report.state === "open");
+  // Issue 597: the one that pauses first, so the link names the question that holds the text up.
+  const questions = (row.questions ?? []).filter(question => question.state === "open")
+    .sort((a, b) => Number(b.active_hold_count > 0) - Number(a.active_hold_count > 0));
   const flagged = row.flagged_unclear ?? 0;
   const pause = row.lead_pause;
-  if (!open.length && flagged <= 0 && !pause) return null;
+  if (!open.length && !questions.length && flagged <= 0 && !pause) return null;
+  const notice = questions.length ? questionNotice(questions, now) : null;
   const name = `${row.case_id} ${row.language}`;
   const roundId = row.flagged_round_id;
   return <div className="text-card-banners">
@@ -137,6 +165,15 @@ function Banners({ row, projectKey, query, reportRoute, onNavigate, steps, canMa
       <div className="text-card-actions">
         <RouteLink route={reportRoute(open[0].report_id)} className="btn btn-secondary btn-sm" onNavigate={onNavigate} aria-label={`Open problem report, ${open[0].title}`}>Open</RouteLink>
         {steps.map(({ step, button }, index) => <span key={`${step.code}-${index}`} className="text-card-step">{button}</span>)}
+      </div>
+    </div>}
+    {notice && <div className="text-card-banner" role="group" aria-labelledby={`${id}-question`}>
+      <p id={`${id}-question`} className="text-card-banner-title">{notice.title}</p>
+      <p className="text-card-banner-text text-card-muted">{notice.text}</p>
+      <div className="text-card-actions">
+        {questionSteps.length ? questionSteps.map(({ step, button }, index) => <span key={`${step.code}-${index}`} className="text-card-step">{button}</span>)
+          : <RouteLink route={{ name: "projectQuestions", key: projectKey, question: questions[0].report_id }} className="btn btn-secondary btn-sm" onNavigate={onNavigate}
+            aria-label={`Answer question…, ${questions[0].title}`}>Answer question…</RouteLink>}
       </div>
     </div>}
     {flagged > 0 && <div className="text-card-banner" role="group" aria-labelledby={`${id}-flagged`}>
@@ -168,7 +205,7 @@ export function TextCard(props: TextCardProps): JSX.Element {
   const first = leadSteps(row)[0];
   const firstPlace = first && steps.some(({ step }) => step.code === first.code && step.assignment_id === first.assignment_id && step.document_id === first.document_id)
     ? stepPlace(row, first) : null;
-  const segment = props.segment ?? defaultSegment(segments, firstPlace === "report" ? null : firstPlace);
+  const segment = props.segment ?? defaultSegment(segments, firstPlace === "report" || firstPlace === "question" ? null : firstPlace);
   const submissions = useRowSubmissions(projectKey, row.case_id, row.language, true);
   const list = submissions.data?.submissions ?? null;
 
@@ -229,7 +266,7 @@ export function TextCard(props: TextCardProps): JSX.Element {
     body = <>
       {/* The sheet's "Open text" shares its line with Other languages (issue 332). */}
       {sheet && <div className="text-card-topline">{openText}{languages}</div>}
-      <Banners {...props} steps={placed("report")} />
+      <Banners {...props} steps={placed("report")} questionSteps={placed("question")} />
       {!sheet && languages}
       <StagePath segments={segments} current={segment} onSelect={id => onSegment(id as SegmentId)} />
       {!isActiveRow(row) && <div className="text-card-not-planned">

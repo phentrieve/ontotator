@@ -335,6 +335,9 @@ def split_text_label(q: str) -> tuple[str, str] | None:
 # Bar (D21): "Needs your decision" category of a decision step (rules 1-5, 4a).
 STEP_CATEGORIES: dict[str, BarCategory] = {
     "decide_report": "report-or-pause",
+    # Issue 597: a question that pauses its asker's task holds the text up
+    # like a pause.
+    "answer_question": "report-or-pause",
     "resume_task": "report-or-pause",
     "confirm_final": "confirm-final",
     "resolve_rejected": "translation",

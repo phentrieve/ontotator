@@ -9,6 +9,7 @@ describe("next step labels", () => {
     const expected: Record<NextStepView["code"], string> = {
       decide_plan: "Decide the plan",
       decide_report: "Decide on problem report",
+      answer_question: "Answer question",
       resume_task: "Resume paused task",
       confirm_final: "Confirm final result",
       handle_text_change: "Handle text change",
@@ -33,6 +34,7 @@ describe("next step labels", () => {
     expect(actionLabel("accept_or_review")).toBe("Assign review or accept…");
     expect(actionLabel("decide_report")).toBe("Decide on report…");
     expect(actionLabel("resume_task")).toBe("Resume task…");
+    expect(actionLabel("answer_question")).toBe("Answer question…");
     expect(actionLabel("review_changes")).toBe("Review changes…");
     expect(actionLabel("resolve")).toBe("Resolve…");
     expect(actionLabel("choose_final")).toBe("Compare results…");
