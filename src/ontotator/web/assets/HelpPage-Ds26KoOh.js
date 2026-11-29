@@ -1,4 +1,4 @@
-import{i as e,n as t,r as n,s as r,t as i}from"./index-rzdI8mHd.js";import{n as a,t as o}from"./lib-BM-U8N9z.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
+import{i as e,n as t,r as n,s as r,t as i}from"./index-9E-2s8gl.js";import{n as a,t as o}from"./lib-Bl6wtBYM.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
 
 This handbook explains how to work with Ontotator in the browser. It is for everyone who uses the app: annotators, translation reviewers, consolidators, leads and system administrators. It describes the version of Ontotator that you open it from. If you run the server, read the [server operations guide (for server operators)](../operations.md) instead.
 
@@ -814,25 +814,31 @@ What happens to your earlier work:
 
 ## Ask the lead
 
-What for: ask the project lead a question about the task you are working on, for example whether a translated term is right. Today this is offered in a translation review. Your task stays open: you keep working and decide yourself once the lead answers.
+What for: ask the project lead a question about the task you are working on, for example whether a translated term is right, or whether a finding is meant as negated. It is offered in a translation review, an annotation and a consolidation. Your task stays open: you keep working and decide yourself once the lead answers. If the text itself is unusable, use [Report a text problem](#report-a-text-problem) instead; each dialog names the other.
 
-1. Optional: select the passage you ask about in the translation.
-2. Click **Ask the lead…** in the header, or **Ask the lead…** under **Questions to the lead** in **Your review**.
-3. Write **Your question**. **Passage you ask about (optional)** holds the passage you selected. In **Your wording for this passage (optional)**, write how you would put it; the lead can take it into your text with the answer.
+1. Optional: select the passage you ask about.
+   - In a translation review, select it in the translation.
+   - In an annotation, mark it in the text, or select the finding (or proposal) it is about.
+   - In a consolidation, select it in the text, or select the group it is about.
+2. Open the dialog:
+   - In a translation review, click **Ask the lead…** in the header, or **Ask the lead…** under **Questions to the lead** in **Your review**.
+   - In an annotation, open **More** and choose **Ask the lead…** (below **Report a text problem…**).
+   - In a consolidation, click **Ask the lead…** in the header.
+3. Write **Your question**. **Passage you ask about (optional)** holds the passage you selected. In a translation review, write in **Your wording for this passage (optional)** how you would put it; the lead can take it into your text with the answer. An annotation and a consolidation have no wording field: a text span is not text to replace.
 4. Optional: tick **Pause my task until the lead answers** if you cannot go on without the answer.
 5. Click **Send question**.
 
 With **Pause my task until the lead answers** ticked, your task is paused as soon as you send; your edits are saved first. The banner reads *Paused until the lead answers your question* followed by your question (up to three lines on a phone; **Show more** shows the rest). The lead's answer opens your task again, also while you stay in it: as soon as your bell shows the answer (within about a minute). To go on without waiting, click **Resume my task…** on the question under **Questions to the lead**, write **Why can you continue?** and click **Resume my task**: the question stays open and the lead can still answer it. A question is not a text problem: **Report a text problem** does not count it.
 
-Above the review, a notice keeps your question in sight: *Your question “…” waits for the lead's answer. You can keep working.* (a question that pauses your task has the paused banner instead). When the lead has answered, it reads *The lead answered your question “…”.*; click **Show the answer** to go to it under **Questions to the lead**. **Show the answer** or closing the notice marks the answer as read, and **My tasks** then no longer shows *Answer from the lead* at the task.
+Above the review (in an annotation, above the text; in a consolidation, above the groups), a notice keeps your question in sight: *Your question “…” waits for the lead's answer. You can keep working.* (a question that pauses your task has the paused banner instead). When the lead has answered, it reads *The lead answered your question “…”.*; click **Show the answer** to go to it under **Questions to the lead**. **Show the answer** or closing the notice marks the answer as read, and **My tasks** then no longer shows *Answer from the lead* at the task.
 
-**Questions to the lead** lists your questions: *Waiting for the lead's answer*, then *Answered by the lead* with **Answer from the lead**. The notice *Question sent. …* above the list goes once the lead has answered. If the lead took your wording, it reads *The lead put your wording into your text.*; click **Show it in my text** to select it in your text. Check it and submit your review as usual. If you had changed that passage meanwhile, so that your text was kept (see below), it reads *The lead chose your wording. It is not in your text now: you changed that passage.*, and **Show the lead's wording** shows the notice with the wording again.
+**Questions to the lead** lists your questions: *Waiting for the lead's answer*, then *Answered by the lead* with **Answer from the lead**. In a translation review it is in **Your review**. In an annotation it is at the end of the findings panel (**Findings** on a phone), and in a consolidation below the groups; there it appears once you asked a question. The notice *Question sent. …* above the list goes once the lead has answered. In a translation review, if the lead took your wording, it reads *The lead put your wording into your text.*; click **Show it in my text** to select it in your text. Check it and submit your review as usual. If you had changed that passage meanwhile, so that your text was kept (see below), it reads *The lead chose your wording. It is not in your text now: you changed that passage.*, and **Show the lead's wording** shows the notice with the wording again.
 
 You can keep typing while the lead answers: nothing you type is lost. When the review is open, the wording comes into your text as soon as your screen learns of the answer (when you come back to the window, when your bell shows the answer, within 15 seconds, or with your next save), and your other edits stay. A notice says *The lead's wording is in your text now: …*. If you changed the passage yourself meanwhile, your text wins: the notice *Your text was kept* names the lead's wording, and **Use the lead's wording** puts it in place of your version with one click. The line above the button names the version it replaces, for example *Replaces “low muscle tone” in your text.*; a rewrite into several words is replaced as a whole. If the review was changed elsewhere in another way, for example in a second window, the status reads **Conflict** and you choose: **Keep my text** saves your text over the other change, **Load the saved review…** discards your edits here.
 
 ## Report a text problem
 
-What for: tell the lead that the text cannot be annotated as it is, for example cut off or the wrong text. For a question about the translation, use [Ask the lead](#ask-the-lead): it does not pause your task. For questions about the rules, ask your lead directly instead. For an error message, a crash or something that does not load, use [Report a technical problem](getting-started.md#report-a-technical-problem): it goes to the administrators and does not pause your task.
+What for: tell the lead that the text cannot be annotated as it is, for example cut off or the wrong text. For a question or a doubt, for example about the translation or a finding, use [Ask the lead](#ask-the-lead): it does not pause your task, and the dialog says so. For questions about the rules, ask your lead directly instead. For an error message, a crash or something that does not load, use [Report a technical problem](getting-started.md#report-a-technical-problem): it goes to the administrators and does not pause your task.
 
 Before you start: a report pauses your task. You cannot save or submit until the pause is released. Your saved work stays.
 
@@ -1127,7 +1133,7 @@ If the lead gave a reason when starting the consolidation, it shows above the gr
 
 If the lead reopened a consolidation you had submitted, a line above the groups says when and why, for example *Reopened by the lead on 18 Nov, 10:00: The onset is still open.* In **My tasks**, click the **Reopened** badge to read it. A consolidation the lead withdrew is no longer in **My tasks**; ask the lead why.
 
-The header holds **Open in full editor**, **Report a text problem** and, if the project has guidelines, a button such as *Guidelines v2*. **More…** appears once you decided a group.
+The header holds **Open in full editor**, **Ask the lead…**, **Report a text problem** and, if the project has guidelines, a button such as *Guidelines v2*. **More…** appears once you decided a group. **Ask the lead…** quotes the text you selected, else the passage of the selected group, and your task stays open while the lead answers; the answer appears under **Questions to the lead** below the groups ([Ask the lead](annotator.md#ask-the-lead)).
 
 The screen is read-only after you submitted, when the task is no longer yours, when it is paused, or when a submission used here was withdrawn. A banner tells you which.
 
@@ -1654,6 +1660,8 @@ Details: [Submit the text](annotator.md#submit-the-text).
 If you notice a mistake after submitting: open the task, choose **More** › **Work rounds** and click **Continue from this submission** ([Start a new work round](annotator.md#start-a-new-work-round)). Fix the finding, check the carried findings and submit again.
 
 If something is wrong with the text itself (cut off, wrong patient, unreadable): **More** › **Report a text problem…** ([Report a text problem](annotator.md#report-a-text-problem)).
+
+Not sure about a finding: mark the passage or select the finding, then **More** › **Ask the lead…** ([Ask the lead](annotator.md#ask-the-lead)). Your task stays open, and the answer appears at the end of the findings panel.
 
 If a task in **My tasks** is marked **Paused by lead**: the lead stopped the work on that text for now and says why. You can read the task; it opens again when the lead releases the text ([A task paused by the lead](annotator.md#a-task-paused-by-the-lead)).
 
@@ -2850,12 +2858,12 @@ Only leads and system administrators can open the list. To decide a query or a r
 
 ### Answer a question
 
-What for: answer a question a person asked with **Ask the lead** (today in a translation review). Their task stays open while you answer, unless they chose to pause it.
+What for: answer a question a person asked with **Ask the lead** in a translation review, an annotation or a consolidation. Their task stays open while you answer, unless they chose to pause it.
 
 1. In the sidebar, click **Questions**. The count shows the open ones, for example *Questions (2)*. Or click the notification *Question from Ana Weber (ann-0004): case-0102 de* under the bell: Questions opens at that question, marked (see [Notifications](getting-started.md#notifications)). If you already have **Questions** open, a new question shows up there by itself as soon as the bell counts it, within a minute.
 2. The **Open** tab lists each question with who asked, the task and text, the question and, if given, the passage with the proposed wording marked as changes. *· task paused* follows while the question pauses the person's task; after they chose **Resume my task…**, it reads *· resumed:* with the reason they gave.
 3. Click **Answer…**, write **Your answer**, and click **Send answer**.
-4. With a proposed wording, tick **Take the proposed wording into the reviewer's text** to put it into their open review in the same step; the button then reads **Answer and take the wording**. The reviewer still checks the text and submits the review. If the passage is no longer in their text, the dialog says *The quoted passage is no longer in the reviewer's text, so the wording cannot be taken.*; untick the box and send the answer without it; the message goes when you untick it.
+4. With a proposed wording (only a translation review has one), tick **Take the proposed wording into the reviewer's text** to put it into their open review in the same step; the button then reads **Answer and take the wording**. The reviewer still checks the text and submits the review. If the passage is no longer in their text, the dialog says *The quoted passage is no longer in the reviewer's text, so the wording cannot be taken.*; untick the box and send the answer without it; the message goes when you untick it.
 
 With the wording taken, the page says *Answer sent. The proposed wording was put into the reviewer's saved text.*, and the answered question keeps *The proposed wording was put into the reviewer's saved text with this answer.* If the reviewer had changed that passage meanwhile in their open review, their text is kept and they choose whether to use your wording.
 
