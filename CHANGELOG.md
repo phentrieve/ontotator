@@ -38,6 +38,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Three browser tests that failed now and then in CI under load.
+  - Ontology tree: a tree that loads late no longer pulls the keyboard focus into itself after a click or key press elsewhere in the meantime (such as folding and expanding the details column). Without one, it still takes the focus as before.
+  - Upload texts: right after a check, **Switch to Plain text** and **Discard** no longer wait for the list of unfinished uploads to refresh; a click in that moment was lost.
+  - The test of the tree under the annotation panel waits for the details column to take its width at each window size before it measures.
 - Text card and Documents rows, the next part of the *Panels and actions* sweep (#556): fewer visible buttons and no explanations under the controls. Behaviour is unchanged.
   - Translation part: what **Review** **On** and **Off** mean is behind the (?) next to the choices instead of a line under them.
   - A translation version that is neither reviewed nor accepted shows one edit action; **Accept this version…** joins **Upload a corrected text…** under **Other ways…**, with one line on what follows. Alone, it stays a button.
