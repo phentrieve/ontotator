@@ -7,6 +7,8 @@
  *   consequence of each answer, before the typo-fix or correction dialog opens. No hint line under the buttons.
  * - Text card, Translation part: what Review On and Off mean is behind the (?) of Review; a version not reviewed yet shows
  *   one edit action, Accept this version… and Upload a corrected text… sit under "Other ways…".
+ * - Translation dialogs (Translation reviews, Ask a reviewer to correct…, Upload a corrected text…, Correct it myself):
+ *   no line under the fields or next to the buttons; a greyed primary says why as its description and tooltip.
  * Keyboard: focus on the primary action, the menu by arrow keys, Escape back. At 1440 px (deviceScaleFactor 2), at
  * 390 px and in the dark theme: no console errors, no horizontal page scroll, no axe violations in the dialogs.
  */
@@ -14,7 +16,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { documentsReady, openTextCard, rowAction, showSegment, textNamePattern, textVersionItems } from "./documentsHelpers";
+import { documentsReady, editTranslation, openTextCard, otherVersionAction, rowAction, showSegment, textNamePattern, textVersionItems } from "./documentsHelpers";
 import { loginThroughForm } from "./helpers";
 import { leadScenario, type LeadScenario } from "./leadWorkflowHelpers";
 
@@ -151,7 +153,7 @@ test("1440 px: Edit the translation… asks what changes, then opens the way tha
   await edit.click();
   await choice.getByRole("radio", { name: "The meaning changes", exact: true }).check();
   await choice.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: `Correct it myself, ${caseId} de v1, accepted`, exact: true })).toContainText("The corrected text becomes v2.");
+  await expect(page.getByRole("dialog", { name: `Correct it myself, ${caseId} de v1, accepted`, exact: true })).toContainText("The corrected text becomes v2 and is reviewed again.");
   expect(errors).toEqual([]);
 });
 
@@ -228,6 +230,78 @@ test("text card, Translation: Review explains itself on demand, the version's ot
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     await shot(page, `card-translation-other-ways-${name}`);
     await page.keyboard.press("Escape");
+  }
+  expect(errors).toEqual([]);
+});
+
+test("translation dialogs: no line under the fields or next to the buttons; greyed actions say why on demand", async ({ page }) => {
+  const errors = consoleErrors(page);
+  const s = await leadScenario(page, "ACCEPTED_TRANSLATION_FOR_LEAD");
+  const caseId = s.cases!.accepted;
+  await page.setViewportSize(WIDE);
+  await loginLead(page, s);
+  const hints = ".field-hint, .form-hint, .action-reason, .dialog-footer-reason";
+  for (const [viewport, scheme, name] of [[WIDE, "light", "1440"], [WIDE, "dark", "dark-1440"], [PHONE, "light", "390"], [PHONE, "dark", "dark-390"]] as const) {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ colorScheme: scheme });
+    const card = await openTextCard(page, caseId, "de");
+
+    // Translation reviews: the title names the text and version, not the document id.
+    let [v1] = await (await textVersionItems(card, 1)).all();
+    await v1.getByRole("button", { name: "Translation reviews for v1", exact: true }).click();
+    const reviews = page.getByRole("dialog", { name: `Translation reviews, ${caseId} de v1`, exact: true });
+    await expect(reviews.getByRole("listitem").first()).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await shot(page, `translation-reviews-${name}`);
+    await reviews.getByRole("button", { name: "Close", exact: true }).last().click();
+    await expect(reviews).toHaveCount(0);
+
+    // Ask a reviewer to correct…: Cancel, then the greyed primary whose reason is its description, not a footer line.
+    [v1] = await (await textVersionItems(card, 1)).all();
+    await otherVersionAction(page, v1, `v1 of ${caseId} de`, "Ask a reviewer to correct…");
+    const ask = page.getByRole("dialog", { name: /^Ask a reviewer to correct, / });
+    const footer = ask.locator(".modal-actions");
+    await expect(footer.getByRole("button")).toHaveText(["Cancel", "Ask the reviewer"]);
+    const primary = footer.getByRole("button", { name: "Ask the reviewer", exact: true });
+    await expect(primary).toHaveAccessibleDescription("Choose a reviewer and enter a reason.");
+    await expect(ask.getByText("Choose a reviewer and enter a reason.", { exact: true })).toBeHidden();
+    await expect(ask.locator(hints)).toHaveCount(0);
+    await primary.focus();
+    await expect(ask.getByText("Choose a reviewer and enter a reason.", { exact: true })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await shot(page, `ask-reviewer-${name}`);
+    await footer.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(ask).toHaveCount(0);
+
+    // Upload a corrected text…: one line on what the text becomes; the file rule behind a (?); Check changes says why it is greyed.
+    [v1] = await (await textVersionItems(card, 1)).all();
+    await otherVersionAction(page, v1, `v1 of ${caseId} de`, "Upload a corrected text…");
+    const upload = page.getByRole("dialog", { name: `Upload a corrected text, ${caseId} de v1`, exact: true });
+    await expect(upload.getByText("The text becomes v2, a correction of v1, and starts with review On.", { exact: true })).toBeVisible();
+    await expect(upload.locator(hints)).toHaveCount(0);
+    const check = upload.getByRole("button", { name: "Check changes", exact: true });
+    await expect(check).toHaveAccessibleDescription("Paste the text first.");
+    await expect(upload.locator(".modal-actions").getByRole("button")).toHaveText(["Cancel", "Check changes"]);
+    expect(await axe(page)).toEqual([]);
+    await shot(page, `upload-${name}`);
+    await upload.getByRole("radio", { name: "Choose file", exact: true }).check({ force: true });
+    await upload.getByRole("button", { name: "Help: Text file", exact: true }).click();
+    await expect(upload.getByText("One UTF-8 text file (.txt). The file name does not matter here.", { exact: true })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await upload.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(upload).toHaveCount(0);
+
+    // Correct it myself: what follows in the first line, no hint under the warning.
+    [v1] = await (await textVersionItems(card, 1)).all();
+    await editTranslation(page, v1, caseId, "meaning");
+    const correct = page.getByRole("dialog", { name: `Correct it myself, ${caseId} de v1, accepted`, exact: true });
+    await expect(correct).toContainText("The corrected text becomes v2 and is reviewed again.");
+    await expect(correct.getByText("Annotation has work on v1.", { exact: true })).toBeVisible();
+    await expect(correct.locator(hints)).toHaveCount(0);
+    expect(await axe(page)).toEqual([]);
+    await shot(page, `correct-myself-${name}`);
+    await correct.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(correct).toHaveCount(0);
   }
   expect(errors).toEqual([]);
 });

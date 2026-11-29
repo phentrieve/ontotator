@@ -59,6 +59,9 @@ it("shows the language confirmation before the first attempt when the preview na
   const checkbox = await within(panel()).findByRole("checkbox", { name: "Correct despite missing es in your profile" });
   expect(api.getLeadCorrectionPreview).toHaveBeenCalledWith("p", "case-0101-de");
   expect(open().getAttribute("aria-disabled")).toBe("true");
+  // Issue 556: the reason is the greyed button's tooltip and description, not a line above it.
+  expect(open().getAttribute("title")).toBe("Confirm the missing languages.");
+  expect(panel().querySelector(".action-reason")).toBeNull();
   fireEvent.click(open());
   expect(api.startLeadCorrection).not.toHaveBeenCalled();
   fireEvent.click(checkbox);
@@ -155,10 +158,11 @@ it("lists the annotation work on an accepted version before the correction start
   expect(within(group).queryByRole("heading")).toBeNull();
   // Rule 6 (issue 591): in its own dialog, focus starts on the primary action.
   await waitFor(() => expect(document.activeElement).toBe(within(group).getByRole("button", { name: "Open translation review" })));
-  expect(within(group).getByText("You correct the accepted v1 yourself in the translation review and submit it as Accepted with corrections. The corrected text becomes v2.")).toBeTruthy();
+  expect(within(group).getByText("You correct the accepted v1 yourself in the translation review and submit it as Accepted with corrections. The corrected text becomes v2 and is reviewed again.")).toBeTruthy();
   expect(await within(group).findByText("Annotation has work on v1.")).toBeTruthy();
   expect(within(group).getByText("3 annotations (2 submitted, 1 open) stay on v1. After saving, the row offers Handle text change….")).toBeTruthy();
-  expect(within(group).getByText("v2 starts as a correction with review On.")).toBeTruthy();
+  // Issue 556: no hint line under the warning; the first line already says it is reviewed again.
+  expect(group.querySelector(".field-hint, .action-reason")).toBeNull();
   expect(api.getLeadCorrectionPreview).toHaveBeenCalledWith("p", "case-0101-de");
   fireEvent.click(within(group).getByRole("button", { name: "Open translation review" }));
   await waitFor(() => expect(props.onNavigate).toHaveBeenCalledWith({ name: "task", assignmentId: 43 }));
@@ -196,7 +200,8 @@ it("a rejected correction of an accepted version: the next correction is reviewe
   vi.spyOn(api, "getLeadCorrectionPreview").mockResolvedValue(preview({ document_id: "case-0101-de-v2", version: 2, next_version: 3, translation_status: "reviewed", annotations: { submitted: 0, open: 0 } }));
   render(<LeadCorrectionPanel row={row} projectKey="p" onNavigate={vi.fn()} onCancel={vi.fn()} />);
   expect(screen.getByText("You review v2 yourself and submit it as Accepted with corrections. The corrected text becomes v3 and is reviewed again.")).toBeTruthy();
-  expect(await screen.findByText("v3 starts as a correction with review On.")).toBeTruthy();
+  await waitFor(() => expect(api.getLeadCorrectionPreview).toHaveBeenCalled());
+  expect(screen.queryByText(/starts as a correction with review On/)).toBeNull();
   expect(screen.queryByText(/counts as accepted/)).toBeNull();
   // Rule 2 (issue 591): the step repeats the label that opened it.
   expect(screen.getByRole("heading", { name: "Correct it myself (reviewed again), case-0101 de" })).toBeTruthy();

@@ -37,11 +37,16 @@ async function renderDialog() {
 
 it("pastes a text, names how it was made, shows the changes and saves it as a correction", async () => {
   const { props, dialog } = await renderDialog();
-  expect(within(dialog).getByText("The text becomes v3, a correction of v2.")).toBeTruthy();
-  expect(await within(dialog).findByText("v3 starts as a correction with review On.")).toBeTruthy();
+  // Issue 556: what the text becomes, review On included, in one line before the fields; no hint line under them.
+  expect(within(dialog).getByText("The text becomes v3, a correction of v2, and starts with review On.")).toBeTruthy();
+  expect(dialog.querySelector(".field-hint, .action-reason")).toBeNull();
+  expect(within(dialog).getByRole("textbox", { name: /New text/ }).getAttribute("placeholder")).toBe("Paste the whole text. Paragraphs are kept as pasted.");
   // Nothing on v2: no consequence block (as the lead correction).
   expect(within(dialog).queryByText(/has work/)).toBeNull();
   const check = within(dialog).getByRole("button", { name: "Check changes" });
+  // Greyed: what is missing is its description and tooltip.
+  expect(check.getAttribute("aria-disabled")).toBe("true");
+  expect(check.getAttribute("title")).toBe("Paste the text first.");
   fireEvent.click(check);
   expect(within(dialog).getByText("Paste the text.")).toBeTruthy();
   expect(within(dialog).getByText("Choose how the text was made.")).toBeTruthy();
@@ -88,8 +93,13 @@ it("a correction by hand needs no provider and sends none", async () => {
 it("reads one UTF-8 .txt file into the text and refuses other files", async () => {
   const { dialog } = await renderDialog();
   fireEvent.click(within(dialog).getByRole("radio", { name: "Choose file" }));
-  expect(within(dialog).getByText("One UTF-8 text file (.txt). The file name does not matter here.")).toBeTruthy();
-  const input = () => within(dialog).getByLabelText(/Text file/) as HTMLInputElement;
+  // Issue 556: what file it takes is behind the (?) of Text file.
+  const help = within(dialog).getByText("One UTF-8 text file (.txt). The file name does not matter here.");
+  expect(help.closest("[hidden]")).not.toBeNull();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Help: Text file" }));
+  expect(help.closest("[hidden]")).toBeNull();
+  expect(within(dialog).getByRole("button", { name: "Check changes" }).getAttribute("title")).toBe("Choose a text file first.");
+  const input = () => within(dialog).getByLabelText(/^Text file/) as HTMLInputElement;
   fireEvent.change(input(), { target: { files: [new File([new Uint8Array([0xff, 0xfe, 0x41])], "latin.txt")] } });
   expect(await within(dialog).findByText("This file is not UTF-8 text. Save it as UTF-8 and choose it again.")).toBeTruthy();
   fireEvent.change(input(), { target: { files: [new File(["x"], "bundle.json")] } });

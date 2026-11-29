@@ -11,7 +11,7 @@ import { api, ApiError, type DocumentRowView, type LeadCorrectionPreview } from 
 import { textLabel } from "../app/identity";
 import type { Route } from "../app/router";
 import { ErrorNotice } from "../admin/ErrorNotice";
-import { Button, Checkbox, InlineMessage } from "../ui";
+import { Button, Checkbox, InlineMessage, ReasonButton } from "../ui";
 import { RouteLink } from "./RowCells";
 
 /** The version a correction acts on: the step's version, else the newest version of the row. */
@@ -192,14 +192,13 @@ export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, hea
     {/* Rule 2: the step repeats the label of the action that opened it. */}
     {!inDialog && <Heading id={`${id}-title`} ref={heading} tabIndex={-1} className="inline-confirm-title">{`${correctLabel(again).replace(/…$/, "")}, ${textLabel(row)}`}</Heading>}
     {accepted
-      ? <p>{`You correct the accepted v${version} yourself in the translation review and submit it as Accepted with corrections. The corrected text becomes v${next}.`}</p>
+      ? <p>{`You correct the accepted v${version} yourself in the translation review and submit it as Accepted with corrections. The corrected text becomes v${next} and is reviewed again.`}</p>
       : again
         ? <p>{`You review v${version} yourself and submit it as Accepted with corrections. The corrected text becomes v${next} and is reviewed again.`}</p>
         : <p>{`You review v${version} yourself and submit it as Accepted with corrections. The corrected text becomes v${version + 1} and counts as accepted.`}</p>}
     {consequences.length > 0 && <InlineMessage tone="warning" title={annotated ? `Annotation has work on v${version}.` : `v${version} has work.`}>
       {consequences.map(line => <span key={line} className="lead-correction-consequence">{line} </span>)}
     </InlineMessage>}
-    {again && <p className="field-hint">{`v${next} starts as a correction with review On.`}</p>}
     {unavailable && <InlineMessage tone="warning"><span id={`${id}-unavailable`}>{unavailable}</span></InlineMessage>}
     {previewError !== undefined && <ErrorNotice error={previewError} />}
     {missing !== null && <Checkbox id={`${id}-language`} label={`Correct despite missing ${missing.join(", ")} in your profile`}
@@ -210,14 +209,15 @@ export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, hea
     </InlineMessage>}
     {failure?.kind === "not_available" && <InlineMessage tone="warning">{failure.text}</InlineMessage>}
     {failure?.kind === "error" && <ErrorNotice error={failure.error} />}
-    {unconfirmed && <p id={`${id}-unconfirmed`} className="action-reason">Confirm the missing languages.</p>}
     <div className="documents-resolve-actions">
       <Button size="sm" onClick={onCancel}>Cancel</Button>
-      <Button ref={primary} size="sm" variant="primary" loading={busy} aria-disabled={blocked || busy ? true : undefined}
-        // Rule 4 of docs/design.md › Panels and actions: a greyed Open names its reason as description and tooltip.
-        aria-describedby={busy ? undefined : noQualification ? `${id}-qualification` : unconfirmed ? `${id}-unconfirmed` : unavailable !== null ? `${id}-unavailable` : undefined}
-        title={busy ? undefined : noQualification ? "Add your qualification in your profile first." : unconfirmed ? "Confirm the missing languages." : unavailable ?? undefined}
-        onClick={() => { void start(); }}>Open translation review</Button>
+      {/* Rule 4 of docs/design.md › Panels and actions: a greyed Open names its reason as description and tooltip, not as a
+          line. A missing qualification or a refusal is already said in the notice above; the button points to it. */}
+      <ReasonButton ref={primary} size="sm" variant="primary" loading={busy} aria-disabled={blocked || busy ? true : undefined}
+        reason={!busy && !noQualification && unavailable === null && unconfirmed ? "Confirm the missing languages." : null}
+        aria-describedby={busy ? undefined : noQualification ? `${id}-qualification` : unavailable !== null ? `${id}-unavailable` : undefined}
+        title={busy ? undefined : noQualification ? "Add your qualification in your profile first." : unavailable ?? undefined}
+        onClick={() => { void start(); }}>Open translation review</ReasonButton>
     </div>
   </div>;
 }

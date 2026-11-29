@@ -1043,7 +1043,7 @@ it("opens the translation review history of a version from Text versions", async
   renderPage({ query: { panel: rowKey("case-0211", "de"), panel_tab: "versions" } });
   fireEvent.click(await screen.findByRole("button", { name: "Translation reviews for v1" }));
   expect(api.listTranslationReviews).toHaveBeenCalledWith("p", "case-0211-de");
-  const dialog = await screen.findByRole("dialog", { name: "Translation reviews: case-0211-de" });
+  const dialog = await screen.findByRole("dialog", { name: "Translation reviews, case-0211 de v1" });
   expect(await within(dialog).findByText("No one has reviewed this translation yet.")).toBeTruthy();
 });
 
@@ -1056,7 +1056,7 @@ it("labels each translation review with its guideline version", async () => {
   ]);
   renderPage({ query: { panel: rowKey("case-0211", "de"), panel_tab: "versions" } });
   fireEvent.click(await screen.findByRole("button", { name: "Translation reviews for v1" }));
-  const dialog = await screen.findByRole("dialog", { name: "Translation reviews: case-0211-de" });
+  const dialog = await screen.findByRole("dialog", { name: "Translation reviews, case-0211 de v1" });
   await within(dialog).findAllByRole("listitem");
   expect([...dialog.querySelectorAll(".review-guideline")].map(line => line.textContent)).toEqual(["Guidelines v2 (withdrawn)", "Guidelines: not recorded"]);
 });

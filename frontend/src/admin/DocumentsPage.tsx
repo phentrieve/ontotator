@@ -50,10 +50,10 @@ import { SelectByIdsDialog } from "../documents/SelectByIdsDialog";
 import { SelectionBar } from "../documents/SelectionBar";
 import { documentsGroupId, documentsRowId, isPlainClick, type DocumentsRowPart, type OpenTextCard, RouteLink, rowKeyOf, rowName } from "../documents/RowCells";
 import type { TextVersionsTools } from "../documents/TextVersions";
-import { AcceptVersionDialog, CorrectVersionDialog, EditTranslationDialog } from "../documents/VersionDialogs";
+import { AcceptVersionDialog, CorrectVersionDialog, EditTranslationDialog, versionLabel } from "../documents/VersionDialogs";
 import { EditorialCorrectionDialog } from "../documents/EditorialCorrectionDialog";
 import { UploadVersionDialog } from "../documents/UploadVersionDialog";
-import { workText } from "../documents/labels";
+import { versionName, workText } from "../documents/labels";
 import { isActiveRow } from "../documents/stageLabels";
 import { caseOfTextKey, languageOfTextKey, MAX_SELECTION_CASES as MAX_SELECTION, rowRefOf, textKeyOf, useTextSelection } from "../documents/useTextSelection";
 import { useDocumentRows } from "../documents/useDocumentRows";
@@ -385,7 +385,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
   };
 
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [reviewDocument, setReviewDocument] = useState<string | null>(null);
+  const [reviewDocument, setReviewDocument] = useState<{ documentId: string; row: DocumentRowView } | null>(null);
 
   // Issue 660: `opener` is the control the dialog was opened from (the text card's "Other ways…"); focus returns there.
   const [correctionFor, setCorrectionFor] = useState<{ row: DocumentRowView; variant: VariantSummary; opener: HTMLElement | null } | null>(null);
@@ -418,7 +418,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
       variants,
       requiredLanguages: documentId => reviewLanguages(documentId, variants),
       onAssignmentsChanged: refreshAll,
-      onShowTranslationReviews: setReviewDocument,
+      onShowTranslationReviews: (documentId, row) => setReviewDocument({ documentId, row }),
       onRequestCorrection: (row, variant) => setCorrectionFor({ row, variant, opener: focusedElement() }),
       ...(canOverrideTranslationStatus ? {
         onCorrectTranslation: (row: DocumentRowView, version: DocumentVersionView) => { editOpener.current = null; setVersionAction({ kind: "correct", row, version }); },
@@ -986,7 +986,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
       annotateAcceptedOnly={settings.annotate_accepted_translations_only ?? true} onImported={importDone} onClose={() => setUploadOpen(false)} />}
     {/* The card first: dialogs it opens share its z-index, so they must come later in the DOM to sit on top. */}
     {textCard}
-    {reviewDocument !== null && <ReviewHistory key={reviewDocument} projectKey={projectKey} documentId={reviewDocument} onClose={() => setReviewDocument(null)} />}
+    {reviewDocument !== null && <ReviewHistory key={reviewDocument.documentId} projectKey={projectKey} documentId={reviewDocument.documentId} row={reviewDocument.row} onClose={() => setReviewDocument(null)} />}
     {assignDialog && <AssignWorkDialog {...assignDialog} />}
     {textChangeDialog}
     {planDialog}
@@ -1035,7 +1035,13 @@ function DocumentsSkeleton(): JSX.Element {
   </div>;
 }
 
-function ReviewHistory({ projectKey, documentId, onClose }: { projectKey: string; documentId: string; onClose: () => void }): JSX.Element {
+/** Issue 556: the title repeats the button's label and names the version as the other version dialogs do ("case-0101 de v1"). */
+function ReviewHistory({ projectKey, documentId, row, onClose }: { projectKey: string; documentId: string; row: DocumentRowView; onClose: () => void }): JSX.Element {
+  const version = row.versions.find(entry => entry.document_id === documentId);
+  const created = (id: string) => {
+    const made = row.versions.find(entry => entry.document_id === id);
+    return made ? `Corrected text saved as ${versionName(made.version, made.chain_name, row.parallel_roots)}.` : `Created variant: ${id}`;
+  };
   const [records, setRecords] = useState<TranslationReviewRecord[] | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -1043,7 +1049,7 @@ function ReviewHistory({ projectKey, documentId, onClose }: { projectKey: string
     void api.listTranslationReviews(projectKey, documentId).then(value => { if (active) setRecords(value); }, failure => { if (active) setError(failure); });
     return () => { active = false; };
   }, [projectKey, documentId]);
-  return <Dialog open title={`Translation reviews: ${documentId}`} size="lg" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
+  return <Dialog open title={`Translation reviews, ${version ? `${row.case_id} ${versionLabel(row, version)}` : documentId}`} size="lg" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
     {error !== undefined && <ErrorNotice error={error} />}{records === null && error === undefined && <p role="status">Loading reviews …</p>}
     {records?.length === 0 && <p>No one has reviewed this translation yet.</p>}
     {records && <ol className="review-history">{records.map(record => <li key={record.id}>
@@ -1052,7 +1058,7 @@ function ReviewHistory({ projectKey, documentId, onClose }: { projectKey: string
       <p className="cell-secondary">{[record.reviewer_qualification, record.reviewer_languages.length ? `reads ${record.reviewer_languages.join(", ")}` : ""].filter(Boolean).join(", ")}</p>
       <p>{record.status_before === record.status_after ? `Translation status stayed ${labelFor(translationStatusLabels, record.status_after)}.` : `Translation status changed from ${labelFor(translationStatusLabels, record.status_before)} to ${labelFor(translationStatusLabels, record.status_after)}.`}</p>
       <p>{record.clinical_change ? "Clinical change" : "No clinical change"}{record.categories.length ? `: ${record.categories.map(category => labelFor(categoryLabels, category)).join(", ")}` : ""}</p>
-      {record.rationale && <p>{record.rationale}</p>}{record.created_variant_id && <p>Created variant: {record.created_variant_id}</p>}
+      {record.rationale && <p>{record.rationale}</p>}{record.created_variant_id && <p>{created(record.created_variant_id)}</p>}
     </li>)}</ol>}
   </Dialog>;
 }

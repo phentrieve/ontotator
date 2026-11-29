@@ -73,11 +73,10 @@ test("a pasted machine translation becomes v2, a correction that is ready for re
   await otherVersionAction(page, v1, `v1 of ${caseId} de`, "Upload a corrected text…");
 
   const dialog = uploadDialog(page, caseId);
-  await expect(dialog.getByText("The text becomes v2, a correction of v1.", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("The text becomes v2, a correction of v1, and starts with review On.", { exact: true })).toBeVisible();
   // 341a-E: the work on v1, as in the lead correction, before anything is saved.
   await expect(dialog.getByText("Annotation has work on v1.", { exact: true })).toBeVisible();
   await expect(dialog).toContainText("2 annotations (1 submitted, 1 open) stay on v1. After saving, the row offers Handle text change… once v2 is accepted.");
-  await expect(dialog.getByText("v2 starts as a correction with review On.", { exact: true })).toBeVisible();
   await evidence(page, "341a-dialog-empty");
 
   // 341a-D: only "How was this text made?" is required, the provider for a machine translation.
@@ -152,10 +151,12 @@ test("at 390 px: a .txt file fills the text; a text without changes saves nothin
   await otherVersionAction(page, v1, `v1 of ${caseId} de`, "Upload a corrected text…");
 
   const dialog = uploadDialog(page, caseId);
-  // Nothing on v1: no consequence block (341a-E), only the hint.
-  await expect(dialog.getByText("v2 starts as a correction with review On.", { exact: true })).toBeVisible();
+  // Nothing on v1: no consequence block (341a-E).
+  await expect(dialog.getByText("The text becomes v2, a correction of v1, and starts with review On.", { exact: true })).toBeVisible();
   await expect(dialog.getByText(/has work/)).toHaveCount(0);
   await dialog.getByRole("radio", { name: "Choose file", exact: true }).check({ force: true });
+  // Issue 556: what file it takes is behind the (?) of Text file.
+  await dialog.getByRole("button", { name: "Help: Text file", exact: true }).click();
   await expect(dialog.getByText("One UTF-8 text file (.txt). The file name does not matter here.", { exact: true })).toBeVisible();
   const file = dialog.getByLabel(/^Text file/);
   // Not UTF-8, then not a text file: refused in words, nothing is read.

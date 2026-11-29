@@ -23,8 +23,8 @@ export interface TextVersionsTools {
   /** Languages a translation reviewer needs (`reviewLanguages`). */
   requiredLanguages: (documentId: string) => readonly string[] | null;
   onAssignmentsChanged: () => void;
-  /** Opens the translation review history of a version. */
-  onShowTranslationReviews?: (documentId: string) => void;
+  /** Opens the translation review history of a version (the row names it in the dialog's title). */
+  onShowTranslationReviews?: (documentId: string, row: DocumentRowView) => void;
   /** Opens the page's "Ask a reviewer to correct" dialog for an accepted version (else the inline form). */
   onRequestCorrection?: (row: DocumentRowView, variant: VariantSummary) => void;
   /** The lead: "Correct it myself…" on the newest accepted version (issue 341 b). */
@@ -274,7 +274,7 @@ export const TextVersions = forwardRef<HTMLUListElement, TextVersionsProps>(func
             ? <Button size="sm" aria-label={other[0].aria} onClick={other[0].onSelect}>{other[0].label}</Button>
             : other.length > 1 && <MenuButton label={`Other ways to change ${fullName}`} buttonLabel="Other ways…"
               items={other.map(({ aria: _aria, ...item }) => item)} />}
-          {version.translation_status != null && tools.onShowTranslationReviews && <Button size="sm" aria-label={`Translation reviews for ${name}`} onClick={() => tools.onShowTranslationReviews?.(version.document_id)}>Translation reviews</Button>}
+          {version.translation_status != null && tools.onShowTranslationReviews && <Button size="sm" aria-label={`Translation reviews for ${name}`} onClick={() => tools.onShowTranslationReviews?.(version.document_id, row)}>Translation reviews</Button>}
         </>;
       }
       return <li key={version.document_id} className="text-version">

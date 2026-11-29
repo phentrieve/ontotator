@@ -55,10 +55,9 @@ test("b: the correction of an accepted version names the annotation work that st
   await editTranslation(page, v1, caseId, "meaning");
 
   const dialog = page.getByRole("dialog", { name: `Correct it myself, ${caseId} de v1, accepted`, exact: true });
-  await expect(dialog).toContainText("You correct the accepted v1 yourself in the translation review and submit it as Accepted with corrections. The corrected text becomes v2.");
+  await expect(dialog).toContainText("You correct the accepted v1 yourself in the translation review and submit it as Accepted with corrections. The corrected text becomes v2 and is reviewed again.");
   await expect(dialog.getByText("Annotation has work on v1.", { exact: true })).toBeVisible();
   await expect(dialog).toContainText("2 annotations (1 submitted, 1 open) stay on v1. After saving, the row offers Handle text change… once v2 is accepted.");
-  await expect(dialog.getByText("v2 starts as a correction with review On.", { exact: true })).toBeVisible();
   await evidence(page, "341-correct-dialog");
 
   await dialog.getByRole("button", { name: "Open translation review", exact: true }).click();
