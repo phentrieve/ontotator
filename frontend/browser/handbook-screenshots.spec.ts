@@ -304,6 +304,9 @@ test.describe("annotator.md", () => {
     for (const name of ["Accepted unchanged", "Accepted with corrections", "Rejected"]) {
       await expect(page.getByRole("radio", { name, exact: true })).toBeVisible();
     }
+    // Query is retired (issue 597): a question goes to the lead instead.
+    await expect(page.getByRole("radio", { name: "Query", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Ask the lead…", exact: true }).first()).toBeVisible();
     await page.getByRole("radio", { name: "Rejected", exact: true }).check();
     await page.getByRole("checkbox", { name: "Number or unit", exact: true }).check();
     await page.getByRole("textbox", { name: "Rationale", exact: true }).fill("The automatic check flags the dose unit: please check it against the source.");
@@ -333,6 +336,7 @@ test.describe("consolidator.md", () => {
     await page.goto(`/#/tasks/${s.assignment_id}`);
     await expect(page.getByRole("heading", { level: 1, name: /^Consolidate / })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("list", { name: "Groups", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ask the lead…", exact: true })).toBeVisible();
     const group = page.locator(".cons-group").filter({ has: page.locator(".cons-group-title", { hasText: "muscular hypotonia" }) });
     const toggle = group.locator(".cons-group-toggle");
     if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();

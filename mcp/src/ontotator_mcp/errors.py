@@ -256,6 +256,10 @@ HINTS: dict[str, str] = {
         "This is a problem report, not a question: decide it with"
         " act_on_problem_report."
     ),
+    "QUESTION_PARTS_INVALID/proposed_text_not_offered": (
+        "proposed_text is for a translation review only: ask about an"
+        " annotation or consolidation with a quote and no proposed_text."
+    ),
     "QUESTION_PARTS_INVALID": (
         "Check quote and proposed_text: a wording needs a quote, and each is at"
         " most 2000 characters."

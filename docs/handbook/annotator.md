@@ -553,7 +553,7 @@ If the source text was updated after the translation was made, **Source updates 
 
 **Submit review…** alone does not resolve a source update. If you use it with an accepting decision while one is open, the confirmation says so, for example *1 source update is not reviewed.*, and offers **Review source update**, which opens the comparison. **Submit without the source update** accepts the translation against the original source and leaves the update open: the submitted review can then no longer resolve it, and the lead has to assign another review.
 
-![A translation review: the source on the left, the translation on the right, the failed automatic check above them. On the right, Rejected is chosen with the category Number or unit and a rationale, above Submit review…](images/annotator-translation-review.png)
+![A translation review: the source on the left, the translation on the right, the failed automatic check above them. Ask the lead… is in the header and above the decisions. On the right, Rejected is chosen with the category Number or unit and a rationale, above Submit review…](images/annotator-translation-review.png)
 
 ### Mark checked sentences
 
