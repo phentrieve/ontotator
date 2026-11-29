@@ -57,7 +57,7 @@ export function AskLeadDialog({ assignment, quote: initialQuote = "", withPropos
   </>}>
     <form className="ask-lead-form" noValidate onSubmit={event => { event.preventDefault(); void send(); }}>
       <Textarea ref={textarea} id={`${id}-question`} label={QUESTION_FIELD} rows={4} required value={question} readOnly={busy}
-        hint="Only you and project leads can read this." error={fieldError}
+        hint={`Only you and project leads can read this. ${ASK_NAMES_PROBLEM}`} error={fieldError}
         onChange={event => { setQuestion(event.target.value); if (fieldError) setFieldError(null); }} />
       <Textarea id={`${id}-quote`} label={QUOTE_FIELD} rows={2} value={quote} readOnly={busy} hint={QUOTE_HINT}
         onChange={event => {
@@ -69,7 +69,6 @@ export function AskLeadDialog({ assignment, quote: initialQuote = "", withPropos
       {withProposal && <Textarea id={`${id}-proposed`} label={PROPOSED_FIELD} rows={2} value={proposed} readOnly={busy || !quote.trim()}
         hint={quote.trim() ? PROPOSED_HINT : "Quote a passage first."} onChange={event => setProposed(event.target.value)} />}
       <Checkbox id={`${id}-pause`} label={PAUSE_LABEL} checked={pause} disabled={busy} onChange={event => setPause(event.target.checked)} />
-      <p className="field-hint ask-lead-other">{ASK_NAMES_PROBLEM}</p>
       {error != null && <ErrorNotice error={error} />}
     </form>
   </Dialog>;

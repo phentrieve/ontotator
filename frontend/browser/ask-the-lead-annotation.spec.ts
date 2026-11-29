@@ -21,7 +21,7 @@ test.use({ actionTimeout: 15_000, deviceScaleFactor: 2 });
 
 const QUESTION = "Is the hypotonia meant as a finding of the patient here?";
 const ANSWER = "Yes, annotate it as a finding of the patient.";
-const ASK_NAMES_PROBLEM = "Is the text itself unusable, for example cut off or the wrong text? Use Report a text problem instead: it pauses your task.";
+const ASK_NAMES_PROBLEM = "Is the text itself unusable? Use Report a text problem instead.";
 const PROBLEM_NAMES_ASK = "Only a question or a doubt? Use Ask the lead instead: your task stays open.";
 
 async function shot(page: Page, name: string) {
@@ -82,7 +82,7 @@ for (const [width, scheme] of [[1440, "light"], [390, "dark"]] as const) {
     const ask = page.getByRole("dialog", { name: "Ask the lead" });
     await expect(ask.getByRole("textbox", { name: /Passage you ask about/ })).toHaveValue(passage);
     await expect(ask.getByRole("textbox", { name: /Your wording/ })).toHaveCount(0);
-    await expect(ask.getByText(ASK_NAMES_PROBLEM)).toBeVisible();
+    await expect(ask.getByText(ASK_NAMES_PROBLEM, { exact: false })).toBeVisible();
     await ask.getByRole("textbox", { name: /Your question/ }).fill(QUESTION);
     await shot(page, `annotation-ask-${width}-${scheme}`);
     await ask.getByRole("button", { name: "Send question" }).click();

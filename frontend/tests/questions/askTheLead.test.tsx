@@ -231,7 +231,7 @@ it("annotation and consolidation: no wording field, no wording sent, and the dia
   const create = vi.spyOn(api, "createProblemReport").mockResolvedValue(question({ proposed_text: null, task: "annotate" }));
   render(<AskLeadDialog assignment={task} quote="muscular hypotonia" withProposal={false} onAsked={vi.fn()} onClose={vi.fn()} />);
   expect(screen.queryByRole("textbox", { name: /Your wording/ })).toBeNull();
-  expect(screen.getByText(ASK_NAMES_PROBLEM)).toBeTruthy();
+  expect(screen.getByText(text => text.includes(ASK_NAMES_PROBLEM))).toBeTruthy();
   fireEvent.change(screen.getByRole("textbox", { name: /Your question/ }), { target: { value: "Is it negated?" } });
   fireEvent.click(screen.getByRole("button", { name: "Send question" }));
   await waitFor(() => expect(create).toHaveBeenCalledWith(7, expect.objectContaining({ quote: "muscular hypotonia", proposed_text: null, kind: "question" })));
