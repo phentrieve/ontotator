@@ -14,7 +14,7 @@ import { ErrorNotice } from "../admin/ErrorNotice";
 import { readBytes } from "../guidelines/fileChecks";
 import { DiffView, TextView } from "../translation/DiffView";
 import { diffTextBounded, type TextDiffPart } from "../translation/textDiff";
-import { Button, Dialog, InlineMessage, Textarea, TextInput } from "../ui";
+import { Button, Dialog, InlineMessage, ReasonButton, Textarea, TextInput } from "../ui";
 import { correctionConsequences } from "./LeadCorrectionPanel";
 import { versionName } from "./labels";
 
@@ -124,6 +124,9 @@ export function UploadVersionDialog({ row, version, projectKey, onUploaded, onCl
   const missingMethod = method === null;
   const missingProvider = method === "machine_translation" && !provider.trim();
   const invalid = missingText || missingMethod || missingProvider;
+  /** Rule 4 of docs/design.md › Panels and actions: what Check changes still needs, as its tooltip and description. */
+  const missing = missingText ? (input === "paste" ? "Paste the text first." : "Choose a text file first.")
+    : missingMethod ? "Choose how the text was made first." : missingProvider ? "Enter the provider first." : null;
   const blocked = state !== null && !state.available && state.reason !== "unchanged" ? uploadRefusal(state.reason, short) ?? "A new version cannot be uploaded here. Reload the row to see its current state." : null;
   const consequences = state ? correctionConsequences(state) : [];
   const annotated = state ? state.annotations.submitted + state.annotations.open > 0 : false;
@@ -165,12 +168,9 @@ export function UploadVersionDialog({ row, version, projectKey, onUploaded, onCl
     } finally { writing.current = false; setBusy(false); }
   };
 
-  const work = <>
-    {consequences.length > 0 && <InlineMessage tone="warning" title={annotated ? `Annotation has work on v${version.version}.` : `v${version.version} has work.`}>
-      {consequences.map(line => <span key={line} className="lead-correction-consequence">{line} </span>)}
-    </InlineMessage>}
-    <p className="field-hint">{`v${next} starts as a correction with review On.`}</p>
-  </>;
+  const work = consequences.length > 0 && <InlineMessage tone="warning" title={annotated ? `Annotation has work on v${version.version}.` : `v${version.version} has work.`}>
+    {consequences.map(line => <span key={line} className="lead-correction-consequence">{line} </span>)}
+  </InlineMessage>;
   const refused = refusedSave(error, short);
   const failure = refused ? <InlineMessage tone="warning">{refused}</InlineMessage> : error !== undefined && <ErrorNotice error={error} />;
   const close = busy ? undefined : onClose;
@@ -205,11 +205,11 @@ export function UploadVersionDialog({ row, version, projectKey, onUploaded, onCl
   return <Dialog open size="lg" title={title} onClose={close} returnFocus={returnFocus}
     footer={<>
       <Button disabled={busy} onClick={onClose}>Cancel</Button>
-      <Button variant="primary" loading={busy} aria-disabled={invalid || busy ? true : undefined}
-        aria-describedby={invalid && tried ? `${id}-missing` : undefined} onClick={() => { void check(); }}>Check changes</Button>
+      <ReasonButton variant="primary" loading={busy} aria-disabled={busy || undefined} reason={busy ? null : missing}
+        onClick={() => { void check(); }}>Check changes</ReasonButton>
     </>}>
     <div className="upload-version">
-      <p>{`The text becomes v${next}, a correction of ${short}.`}</p>
+      <p>{`The text becomes v${next}, a correction of ${short}, and starts with review On.`}</p>
       {work}
       <span role="radiogroup" aria-label="Where the text comes from" className="segmented upload-version-input">
         {([["paste", "Paste text"], ["file", "Choose file"]] as const).map(([value, label]) =>
@@ -220,11 +220,11 @@ export function UploadVersionDialog({ row, version, projectKey, onUploaded, onCl
       </span>
       {input === "paste"
         ? <Textarea id={`${id}-text`} label="New text" required rows={6} lang={row.language} value={pasted} disabled={busy}
-          hint="Paste the whole text. Paragraphs are kept as pasted." error={tried && missingText ? "Paste the text." : undefined}
+          placeholder="Paste the whole text. Paragraphs are kept as pasted." error={tried && missingText ? "Paste the text." : undefined}
           onChange={event => { setPasted(event.target.value); setError(undefined); }} />
         : <div className="upload-version-file">
           <TextInput key={fileKey} id={`${id}-file`} type="file" label="Text file" required accept=".txt,text/plain" disabled={busy}
-            hint="One UTF-8 text file (.txt). The file name does not matter here." error={fileError ?? (tried && missingText ? "Choose a text file." : undefined)}
+            help={{ topic: "Text file", content: "One UTF-8 text file (.txt). The file name does not matter here." }} error={fileError ?? (tried && missingText ? "Choose a text file." : undefined)}
             onChange={event => { void choose(event.target.files?.[0]); }} />
           {file && <p className="upload-version-file-facts">{`${file.name} · ${formatSize(file.size)}`}</p>}
         </div>}
@@ -248,7 +248,6 @@ export function UploadVersionDialog({ row, version, projectKey, onUploaded, onCl
       </div>
       <TextInput id={`${id}-note`} label="Note" maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} />
       {failure}
-      {invalid && tried && <p id={`${id}-missing`} className="action-reason">Fill in the required fields.</p>}
     </div>
   </Dialog>;
 }

@@ -98,10 +98,15 @@ it('opens at the reviewer, keeps Ask the reviewer as the primary in the footer a
   const footer = window.document.querySelector('.modal-actions') as HTMLElement;
   const ask = within(footer).getByRole('button', { name: 'Ask the reviewer' });
   expect(ask.className).toContain('btn-primary');
-  // Issue 660: Cancel first, then the primary, as in every other dialog; what is missing stands before both.
-  expect([...footer.children].map(child => child.textContent)).toEqual(['Choose a reviewer and enter a reason.', 'Cancel', 'Ask the reviewer']);
+  // Issue 660: Cancel first, then the primary, as in every other dialog.
+  expect(within(footer).getAllByRole('button').map(button => button.textContent)).toEqual(['Cancel', 'Ask the reviewer']);
+  // Issue 556: what is missing is the greyed button's description and tooltip, not a visible line next to it.
   expect(ask.getAttribute('aria-disabled')).toBe('true');
-  expect(window.document.getElementById(ask.getAttribute('aria-describedby')!)?.textContent).toBe('Choose a reviewer and enter a reason.');
+  expect(ask.getAttribute('title')).toBe('Choose a reviewer and enter a reason.');
+  const tip = window.document.getElementById(ask.getAttribute('aria-describedby')!)!;
+  expect(tip.textContent).toBe('Choose a reviewer and enter a reason.');
+  expect(tip.dataset.shown).toBeUndefined();
+  expect(footer.querySelector('.dialog-footer-reason')).toBeNull();
   fireEvent.change(select, { target: { value: 'reviewer' } });
   fireEvent.change(screen.getByLabelText('Reason for another review'), { target: { value: 'Check it' } });
   expect(ask.getAttribute('aria-disabled')).toBeNull();

@@ -191,7 +191,9 @@ it("shows ordered readonly reviewer snapshots, rationale and created variant", a
   }]);
   render(<DocumentsPage projectKey="p" canManage query={openTarget} onNavigate={vi.fn()} />);
   fireEvent.click(await screen.findByRole("button", { name: "Translation reviews for v1" }));
-  const history = within(screen.getByRole("dialog", { name: `Translation reviews: ${target.document_id}` }));
+  // Issue 556: the title names the text and version like the other version dialogs, not the document id.
+  const reviewsTitle = `Translation reviews, ${target.case_id} ${target.language} v1`;
+  const history = within(screen.getByRole("dialog", { name: reviewsTitle }));
   expect((await history.findByText(/by Original pseudonym/)).textContent).toMatch(/^Accepted with corrections by Original pseudonym, \d{1,2} Oct(?: 2026)?, \d{2}:\d{2}$/);
   expect(history.getByText("Original qualification, reads en, de")).toBeTruthy();
   expect(history.getByText("Translation status changed from Ready for review to Reviewed.")).toBeTruthy();
@@ -201,12 +203,12 @@ it("shows ordered readonly reviewer snapshots, rationale and created variant", a
   expect(history.getByText("Created variant: actual-created-variant")).toBeTruthy();
   expect(history.queryByRole("textbox")).toBeNull();
   expect(history.queryByRole("button", { name: /Reopen|Submit/ })).toBeNull();
-  fireEvent.click(within(screen.getByRole("dialog", { name: `Translation reviews: ${target.document_id}` }).querySelector(".modal-actions") as HTMLElement).getByRole("button", { name: "Close" }));
-  expect(screen.queryByRole("dialog", { name: `Translation reviews: ${target.document_id}` })).toBeNull();
+  fireEvent.click(within(screen.getByRole("dialog", { name: reviewsTitle }).querySelector(".modal-actions") as HTMLElement).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog", { name: reviewsTitle })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Translation reviews for v1" }));
-  const reopened = await screen.findByRole("dialog", { name: `Translation reviews: ${target.document_id}` });
+  const reopened = await screen.findByRole("dialog", { name: reviewsTitle });
   fireEvent.keyDown(reopened, { key: "Escape" });
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: `Translation reviews: ${target.document_id}` })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: reviewsTitle })).toBeNull());
 });
 
 it("retains an unsaved translation gate when another settings section is saved", async () => {

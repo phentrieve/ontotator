@@ -246,6 +246,22 @@ every new screen; existing screens follow them as they are changed.
   version…*, *Upload a corrected text…*, each with one line); the pause notice
   has a (?); the greyed step is a `ReasonButton`.
 
+**Translation dialogs** (Ask a reviewer to correct…, Upload a corrected text…,
+Correct it myself, Translation reviews).
+
+- Before: *Choose a reviewer and enter a reason.* as a line in the footer of
+  Ask a reviewer; *v2 starts as a correction with review On.* as a line under
+  the warning of Upload and of Correct it myself; field hints under **New
+  text** and **Text file**; *Fill in the required fields.* and *Confirm the
+  missing languages.* as lines near the greyed primary; the reviews dialog
+  titled with the internal document id.
+- After: the first line says what follows (*The text becomes v2, a
+  correction of v1, and starts with review On.*; *… becomes v2 and is reviewed
+  again.*); the greyed primary is a `ReasonButton` that names what is missing
+  first (*Paste the text first.*); **New text** has a placeholder, **Text
+  file** a (?); the footers read Cancel, then the primary; the reviews dialog
+  is *Translation reviews, case-0101 de v1*.
+
 ## Acceptance criteria
 
 1. A synthetic package with human and machine proposals is imported, reviewed,

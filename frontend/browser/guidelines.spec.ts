@@ -285,7 +285,7 @@ test("EMPTY: publish v1, read it in a task, publish v2, review under v2, export 
     const reviews = () => value<TranslationReview[]>(page, `${root(s)}/documents/${encodeURIComponent(review.document_id)}/translation-reviews`);
     expect((await reviews()).map(record => [record.guideline_version, record.guideline_withdrawn])).toEqual([[2, false]]);
     await translationReviews(page, s, "guide-0001", "de");
-    const reviewDialog = page.getByRole("dialog", { name: `Translation reviews: ${review.document_id}`, exact: true });
+    const reviewDialog = page.getByRole("dialog", { name: /^Translation reviews, guide-0001 de v\d+$/ });
     await expect(reviewDialog.getByRole("listitem").first()).toBeVisible();
     await expect(reviewDialog.locator(".review-guideline")).toHaveText(["Guidelines v2"]);
     await evidence(page, "documents-translation-reviews-v2");

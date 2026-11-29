@@ -18,7 +18,7 @@ import { LeadCorrectionPanel } from "./LeadCorrectionPanel";
 import { versionName } from "./labels";
 
 /** "de v2", or "{chain name} v2" with parallel roots. */
-function versionLabel(row: DocumentRowView, version: DocumentVersionView): string {
+export function versionLabel(row: DocumentRowView, version: DocumentVersionView): string {
   return `${row.language} ${versionName(version.version, version.chain_name, row.parallel_roots)}`;
 }
 

@@ -3,7 +3,7 @@ import { personLabel } from '../app/identity';
 import { api, ApiError, type AssignmentView, type Member, type VariantSummary } from '../api/client';
 import { eligibleMembers, unreadLanguages } from '../admin/assignmentUI';
 import { ErrorNotice } from '../admin/ErrorNotice';
-import { Button, Checkbox, Dialog, InlineMessage, Select, Textarea } from '../ui';
+import { Button, Checkbox, Dialog, InlineMessage, ReasonButton, Select, Textarea } from '../ui';
 import { onSpaceActivate } from '../ui/spaceActivates';
 import { notifyFinalSelectionChanged } from './finalSelectionState';
 
@@ -78,7 +78,7 @@ type Form = ReturnType<typeof useCorrectionForm>;
 function CorrectionFields({ form, fieldId, username, selectRef }: { form: Form; fieldId: string; username: string; selectRef?: RefObject<HTMLSelectElement> }): JSX.Element {
   const { members, error, member, reviewer, reviewers, busy, reason, missingLanguages, confirmLanguage, assigned, requiredLanguages } = form;
   return <>
-    {!assigned && <p>Review this exact accepted text again. A submitted correction creates a separate text version and keeps the earlier review.</p>}
+    {!assigned && <p>The reviewer reviews this accepted text again. A correction becomes a new version; the earlier review stays.</p>}
     {!requiredLanguages && <InlineMessage tone="warning">The exact source lineage is unavailable. Reload the text metadata before assigning another review.</InlineMessage>}
     {!members && error == null && <InlineMessage tone="info">Loading translation reviewers…</InlineMessage>}
     {!assigned && members && <>
@@ -102,14 +102,12 @@ function CorrectionFields({ form, fieldId, username, selectRef }: { form: Form; 
   </>;
 }
 
-/** What "Ask the reviewer" still needs (issue 613), said before the footer's buttons. */
-function MissingReason({ form, reasonId }: { form: Form; reasonId: string }): JSX.Element | null {
-  return form.missing && form.members ? <span id={reasonId} className="dialog-footer-reason">{form.missing}</span> : null;
-}
-/** "Ask the reviewer": the primary action, aria-disabled with what is missing (issue 613). */
-function AskButton({ form, reasonId }: { form: Form; reasonId: string }): JSX.Element {
-  return <Button variant="primary" loading={form.busy} aria-disabled={form.missing ? 'true' : undefined} aria-describedby={form.missing && form.members ? reasonId : undefined}
-    onClick={() => { void form.assign(); }}>Ask the reviewer</Button>;
+/**
+ * "Ask the reviewer": the primary action, greyed with what is missing (issue 613). Rule 4 of docs/design.md › Panels and
+ * actions: the reason is its tooltip and accessible description and shows on pointing, focus and press, not as a line.
+ */
+function AskButton({ form }: { form: Form }): JSX.Element {
+  return <ReasonButton variant="primary" loading={form.busy} reason={form.missing} onClick={() => { void form.assign(); }}>Ask the reviewer</ReasonButton>;
 }
 
 function CorrectionContent({ projectKey, variant, username, requiredLanguages, defaultOpen = false, onAssigned }: Props): JSX.Element {
@@ -120,7 +118,7 @@ function CorrectionContent({ projectKey, variant, username, requiredLanguages, d
   return <section className="detail-section" aria-label="Ask a reviewer to correct">
     <h3>{form.assigned ? 'Reviewer asked to correct' : 'Ask a reviewer to correct'}</h3>
     <CorrectionFields form={form} fieldId={fieldId} username={username} />
-    {!form.assigned && form.members && <div className="toolbar"><MissingReason form={form} reasonId={`${fieldId}-missing`} /><AskButton form={form} reasonId={`${fieldId}-missing`} /></div>}
+    {!form.assigned && form.members && <div className="toolbar"><AskButton form={form} /></div>}
   </section>;
 }
 
@@ -146,8 +144,8 @@ export function AskReviewerDialog({ title, onClose, returnFocus, ...props }: Omi
   return <Dialog open title={title} size="md" onClose={onClose} returnFocus={returnFocus} footer={done
     ? <Button ref={close} onClick={onClose}>Close</Button>
     // Cancel first, then the primary, as in every other dialog (issue 660).
-    : <>{props.variant.translation_status === 'accepted' && <MissingReason form={form} reasonId={`${fieldId}-missing`} />}<Button onClick={onClose}>Cancel</Button>
-      {form.members && props.variant.translation_status === 'accepted' && <AskButton form={form} reasonId={`${fieldId}-missing`} />}</>}>
+    : <><Button onClick={onClose}>Cancel</Button>
+      {form.members && props.variant.translation_status === 'accepted' && <AskButton form={form} />}</>}>
     <section aria-label="Ask a reviewer to correct">
       {props.variant.translation_status === 'accepted' ? <CorrectionFields form={form} fieldId={fieldId} username={props.username} selectRef={select} />
         : <InlineMessage tone="info">Only an accepted translation can be sent for correction.</InlineMessage>}

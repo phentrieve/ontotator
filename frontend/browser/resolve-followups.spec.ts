@@ -178,7 +178,7 @@ for (const scheme of ["light", "dark"] as const) {
     await choice.getByRole("radio", { name: "The meaning changes", exact: true }).check();
     await choice.getByRole("button", { name: "Continue", exact: true }).click();
     const correct = page.getByRole("dialog", { name: `Correct it myself, ${caseId} de v1, accepted`, exact: true });
-    await expect(correct).toContainText("The corrected text becomes v2.");
+    await expect(correct).toContainText("The corrected text becomes v2 and is reviewed again.");
     await expect(correct.getByRole("button", { name: "Open translation review", exact: true })).toBeFocused();
     await shot(page, `correct-accepted-${scheme}-1440`);
     await page.keyboard.press("Escape");

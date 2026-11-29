@@ -36,6 +36,8 @@ test("the missing-language confirmation shows before the first lead-correction a
   await expect(open).toHaveAttribute("aria-disabled", "true");
   // A click on the greyed button (forced: Playwright waits for an enabled one) sends nothing.
   await open.click({ force: true });
+  // Issue 556: the reason shows at the greyed button after the press, and is its description.
+  await expect(open).toHaveAccessibleDescription("Confirm the missing languages.");
   await expect(panel.getByText("Confirm the missing languages.", { exact: true })).toBeVisible();
   expect(starts).toEqual([]);
 
