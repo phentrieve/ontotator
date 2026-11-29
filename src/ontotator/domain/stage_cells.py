@@ -508,6 +508,10 @@ def _annotation(facts: StageFacts, codes: frozenset[str]) -> StageCell:
                 people=_people(step.old_open),
                 from_version=step.old_open[0].from_version,
                 version=newest,
+                # Issue 660: a task nobody has saved yet is not "in progress".
+                **_started(
+                    len(step.old_open), sum(item.started for item in step.old_open)
+                ),
             )
         if step.old_submitted and not step.has_final:
             # Issue 543: annotations already on the new version (moved by a

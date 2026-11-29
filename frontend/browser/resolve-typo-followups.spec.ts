@@ -4,7 +4,8 @@
  * 2. Focus after Fix typos saves stays in the card; after Ask the reviewer it is on Close.
  * 3. "Changes to v1" in Accept the reviewer's text as v2… opens at the change (1280 × 720).
  * 4. Correct it myself… without a qualification says so up front; Open is unavailable.
- * 5. Ask a reviewer to correct…: focus on the reviewer, the primary in the footer with what is missing.
+ * 5. Ask a reviewer to correct…: focus on the reviewer, the primary in the footer with what is missing, Cancel first;
+ *    Cancel returns the focus to Other ways… (issue 660).
  * 6. The Annotation state of a text with a rejected translation reads alike in the table, the card and on a phone.
  * 7. One selected text: More actions offers Pause text… (singular).
  * Screenshots for human review only (never baselines): ONTOTATOR_SHOTS_DIR, else build/resolve-typo-followups.
@@ -95,6 +96,13 @@ test("1440 px: Fix typos keeps the focus in the card; Ask a reviewer to correct�
   await expect(primary).toHaveAttribute("aria-disabled", "true");
   await expect(primary).toHaveAccessibleDescription("Choose a reviewer and enter a reason.");
   await shot(page, "2-ask-reviewer-1440");
+  // Issue 660: Cancel first, then the primary, as in every other dialog; Cancel returns the focus to Other ways….
+  await expect(footer.getByRole("button")).toHaveText(["Cancel", "Ask the reviewer"]);
+  await footer.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator(":focus")).toHaveText("Other ways…");
+  await otherVersionAction(page, v2, `v2 of ${caseId} de`, "Ask a reviewer to correct…");
+  await expect(reviewer).toBeFocused();
   await reviewer.selectOption({ index: 1 });
   await ask.getByLabel("Reason for another review", { exact: true }).fill("Check the dose again");
   await expect(primary).not.toHaveAttribute("aria-disabled", "true");

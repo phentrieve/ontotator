@@ -1151,7 +1151,7 @@ def _old_work(
                 elif ctx.resolution_of.get(item.assignment_id) == "finish_then_carry":
                     finishing.append(entry)
                 else:
-                    old_open.append(entry)
+                    old_open.append(replace(entry, started=item.status != "open"))
                 people.add(item.user_id)
                 continue
             submission = ctx.facts.last_submissions.get(item.assignment_id)

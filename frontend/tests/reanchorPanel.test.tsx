@@ -217,3 +217,32 @@ it('compares and marks the contexts at the place in use, not word by word from t
   // Without a place or new wording in the window there is no anchor: the whole windows are compared.
   expect(anchoredDiffParts(item())).toBeNull();
 });
+
+// Issue 660: place 2 lies outside the server's window, which is centred on place 1.
+it('marks and compares place 2 in its own context when the row offers place 2', () => {
+  const was = 'Es fiel eine Areflexie auf.';
+  const first = 'Es fiel eine Areflexie auf.', filler = ' Danach kam lange nichts Besonderes mehr in diesem Befund vor.'.repeat(3);
+  const second = ' Später zeigte sich erneut eine Areflexie beidseits.';
+  const text = first + filler + second, placeOne = text.indexOf('Areflexie'), placeTwo = text.lastIndexOf('Areflexie');
+  const window = { start: 0, end: first.length + 10, text: text.slice(0, first.length + 10) };
+  const value = item({
+    old_context: { start: 0, end: was.length, text: was }, new_context: window,
+    old_mentions: [{ source_ref: { evidence_id: 'ev', version: 'e1' }, segments: [{ start: 13, end: 22, text: 'Areflexie' }], cue_segments: [] }],
+    suggestions: [[{ start: placeOne, end: placeOne + 9, text: 'Areflexie' }], [{ start: placeTwo, end: placeTwo + 9, text: 'Areflexie' }]],
+    diff: [{ op: 'replace', old_start: 0, old_end: was.length, new_start: 0, new_end: window.end, old_text: was, new_text: window.text }],
+  });
+  const mounted = render(<ReanchorPanel items={[value]} labelFor={() => 'Areflexia'} onContext={() => {}} placeOf={() => 1} text={text} />);
+  const current = mounted.container.querySelector<HTMLElement>('[data-current-context]')!;
+  const expected = text.slice(placeTwo - 40, Math.min(text.length, placeTwo + 9 + 40));
+  expect(current.textContent).toBe(expected);
+  expect(Number(current.dataset.contextStart)).toBe(placeTwo - 40);
+  expect(current.querySelector('mark')?.textContent).toBe('Areflexie');
+  expect(current.textContent!.indexOf('Areflexie')).toBe(40);
+  const parts = anchoredDiffParts(value, 1, text)!;
+  expect(parts.filter(part => part.op !== 'insert').map(part => part.text).join('')).toBe(was);
+  expect(parts.filter(part => part.op !== 'delete').map(part => part.text).join('')).toBe(expected);
+  expect(parts.some(part => part.op === 'equal' && part.text.includes('Areflexie'))).toBe(true);
+  // Without the current text, place 1 is never marked in place of place 2.
+  mounted.rerender(<ReanchorPanel items={[value]} labelFor={() => 'Areflexia'} onContext={() => {}} placeOf={() => 1} />);
+  expect(mounted.container.querySelector('[data-current-context] mark')).toBeNull();
+});

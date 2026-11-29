@@ -59,7 +59,8 @@ describe("cards", () => {
     const de = cardOf("case-106 de");
     expect(de.textContent).toContain("Translation: ✓ Accepted, unchanged");
     expect(de.textContent).toContain("Annotation:  Unassigned");
-    expect(de.textContent).toContain("Finalization: —");
+    // Issue 660: nothing submitted yet, annotation planned: Finalization waits, as the table's "○ waiting".
+    expect(de.textContent).toContain("Finalization:  after annotation");
     expect(de.textContent).toContain("Waiting on: You");
     const action = within(de).getByRole("button", { name: "Assign annotation…, case-106 de" });
     expect(action.classList.contains("documents-action--block")).toBe(true);
@@ -114,7 +115,7 @@ describe("cards", () => {
     // Deep links and the panel focus the card heading like the table's row header.
     expect(heading.id).toBe("documents-row-case-106-de-header");
     const lines = [...de.querySelectorAll<HTMLElement>(".document-card-stage")];
-    expect(lines.map(line => line.textContent)).toEqual(["Translation: ✓ Accepted, unchanged", "Annotation:  Unassigned", "Finalization: —"]);
+    expect(lines.map(line => line.textContent)).toEqual(["Translation: ✓ Accepted, unchanged", "Annotation:  Unassigned", "Finalization:  after annotation"]);
     // Glyphs are decorative: never read aloud.
     for (const line of lines) {
       const glyph = line.querySelector(".stage-cell-symbol");

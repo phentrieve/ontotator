@@ -99,7 +99,7 @@ const NARROW_STATES: readonly (readonly [RegExp, string])[] = [
   [/^(\d+) of (\d+) submitted(?:, .+)?(?: · max \d+)?$/, "$1/$2 submitted"],
   [/^(\d+) annotators? · max (\d+)$/, "$1 · max $2"],
   [/^not reviewed, optional$/, "not reviewed"],
-  [/^(?:Final is|In progress|Submitted|Finishing) on old text$/, "on old text"],
+  [/^(?:Final is|In progress|Not started|Submitted|Finishing) on old text$/, "on old text"],
   [/^Submitted on (v\d+)$/, "$1 submitted"],
   [/^\d+ on v\d+, (\d+) waiting on (v\d+)$/, "$1 left on $2"],
   [/^Finishing on (v\d+)$/, "finishing $1"],
@@ -246,8 +246,12 @@ function annotationText(cell: StageCellView): StageText {
       if (detail.note === "lead_pause") return { symbol: "⏸", word: "Consolidation paused by lead", detail: join(people, quoted(detail.excerpt)) };
       if (detail.note === "report_pause") return { symbol: "⏸", word: "Consolidation paused", detail: join(people, quoted(detail.excerpt)) };
       return { symbol: "◐", word: "Consolidating", detail: people };
-    case "old_text_open":
-      return { symbol: "⚠", word: "In progress on old text", detail: people ? `${people} ${several ? "work" : "works"} on ${version(detail.from_version) ?? "the old text"}` : "" };
+    case "old_text_open": {
+      // Issue 660: a task starts with its first saved change; one nobody has saved yet is not "in progress".
+      const on = version(detail.from_version) ?? "the old text";
+      if (startedOf(detail) === "none") return { symbol: "⚠", word: "Not started on old text", detail: people ? `${people} assigned on ${on}` : "" };
+      return { symbol: "⚠", word: "In progress on old text", detail: join(people && `${people} ${several ? "work" : "works"} on ${on}`, startedPart(detail)) };
+    }
     case "old_text_submitted":
       // Issue 414: work from proposals waits until the new version has its own proposals.
       if (detail.note === "no_target_proposals") {
@@ -323,6 +327,12 @@ export function rowStageText(
   const cell = row.stages?.[stage];
   if (!cell) return null;
   const annotation = row.stages?.annotation;
+  // Issue 660: Finalization of a text with annotation planned and nothing submitted yet waits for the annotation, as the
+  // table and the text card's "○ waiting" say ("after annotation" is the narrow card's word for it); "—" only without
+  // annotation.
+  if (stage === "final" && cell.state === "none" && annotation && annotation.state !== "not_planned" && annotation.state !== "consolidating") {
+    return { ...finalText({ ...cell, state: "after_annotation" }), tone: "waiting" };
+  }
   if (annotation?.state !== "consolidating" || stage === "review") return { ...stageText(stage, cell, row, context), tone: cell.tone };
   const { submitted, total, people, excerpt } = annotation.detail;
   if (stage === "annotation") {

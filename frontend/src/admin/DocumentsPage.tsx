@@ -387,7 +387,8 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reviewDocument, setReviewDocument] = useState<string | null>(null);
 
-  const [correctionFor, setCorrectionFor] = useState<{ row: DocumentRowView; variant: VariantSummary } | null>(null);
+  // Issue 660: `opener` is the control the dialog was opened from (the text card's "Other ways…"); focus returns there.
+  const [correctionFor, setCorrectionFor] = useState<{ row: DocumentRowView; variant: VariantSummary; opener: HTMLElement | null } | null>(null);
   /** "Withdraw final…" (issue 343): the row whose final result the dialog takes back. */
   const [withdrawFor, setWithdrawFor] = useState<DocumentRowView | null>(null);
   /** The row as the page shows it now (after a refused withdrawal the reload brings the new revision). */
@@ -418,7 +419,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
       requiredLanguages: documentId => reviewLanguages(documentId, variants),
       onAssignmentsChanged: refreshAll,
       onShowTranslationReviews: setReviewDocument,
-      onRequestCorrection: (row, variant) => setCorrectionFor({ row, variant }),
+      onRequestCorrection: (row, variant) => setCorrectionFor({ row, variant, opener: focusedElement() }),
       ...(canOverrideTranslationStatus ? {
         onCorrectTranslation: (row: DocumentRowView, version: DocumentVersionView) => { editOpener.current = null; setVersionAction({ kind: "correct", row, version }); },
         onAcceptVersion: (row: DocumentRowView, version: DocumentVersionView) => setVersionAction({ kind: "accept", row, version }),
@@ -776,7 +777,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
   const stageActionProps: Omit<StageActionsProps, "row" | "stage"> = {
     textVersionTools,
     onAssign,
-    onRequestCorrection: row => { const variant = correctionVariant(row); if (variant) setCorrectionFor({ row, variant }); },
+    onRequestCorrection: row => { const variant = correctionVariant(row); if (variant) setCorrectionFor({ row, variant, opener: focusedElement() }); },
     canRequestCorrection: row => correctionVariant(row) != null,
     onChangeFinal: row => openCard({ key: rowKeyOf(row), stage: panelStage, tab: panelTab }, { changeFinal: true, focus: true }),
     canChangeFinal: row => row.final != null && !panelStep(row) && decisionKey.current !== rowKeyOf(row),
@@ -988,7 +989,8 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
     {planDialog}
     {resolveOptions && resolveRow && resolvePanel(resolveRow, resolveOptions)}
     {correctionFor && textVersionTools && <AskReviewerDialog title={`Ask a reviewer to correct, ${rowName(correctionFor.row)}`}
-      onClose={closeCorrection} returnFocus={() => rowElement(rowKeyOf(correctionFor.row), "action") ?? rowElement(rowKeyOf(correctionFor.row), "header")}
+      onClose={closeCorrection} returnFocus={() => (correctionFor.opener?.isConnected ? correctionFor.opener : null)
+        ?? rowElement(rowKeyOf(correctionFor.row), "action") ?? rowElement(rowKeyOf(correctionFor.row), "header")}
       projectKey={projectKey} variant={correctionFor.variant} username={textVersionTools.username}
       requiredLanguages={textVersionTools.requiredLanguages(correctionFor.variant.document_id)} />}
     {withdrawFor && withdrawRow && <WithdrawFinalDialog projectKey={projectKey} row={withdrawRow} onCancel={() => setWithdrawFor(null)}

@@ -1172,7 +1172,8 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
           <Checkbox id="review-show-invisibles" label="Show invisible characters" checked={showInvisibles} onChange={event => chooseInvisibles(event.target.checked)} />
           {!pairView && <div className="translation-tools-end">
             <Button ref={matchButton} size="sm" title={showMatchingTitle} aria-keyshortcuts="Alt+M" onMouseDown={event => event.preventDefault()} onClick={showMatching}>
-              {showMatchingLabel}<span aria-hidden="true"> <Kbd>Alt M</Kbd></span></Button>
+              {/* Issue 660: no key hint on a touch-only device, as in the editor. */}
+              {showMatchingLabel}{!touchOnly && <span aria-hidden="true"> <Kbd>Alt M</Kbd></span>}</Button>
             {!comparison && (comparisons.length === 1
               ? <Button size="sm" className="translation-compare-open" title={`Compare with ${comparisons[0].name}`} aria-label={`Compare with ${comparisons[0].name}`}
                   onClick={() => showComparison(true, comparisons[0].id)}>Compare</Button>

@@ -85,7 +85,7 @@ const SCENARIOS: Record<Exclude<OverviewScenarioName, "WALKTHROUGH">, (RowExpect
     { case_id: "case-109", language: "de", translation: ACCEPTED, annotation: { state: /\d+ of \d+ submitted/, who: TOM }, finalization: WAITING, waiting: "You", action: "Decide on report…", edge: true },
   ],
   S10: [
-    { case_id: "case-110", language: "de", translation: ACCEPTED, annotation: NOT_PLANNED, finalization: WAITING, waiting: "—", action: null, edge: false },
+    { case_id: "case-110", language: "de", translation: ACCEPTED, annotation: NOT_PLANNED, finalization: { state: "—", who: "" }, waiting: "—", action: null, edge: false },
   ],
   S11: [
     { case_id: "case-111", language: "de", translation: ACCEPTED, annotation: { state: "2 of 2 submitted", who: "" }, finalization: { state: ACCEPTED_ON, who: "" }, waiting: "—", action: null, edge: false },

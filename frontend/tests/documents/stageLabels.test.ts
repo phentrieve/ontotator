@@ -104,6 +104,13 @@ describe("Annotation cell", () => {
     expect(text("annotation", cell("consolidating", "waiting", { people: [luc], note: "lead_pause", excerpt: "Source is checked" }))).toEqual(["⏸ Consolidation paused by lead", "Luc Martin, “Source is checked”"]);
     expect(text("annotation", cell("consolidating", "decision", { people: [luc], note: "report_pause", excerpt: "Which rule?" }))).toEqual(["⏸ Consolidation paused", "Luc Martin, “Which rule?”"]);
   });
+  // Issue 660: the table and the text card read "○ waiting"; "—" only without annotation.
+  it("a narrow card reads Finalization of a text with nothing submitted as after annotation", () => {
+    const final = (annotation: StageCellView) => rowStageText({ ...de, stages: { review: cell("source", "none"), annotation, final: cell("none", "none") } }, "final");
+    expect(final(cell("unassigned", "todo", { assigned: 0, target: 1 }))).toEqual({ symbol: "○", word: "after annotation", detail: "", tone: "waiting" });
+    expect(final(cell("in_progress", "running", { people: [tom] }))).toEqual({ symbol: "○", word: "after annotation", detail: "", tone: "waiting" });
+    expect(final(cell("not_planned", "none"))).toEqual({ symbol: "", word: "—", detail: "", tone: "none" });
+  });
   it("a narrow card reads a running consolidation under Finalization, as the table does (issue 576, F2)", () => {
     const line = (stage: StageName, annotation: StageCellView, progress: DocumentRowView["consolidation_progress"] = null) => {
       const result = rowStageText({ ...de, consolidation_progress: progress, stages: { review: cell("source", "none"), annotation, final: cell("after_review", "waiting") } }, stage)!;
@@ -119,6 +126,15 @@ describe("Annotation cell", () => {
       .toEqual({ symbol: "○", word: "after review", detail: "", tone: "waiting" });
   });
   it("old_text_open", () => expect(text("annotation", cell("old_text_open", "decision", { people: [tom], from_version: 1, version: 2 }))).toEqual(["⚠ In progress on old text", "Tom Reis works on v1"]));
+  // Issue 660: a task starts with its first saved change; one nobody has saved yet is not "in progress".
+  it("old_text_open, not started", () => {
+    expect(text("annotation", cell("old_text_open", "decision", { people: [tom], from_version: 1, version: 2, started: 0, open_tasks: 1 })))
+      .toEqual(["⚠ Not started on old text", "Tom Reis assigned on v1"]);
+    expect(text("annotation", cell("old_text_open", "decision", { people: [tom, ana], from_version: 1, version: 2, started: 1, open_tasks: 2 })))
+      .toEqual(["⚠ In progress on old text", "Tom Reis, Ana Weber work on v1, 1 of 2 started"]);
+    expect(text("annotation", cell("old_text_open", "decision", { people: [tom], from_version: 1, version: 2, started: 1, open_tasks: 1 })))
+      .toEqual(["⚠ In progress on old text", "Tom Reis works on v1"]);
+  });
   it("old_text_submitted", () => expect(text("annotation", cell("old_text_submitted", "decision", { people: [ana], from_version: 1, version: 2, note: "v2_not_annotated" })))
     .toEqual(["⚠ Submitted on v1", "Ana Weber, v2 not annotated"]));
   it("old_text_submitted with annotations already on the new version (issue 543)", () => expect(text("annotation", cell("old_text_submitted", "decision", { people: [ana], from_version: 1, version: 2, submitted: 3 })))
@@ -164,6 +180,7 @@ describe("narrow table states (issue 248)", () => {
     "not reviewed, optional": "not reviewed",
     "Final is on old text": "on old text",
     "In progress on old text": "on old text",
+    "Not started on old text": "on old text",
     "Submitted on v1": "v1 submitted",
     "Submitted on old text": "on old text",
     "Finishing on v2": "finishing v2",

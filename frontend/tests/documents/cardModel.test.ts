@@ -121,6 +121,9 @@ describe("Finalization", () => {
       expect(finalizationState(cardRow({ final: cell(state, "waiting") }), now)).toEqual({ state: "waiting", tone: "later" });
     }
   });
+  it("reads — without annotation, as the narrow card does (issue 660)", () => {
+    expect(finalizationState(cardRow({ annotation: cell("not_planned", "none"), final: cell("none", "none") }), now)).toEqual({ state: "—", tone: "optional" });
+  });
   it("one of two submitted with the other open can be accepted now (issue 123)", () => {
     const work = [annotateItem({ assignment_id: 1, status: "submitted" }), annotateItem({ assignment_id: 2, status: "in_progress" })];
     expect(finalizationState(cardRow({ final: cell("after_annotation", "waiting") }, { work }), now)).toEqual({ state: "can be accepted", tone: "now" });
