@@ -197,8 +197,17 @@ export async function editTranslation(page: Page, item: Locator, caseId: string,
   await expect(choice).toHaveCount(0);
 }
 
-/** Issue 556: a version action under "Other ways…" (Ask a reviewer to correct…, Upload a corrected text…). */
+/** Issue 556: a version action under "Other ways…" (Accept this version…, Ask a reviewer to correct…, Upload a corrected text…). */
 export async function otherVersionAction(page: Page, item: Locator, versionName: string, label: string): Promise<void> {
   await item.getByRole("button", { name: `Other ways to change ${versionName}`, exact: true }).click();
   await page.getByRole("menuitem", { name: label, exact: true }).click();
+}
+
+/** Issue 556: the version offers `label` under "Other ways…"; the menu is closed again afterwards. */
+export async function expectOtherVersionAction(page: Page, item: Locator, versionName: string, label: string): Promise<void> {
+  const button = item.getByRole("button", { name: `Other ways to change ${versionName}`, exact: true });
+  await button.click();
+  await expect(page.getByRole("menu", { name: `Other ways to change ${versionName}`, exact: true }).getByRole("menuitem", { name: label, exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
 }

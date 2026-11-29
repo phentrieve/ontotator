@@ -20,6 +20,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Text card and Documents rows, the next part of the *Panels and actions* sweep (#556): fewer visible buttons and no explanations under the controls. Behaviour is unchanged.
+  - Translation part: what **Review** **On** and **Off** mean is behind the (?) next to the choices instead of a line under them.
+  - A translation version that is neither reviewed nor accepted shows one edit action; **Accept this version…** joins **Upload a corrected text…** under **Other ways…**, with one line on what follows. Alone, it stays a button.
+  - The **Paused by lead** notice says what a pause holds behind its (?), not in a second paragraph above **Release…**.
+  - A greyed next step (*Carry to v2…* while the new version has no proposals) gives its reason on pointing, focus and press, in the table row and in the text card, instead of a line under the button.
 - Findings of the 0.16.0 acceptance (#668):
   - Progress › **Agreement**: the note under the breakdown reads well for a single difference (*The term difference is a parent and its child …*, no longer *1 of the 1 term differences are …*), and the open help panel has room above and below.
   - **Check by segment pairs**: splitting a checked pair (⋯ › **Split this pair**) makes both halves *changed since checked*. Each half is a new pairing that was not checked as such; until now both stayed checked.

@@ -1,9 +1,8 @@
 /**
  * History of the text card (acceptance fixes WP-A, U3): the row's history lines newest first, each
  * with its stage tag; the review reason under a rejecting or querying review; the problem report behind
- * a paused task; under the list the admin actions (built by the caller).
+ * a paused task. No actions under the list (issue 556): the card's parts hold them.
  */
-import type { ReactNode } from "react";
 import type { DocumentRowView, RowChangeView, RowSubmissionView } from "../api/client";
 import type { PanelStage, Route } from "../app/router";
 import { HISTORY_PREFIXES, HISTORY_TAGS, historyLines, type HistoryLine } from "./historyLines";
@@ -21,8 +20,6 @@ export interface RowActivityProps {
   /** Route of a problem report ("Open report" on a paused task). */
   reportRoute: (reportId: string) => Route;
   onNavigate: (route: Route) => void;
-  /** Admin actions under the list. */
-  actions?: ReactNode;
   /** Pseudonym of the signed-in lead ("Final: chosen by you"). */
   me?: string | null;
   now?: Date;
@@ -42,7 +39,7 @@ function lineParts(line: HistoryLine): { separator: string; body: string } {
   return line.text.startsWith(prefix) ? { separator: ": ", body: line.text.slice(prefix.length) } : { separator: " ", body: line.text };
 }
 
-export function RowActivity({ row, projectKey, submissions, changes, reportRoute, onNavigate, actions, me, now }: RowActivityProps): JSX.Element {
+export function RowActivity({ row, projectKey, submissions, changes, reportRoute, onNavigate, me, now }: RowActivityProps): JSX.Element {
   const reason = useReviewReason(projectKey, reasonDocumentId(row));
   // Newest first: the lines come in time order, oldest first (issue 545).
   const lines = historyLines(row, submissions, { me, now, changes }).reverse();
@@ -55,6 +52,5 @@ export function RowActivity({ row, projectKey, submissions, changes, reportRoute
         {reason && line.key === `work-${reason.assignment_id}` && <ReviewReason record={reason} />}
       </li>)}</ul>
       : <p className="row-activity-empty">{emptyActivityText()}</p>}
-    {actions != null && actions !== false && <div className="row-activity-actions">{actions}</div>}
   </div>;
 }

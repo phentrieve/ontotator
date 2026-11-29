@@ -11,7 +11,7 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { documentsReady, openTextCard, textCard, textVersionItems } from "./documentsHelpers";
+import { documentsReady, expectOtherVersionAction, openTextCard, textCard, textVersionItems } from "./documentsHelpers";
 import { loginThroughForm } from "./helpers";
 import { leadScenario, type LeadScenario } from "./leadWorkflowHelpers";
 
@@ -183,7 +183,7 @@ test("at 390 px: an unreviewed translation is corrected and stays ready for revi
   await expect(newest).toContainText("Ready for review");
   await expect(newest).toContainText("· Spacing; Typo");
   // It is accepted like any newest version.
-  await expect(newest.getByRole("button", { name: `Accept v2 of ${caseId} de…`, exact: true })).toBeVisible();
+  await expectOtherVersionAction(page, newest, `v2 of ${caseId} de`, "Accept this version…");
   await noHorizontalScroll(page, "row after");
   await evidence(page, "453-phone-row-after");
   expect(errors).toEqual([]);

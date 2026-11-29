@@ -59,11 +59,13 @@ export function uploadableVersion(row: Pick<DocumentRowView, "plan_row">, versio
 }
 
 /**
- * Issues 555 and 556: the lead's actions that change the text of a version, named by their consequence. One edit
- * action is visible ("Edit the translation…", or "Fix typos (no review)…" where only that way exists); asking a
- * reviewer and uploading sit under "Other ways…", each with one line on what follows. No hint line under the buttons.
+ * Issues 555 and 556: the lead's actions that change the text or status of a version, named by their consequence. One
+ * edit action is visible ("Edit the translation…", or "Fix typos (no review)…" where only that way exists); accepting
+ * without a review, asking a reviewer and uploading sit under "Other ways…", each with one line on what follows. No hint
+ * line under the buttons.
  */
 export const VERSION_ACTIONS = {
+  accept: { label: "Accept this version…", description: "Checked elsewhere: you accept it with a reason, without a review here." },
   ask: { label: "Ask a reviewer to correct…", description: "A reviewer corrects it in a new review." },
   edit: { label: "Edit the translation…", description: "You edit it here and choose whether the meaning changes." },
   typos: { label: "Fix typos (no review)…", description: "Spacing, typos, grammar. The status stays; no review." },
@@ -252,6 +254,9 @@ export const TextVersions = forwardRef<HTMLUListElement, TextVersionsProps>(func
         // Issue 555: one edit action; the consequence is chosen inside. Without a choice it names the one way it takes.
         const edit = correct && typos && !!tools.onEditTranslation;
         const other: (MenuItem & { aria: string })[] = [];
+        if (tools.onAcceptVersion && acceptableVersion(row, version)) {
+          other.push({ id: "accept", ...VERSION_ACTIONS.accept, aria: `Accept ${fullName}…`, onSelect: () => tools.onAcceptVersion?.(row, version) });
+        }
         if (ask && tools.onRequestCorrection) other.push({ id: "ask", ...VERSION_ACTIONS.ask, aria: `Ask a reviewer to correct ${fullName}…`, onSelect: () => tools.onRequestCorrection?.(row, variant) });
         if (upload) other.push({ id: "upload", ...VERSION_ACTIONS.upload, aria: `Upload a corrected text for ${fullName}…`, onSelect: () => tools.onUploadVersion?.(row, version) });
         actions = <>
@@ -264,8 +269,6 @@ export const TextVersions = forwardRef<HTMLUListElement, TextVersionsProps>(func
               {typos && <Button size="sm" aria-label={`Fix typos (no review) in ${fullName}…`}
                 onClick={() => tools.onEditorialCorrection?.(row, version)}>{VERSION_ACTIONS.typos.label}</Button>}
             </>}
-          {tools.onAcceptVersion && acceptableVersion(row, version) && <Button size="sm" aria-label={`Accept ${fullName}…`}
-            onClick={() => tools.onAcceptVersion?.(row, version)}>Accept this version…</Button>}
           {/* A single other way stays a button; two or more go under "Other ways…" (rule of issue 556). */}
           {other.length === 1
             ? <Button size="sm" aria-label={other[0].aria} onClick={other[0].onSelect}>{other[0].label}</Button>

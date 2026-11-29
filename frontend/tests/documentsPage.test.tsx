@@ -1408,6 +1408,24 @@ describe("plan chips on the page", () => {
     await waitFor(() => expect(api.listDocumentRows).toHaveBeenCalledTimes(2));
   });
 
+  it("issue 556: what Review On and Off mean is behind the (?) of Review, not a line under the choices", async () => {
+    const fr = { ...planRow("case-0101", "fr", stepOf("assign_annotation")), proposal_count: 12, annotation_mode: { mode: "proposals" as const, source: "project" as const, locked: false, override: null, proposal_count: 12 } };
+    mockRows(page([group("case-0101", [fr], { plan_revision: 2 })]));
+    renderPage({ query: { panel: "case-0101:fr", panel_stage: "review" } });
+    const card = await textCard("case-0101 fr");
+    const review = await within(card).findByRole("radiogroup", { name: "Review" });
+    const meaning = "On: a person reviews the translation before annotation. Off: the translation is annotated as it is.";
+    // Still the choices' accessible description, but hidden until the (?) opens it.
+    const line = document.getElementById(review.getAttribute("aria-describedby")!)!;
+    expect(line.textContent).toBe(meaning);
+    expect(line.closest("[hidden]")).not.toBeNull();
+    const help = within(card).getByRole("button", { name: "Help: Review" });
+    expect(help.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(help);
+    expect(help.getAttribute("aria-expanded")).toBe("true");
+    expect(line.closest("[hidden]")).toBeNull();
+  });
+
   it("a refused mode shows the reason inline in the card and keeps the saved mode", async () => {
     const fr = { ...planRow("case-0101", "fr", stepOf("assign_annotation")), proposal_count: 12, annotation_mode: { mode: "proposals" as const, source: "project" as const, locked: false, override: null, proposal_count: 12 } };
     mockRows(page([group("case-0101", [fr], { plan_revision: 2 })]));

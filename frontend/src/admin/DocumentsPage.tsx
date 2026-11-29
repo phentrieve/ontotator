@@ -23,7 +23,7 @@ import { formatTime } from "../app/submissionLabels";
 import { DOCUMENT_FIELDS, MY_TASKS, PANEL_STAGES, PANEL_TABS, routeHref, type NavigateOptions, type PanelStage, type PanelTab, type ProjectDocumentsQuery, type Route } from "../app/router";
 import { categoryLabels, decisionLabels } from "../translation/labels";
 import { submissionGuidelineLabel } from "../guidelines/submissionLabel";
-import { Button, Checkbox, Dialog, EmptyState, FilterChip, InlineMessage, StatusBadge, tabId, Toast, Toolbar, useMediaQuery, useToast, type GroupSelectMode } from "../ui";
+import { Button, Checkbox, Dialog, EmptyState, FilterChip, InlineMessage, ReasonButton, StatusBadge, tabId, Toast, Toolbar, useMediaQuery, useToast, type GroupSelectMode } from "../ui";
 import { DocumentsTabs, TabEmptyState } from "../documents/DocumentsTabs";
 import { DocumentsSearch, LiveRegion, type DocumentsSearchHandle, type LiveRegionHandle } from "../documents/DocumentsSearch";
 import { activeTab, chipsOf, clearAllPatch, filtersActive, listOf, rowsRequest, tabCount, tabRoute } from "../documents/filterModel";
@@ -820,8 +820,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
     .map(step => {
       const blocked = stepBlockedReason(step, row);
       return { step, button: blocked
-        ? <><Button size="sm" aria-disabled title={blocked} aria-describedby={`card-step-reason-${step.submission_id}`}>{rowActionLabel(step, row)}</Button>
-          {" "}<span id={`card-step-reason-${step.submission_id}`} className="action-reason">{blocked}</span></>
+        ? <ReasonButton size="sm" reason={blocked}>{rowActionLabel(step, row)}</ReasonButton>
         : <Button size="sm" onClick={() => { closeCard(); onAction(row, step); }}>{rowActionLabel(step, row)}</Button> };
     });
   // U-4: the Translation column and filter group show once a translation exists or a language beyond the sources is set up.

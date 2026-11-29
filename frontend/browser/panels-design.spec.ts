@@ -5,6 +5,8 @@
  *   "Other ways…" with one line each; a query shows the proposed text on demand before the decision.
  * - "Edit the translation…" is the one edit action of an accepted version; it asks what changes, with the
  *   consequence of each answer, before the typo-fix or correction dialog opens. No hint line under the buttons.
+ * - Text card, Translation part: what Review On and Off mean is behind the (?) of Review; a version not reviewed yet shows
+ *   one edit action, Accept this version… and Upload a corrected text… sit under "Other ways…".
  * Keyboard: focus on the primary action, the menu by arrow keys, Escape back. At 1440 px (deviceScaleFactor 2), at
  * 390 px and in the dark theme: no console errors, no horizontal page scroll, no axe violations in the dialogs.
  */
@@ -12,7 +14,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { documentsReady, openTextCard, rowAction, textNamePattern, textVersionItems } from "./documentsHelpers";
+import { documentsReady, openTextCard, rowAction, showSegment, textNamePattern, textVersionItems } from "./documentsHelpers";
 import { loginThroughForm } from "./helpers";
 import { leadScenario, type LeadScenario } from "./leadWorkflowHelpers";
 
@@ -187,5 +189,45 @@ test("dark theme: the Resolve dialog keeps its contrast", async ({ page }) => {
   await expect(dialog.getByRole("region", { name: "Ana Weber’s proposed text, changes to v1", exact: true })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await shot(page, "resolve-queried-dark-1440");
+  expect(errors).toEqual([]);
+});
+
+test("text card, Translation: Review explains itself on demand, the version's other ways sit in one menu", async ({ page }) => {
+  const errors = consoleErrors(page);
+  const s = await leadScenario(page, "ACCEPTED_TRANSLATION_FOR_LEAD");
+  const caseId = s.cases!.unreviewed;
+  await page.setViewportSize(WIDE);
+  await loginLead(page, s);
+  for (const [viewport, scheme, name] of [[WIDE, "light", "1440"], [WIDE, "dark", "dark-1440"], [PHONE, "light", "390"], [PHONE, "dark", "dark-390"]] as const) {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ colorScheme: scheme });
+    const card = await openTextCard(page, caseId, "de");
+    await showSegment(card, "Translation");
+    const part = card.getByRole("region", { name: "Translation", exact: true });
+    // No line under the Review choices: the meaning is the choices' description and opens behind the (?).
+    const review = part.getByRole("radiogroup", { name: "Review", exact: true });
+    const meaning = "On: a person reviews the translation before annotation. Off: the translation is annotated as it is.";
+    await expect(review).toHaveAccessibleDescription(meaning);
+    await expect(part.getByText(meaning, { exact: true })).toBeHidden();
+    const help = part.getByRole("button", { name: "Help: Review", exact: true });
+    await help.click();
+    await expect(part.getByText(meaning, { exact: true })).toBeVisible();
+    const [v1] = await (await textVersionItems(card, 1)).all();
+    await expect(v1.locator(".text-version-actions").getByRole("button")).toHaveText(["Fix typos (no review)…", "Other ways…", "Translation reviews"]);
+    expect(await axe(page)).toEqual([]);
+    await shot(page, `card-translation-${name}`);
+    await help.press("Escape");
+    await expect(help).toHaveAttribute("aria-expanded", "false");
+    await v1.getByRole("button", { name: `Other ways to change v1 of ${caseId} de`, exact: true }).click();
+    const menu = page.getByRole("menu", { name: `Other ways to change v1 of ${caseId} de`, exact: true });
+    await expect(menu.getByRole("menuitem")).toHaveCount(2);
+    await expect(menu.getByRole("menuitem", { name: "Accept this version…", exact: true }))
+      .toHaveAccessibleDescription("Checked elsewhere: you accept it with a reason, without a review here.");
+    const box = (await menu.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    await shot(page, `card-translation-other-ways-${name}`);
+    await page.keyboard.press("Escape");
+  }
   expect(errors).toEqual([]);
 });

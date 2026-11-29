@@ -234,6 +234,18 @@ every new screen; existing screens follow them as they are changed.
   the button reads **Fix typos (no review)…**. *Ask a reviewer to correct…*
   and *Upload a corrected text…* sit under **Other ways…**. No hint line.
 
+**Text card, Translation part** (Review, version actions, pause notice).
+
+- Before: a line under the **Review** On / Off choices (*A person reviews the
+  translation before annotation.*); at a version that is not reviewed yet,
+  *Fix typos (no review)…*, *Accept this version…* and *Upload a corrected
+  text…* side by side; a second paragraph in the *Paused by lead* notice; a
+  greyed next step with its reason as a line under it.
+- After: the meaning of On and Off is behind the (?) of Review; the version
+  shows **Fix typos (no review)…** and **Other ways…** (*Accept this
+  version…*, *Upload a corrected text…*, each with one line); the pause notice
+  has a (?); the greyed step is a `ReasonButton`.
+
 ## Acceptance criteria
 
 1. A synthetic package with human and machine proposals is imported, reviewed,

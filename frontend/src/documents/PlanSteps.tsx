@@ -7,7 +7,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ApiError, type ConsequencesView, type DocumentRowView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
-import { Button, Checkbox, Dialog, InlineMessage, Textarea } from "../ui";
+import { Button, Checkbox, Dialog, HelpButton, HelpText, InlineMessage, Textarea, useHelp } from "../ui";
 import { IconCheck } from "../ui/icons";
 import { shortName } from "./stageLabels";
 import { ChangeModeDialog, ModeChangeNotice } from "./ChangeModeDialog";
@@ -196,7 +196,10 @@ export function TextPlanDialog({ row, groupRevision, saves, onClose }: TextPlanD
 /** Select options of the card's plan controls. */
 const CARD_ANNOTATION_OPTIONS = { proposals: "From proposals", scratch: "From scratch", off: "Off" } as const;
 
-/** What the current choice of a card plan control means (the line under it). */
+/** What the Review choices mean (issue 556): behind the (?) of the card's Review control, both choices at once. */
+export const CARD_REVIEW_HELP = "On: a person reviews the translation before annotation. Off: the translation is annotated as it is.";
+
+/** What the current choice of a card plan control means (the line under it; for Review the text of its (?)). */
 export function cardChoiceLine(step: "review" | "annotation", choice: string, count: number): string {
   if (step === "review") return choice === "on" ? "A person reviews the translation before annotation." : "The translation is annotated as it is.";
   if (choice === "off") return "This text is not annotated.";
@@ -219,6 +222,7 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
   modeChange?: { projectKey: string; onChanged: () => void };
 }): JSX.Element | null {
   const id = useId().replace(/:/g, "");
+  const help = useHelp();
   const plan = usePlanRowSave(row, groupRevision, saves);
   const current: PlanStepsValue = { ...saves.flagsOf(row, groupRevision), mode: row.plan_row?.annotation_mode ?? "project" };
   const [chosen, setChosen] = useState<PlanStepsValue | null>(null);
@@ -298,10 +302,14 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
           </label>;
         })}
       </span>
+      {/* Review: what On and Off mean is behind its (?), not a line under the choices (issue 556, rule 7). */}
+      {step === "review" && <HelpButton help={help} topic="Review" />}
       <span className="text-card-muted" role="status">{plan.saving ? "Saving…" : saved && !plan.open ? "Saved" : ""}</span>
     </span>
-    <p id={lineId} className="text-card-muted text-card-plan-help">{lockLine ?? cardChoiceLine(step, selected, count)}
-      {!lockLine && step === "annotation" && count === 0 && selected !== "proposals" && selected !== "scratch" ? ` ${NO_PROPOSALS_REASON}` : ""}</p>
+    {step === "review"
+      ? <HelpText help={help}><p id={lineId}>{CARD_REVIEW_HELP}</p></HelpText>
+      : <p id={lineId} className="text-card-muted text-card-plan-help">{lockLine ?? cardChoiceLine(step, selected, count)}
+        {!lockLine && count === 0 && selected !== "proposals" && selected !== "scratch" ? ` ${NO_PROPOSALS_REASON}` : ""}</p>}
 
     {canChangeMode && <div className="text-card-actions">
       <Button size="sm" onClick={() => setChangingMode(true)}>Change mode…</Button>

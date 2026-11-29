@@ -11,6 +11,7 @@ import { formatTime, personLabel } from "../../app/submissionLabels";
 import type { PanelStage, ProjectDocumentsQuery, Route } from "../../app/router";
 import { Button } from "../../ui/Button";
 import { Dialog, isTopDialog } from "../../ui/Dialog";
+import { HelpButton, HelpText, useHelp } from "../../ui/Help";
 import { IconButton } from "../../ui/IconButton";
 import { IconChevronLeft, IconChevronRight } from "../../ui/icons";
 import { LanguageTag } from "../../ui/LanguageTag";
@@ -135,9 +136,13 @@ export function questionNotice(questions: readonly RowQuestion[], now = new Date
   };
 }
 
+/** What a lead's pause holds (the (?) of the "Paused by lead" banner). */
+export const PAUSE_HELP = "Open tasks cannot be saved, also tasks assigned now. Submitted work and the final result are untouched.";
+
 /** Banners above the path: open problem reports (with "Decide on report…"), open questions to the lead (with "Answer question…") and findings flagged "guidelines unclear" (X5). Each is a notice with its title and a button row. */
 function Banners({ row, projectKey, query, reportRoute, onNavigate, steps, questionSteps, canManage, onChanged, onMessage, now }: Pick<TextCardProps, "row" | "projectKey" | "query" | "reportRoute" | "onNavigate" | "canManage" | "onChanged" | "onMessage" | "now"> & { steps: readonly CardStep[]; questionSteps: readonly CardStep[] }): JSX.Element | null {
   const id = useId();
+  const pauseHelp = useHelp();
   const [releasing, setReleasing] = useState(false);
   const open = (row.problem_reports ?? []).filter(report => report.state === "open");
   // Issue 597: the one that pauses first, so the link names the question that holds the text up.
@@ -152,9 +157,10 @@ function Banners({ row, projectKey, query, reportRoute, onNavigate, steps, quest
   return <div className="text-card-banners">
     {/* Issue 464: who paused the text, when and why; "Release…" opens the bulk dialog for this text. */}
     {pause && <div className="text-card-banner" role="group" aria-labelledby={`${id}-pause`}>
-      <p id={`${id}-pause`} className="text-card-banner-title">Paused by lead</p>
+      {/* What a pause holds is on demand behind the (?) (issue 556, rule 7), not a second paragraph above Release…. */}
+      <p className="text-card-banner-title"><span id={`${id}-pause`}>Paused by lead</span> <HelpButton help={pauseHelp} topic="Paused by lead" /></p>
+      <HelpText help={pauseHelp}><p>{PAUSE_HELP}</p></HelpText>
       <p className="text-card-banner-text">{leadPauseLine(pause)}</p>
-      <p className="text-card-banner-text text-card-muted">Open tasks cannot be saved, also tasks assigned now. Submitted work and the final result are untouched.</p>
       {canManage && <div className="text-card-actions"><Button size="sm" aria-label={`Release…, ${name}`} onClick={() => setReleasing(true)}>Release…</Button></div>}
       {releasing && <BulkPauseDialog projectKey={projectKey} action="release" rows={[{ case_id: row.case_id, language: row.language }]}
         onClose={() => setReleasing(false)} // The same message as the bulk action ("Released 1 text."), so the lead sees that it worked (review 2, F7 a).

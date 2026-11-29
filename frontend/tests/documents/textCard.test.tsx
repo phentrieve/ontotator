@@ -667,6 +667,36 @@ describe("translation part", () => {
     expect(onAcceptVersion).toHaveBeenCalledWith(row, versions[2]);
   });
 
+  it("issue 556: with Upload a corrected text…, Accept this version… sits under Other ways… with one line on what follows", () => {
+    const versions = [version({ document_id: "case-200-de", origin: "machine_translation", derived_from: "case-200-en", chain_name: "m1", translation_status: "ready_for_review" })];
+    const onAcceptVersion = vi.fn(), onUploadVersion = vi.fn(), onEditorialCorrection = vi.fn();
+    const textVersionTools = { ...textTools([]), onAcceptVersion, onUploadVersion, onEditorialCorrection };
+    const row = assignRow({ versions, work: [] });
+    renderCard({ row, initialSegment: "translation", textVersionTools });
+    const part = within(card()).getByRole("heading", { name: "Translation" }).closest("section")!;
+    const actions = part.querySelector(".text-version-actions") as HTMLElement;
+    expect(within(actions).getAllByRole("button").map(button => button.textContent)).toEqual(["Fix typos (no review)…", "Other ways…"]);
+    expect(within(actions).queryByText("Accept this version…")).toBeNull();
+    fireEvent.click(within(actions).getByRole("button", { name: "Other ways to change v1 of case-200 de" }));
+    const menu = screen.getByRole("menu", { name: "Other ways to change v1 of case-200 de" });
+    const accept = within(menu).getByRole("menuitem", { name: "Accept this version…" });
+    expect(document.getElementById(accept.getAttribute("aria-describedby")!)?.textContent).toBe("Checked elsewhere: you accept it with a reason, without a review here.");
+    expect(within(menu).getAllByRole("menuitem").map(item => item.firstChild?.textContent)).toEqual(["Accept this version…", "Upload a corrected text…"]);
+    fireEvent.click(accept);
+    expect(onAcceptVersion).toHaveBeenCalledWith(row, versions[0]);
+  });
+
+  it("issue 556: the Paused by lead banner says what a pause holds behind its (?), before Release…", () => {
+    const lead = { pseudonym: "ann-0002", display_name: "Project lead", is_me: true };
+    renderCard({ row: assignRow({ lead_pause: { reason: "Source is checked", paused_by: lead, paused_at: "2026-10-20T09:00:00" } }) });
+    const banner = within(card()).getByRole("group", { name: "Paused by lead" });
+    const rule = within(banner).getByText("Open tasks cannot be saved, also tasks assigned now. Submitted work and the final result are untouched.");
+    expect(rule.closest("[hidden]")).not.toBeNull();
+    fireEvent.click(within(banner).getByRole("button", { name: "Help: Paused by lead" }));
+    expect(rule.closest("[hidden]")).toBeNull();
+    expect(within(banner).getByRole("button", { name: "Release…, case-200 de" })).toBeTruthy();
+  });
+
   it("issue 483: a version accepted by the lead's decision on a query names the decision and the answer", () => {
     const lead = { pseudonym: "ann-0002", display_name: "Project lead", is_me: false };
     const decision = { decided_document_id: "case-200-de", reviewed_document_id: "case-200-de", reviewer_assignment_id: 31, decided_at: "2026-11-18T10:12:00", decided_by: lead };
