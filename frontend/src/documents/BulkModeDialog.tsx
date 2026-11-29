@@ -4,7 +4,7 @@ import { ErrorNotice } from "../admin/ErrorNotice";
 import { plural } from "../app/labels";
 import { Button, Checkbox, Dialog, InlineMessage, Textarea } from "../ui";
 import { GroupLine } from "./BulkTaskDialog";
-import { affectedLine, affectedPeople, modeApplyLabel, modeConsequences, modeGroups, modeSummaryText, MODE_CHOICES, type ModeName } from "./bulkModeModel";
+import { affectedLine, affectedPeople, modeApplyLabel, modeConsequences, modeGroups, modeSummaryText, MODE_CHOICES, SEEN_HINT, seenPeople, type ModeName } from "./bulkModeModel";
 
 export interface BulkModeDialogProps {
   projectKey: string;
@@ -61,6 +61,8 @@ export function BulkModeDialog({ projectKey, rows, reach, onClose, onApplied }: 
   const fresh = preview && preview.mode === mode ? preview : null;
   const groups = fresh ? modeGroups(fresh) : [];
   const people = fresh ? affectedPeople(fresh) : [];
+  // Issue 602: who has seen the tool proposals of texts that go to "from scratch".
+  const seen = fresh && fresh.mode === "scratch" ? seenPeople(fresh.changes) : [];
   const count = fresh?.changes.length ?? 0;
   const discards = (fresh?.submission_count ?? 0) > 0;
 
@@ -125,6 +127,11 @@ export function BulkModeDialog({ projectKey, rows, reach, onClose, onApplied }: 
       {fresh && count > 0 && <div className="bulk-people">
         <strong>{people.length ? `Work of ${plural(people.length, "person", "people")} is affected:` : "Nobody's work is affected."}</strong>
         {people.length > 0 && <ul aria-label="Affected people">{people.map(person => <li key={person.name}>{affectedLine(person)}</li>)}</ul>}
+      </div>}
+      {fresh && count > 0 && seen.length > 0 && <div className="bulk-people">
+        <strong>{`${plural(seen.length, "person has", "people have")} seen the tool proposals of these texts:`}</strong>
+        <ul aria-label="Have seen the tool proposals">{seen.map(person => <li key={person.name}>{count > 1 ? `${person.name}: ${plural(person.texts, "text")}` : person.name}</li>)}</ul>
+        <p className="field-hint">{SEEN_HINT}</p>
       </div>}
       {fresh && <p className="work-plan-summary" aria-live="polite"><strong>Will change:</strong> {modeSummaryText(fresh, rows.length)}</p>}
       {!confirming && mode && <Textarea id={`${ids}-reason`} label="Reason" required maxLength={2000} value={reason}

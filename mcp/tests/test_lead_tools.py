@@ -982,6 +982,8 @@ async def test_change_annotation_modes_dry_run_confirm_and_stale_token(
                 build("RevokedAssignmentView", status="submitted", person=tom),
                 build("RevokedAssignmentView", status="open", person=roe),
             ],
+            # Issue 602: Roe has seen the tool proposals of c.
+            proposals_seen=[build("ProposalSeenView", person=roe)],
         )
         skipped = build(
             "BulkModeSkippedView",
@@ -1001,6 +1003,7 @@ async def test_change_annotation_modes_dry_run_confirm_and_stale_token(
                 skipped_by_reason={"final_result": 1},
                 submission_count=1,
                 assignment_count=2,
+                proposals_seen_count=1,
                 changes=[change],
                 skipped=[skipped],
                 preview_token=token,
@@ -1025,8 +1028,12 @@ async def test_change_annotation_modes_dry_run_confirm_and_stale_token(
             "withdrawn_unsubmitted_tasks": [
                 {"username": None, "display_name": None, "pseudonym": "ann-2"}
             ],
+            "proposals_seen_by": [
+                {"username": None, "display_name": None, "pseudonym": "ann-2"}
+            ],
         }
     ]
+    assert dry["proposals_seen_count"] == 1
     # Issue 472: the counts say what they count, beside the lists of people.
     assert dry["withdrawn_task_count"] == 2
     assert dry["withdrawn_unsubmitted_task_count"] == 1

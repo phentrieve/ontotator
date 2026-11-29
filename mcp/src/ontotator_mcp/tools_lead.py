@@ -254,6 +254,10 @@ def register_lead(
 
         The preview names every submission that is DISCARDED (annotations
         and consolidations of the text) and every task that is withdrawn.
+        For a change to 'scratch' it also names who has already seen the
+        text's tool proposals (proposals_seen, with the first time): a new
+        annotation from scratch by them is recorded as made after seeing the
+        proposals, not as blinded.
         With confirm exactly those are discarded; the server refuses if
         the text changed since the preview. Nothing is deleted:
         restore_annotation_mode undoes the change while no new work started.
@@ -321,7 +325,10 @@ def register_lead(
         Like change_annotation_mode for each text: its submissions
         (annotations and consolidations) are DISCARDED and its tasks are
         withdrawn. The dry run names, per text, whose submissions and whose
-        unsubmitted tasks (a person is named once per text). The counts:
+        unsubmitted tasks (a person is named once per text), and for a
+        change to 'scratch' who has already seen the text's tool proposals
+        (proposals_seen_by: their new annotation from scratch is recorded
+        as made after seeing them, not as blinded). The counts:
         withdrawn_task_count is every task on the changed texts, submitted
         ones included; withdrawn_unsubmitted_task_count the tasks without a
         submission. It also names the texts left as they are with the reason
@@ -356,6 +363,9 @@ def register_lead(
                         for task in item.get("assignments", [])
                         if task.get("status") != "submitted"
                     ),
+                    "proposals_seen_by": people(
+                        seen.get("person") for seen in item.get("proposals_seen", [])
+                    ),
                 }
                 for item in found.get("changes", [])
             ]
@@ -371,6 +381,7 @@ def register_lead(
                 "change_count": found.get("change_count", len(changes)),
                 "discarded_submission_count": found.get("submission_count"),
                 "withdrawn_task_count": found.get("assignment_count"),
+                "proposals_seen_count": found.get("proposals_seen_count", 0),
                 "withdrawn_unsubmitted_task_count": sum(
                     task.get("status") != "submitted"
                     for item in found.get("changes", [])

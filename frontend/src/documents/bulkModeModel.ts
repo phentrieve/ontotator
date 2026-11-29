@@ -4,7 +4,7 @@
  * other bulk actions (`bulkActionModel`): the texts that change with the work that is discarded, then the skipped
  * texts by reason; a list names every person affected. No bulk Undo: each text is restored in its card.
  */
-import type { BulkModeChangeView, PersonRefView } from "../api/client";
+import type { BulkModeChangeView, ModeChangePreview, PersonRefView } from "../api/client";
 import { plural } from "../app/labels";
 import { textLabel } from "../app/identity";
 import type { PreviewGroup } from "./bulkActionModel";
@@ -86,6 +86,28 @@ export function affectedPeople(preview: Pick<BulkModeChangeView, "changes">): Af
   const discarded = (person: AffectedPerson) => person.submissions + person.consolidations;
   return [...people.values()].sort((a, b) => discarded(b) - discarded(a) || a.name.localeCompare(b.name));
 }
+
+/** A person who has seen the tool proposals of texts that go to "from scratch" (issue 602), with how many of them. */
+export interface SeenPerson {
+  name: string;
+  texts: number;
+}
+
+/** Everyone the previews name as having seen the texts' tool proposals, each once, by name. */
+export function seenPeople(changes: readonly Pick<ModeChangePreview, "proposals_seen">[]): SeenPerson[] {
+  const people = new Map<string, SeenPerson>();
+  for (const change of changes) {
+    for (const item of change.proposals_seen ?? []) {
+      const found = people.get(item.person.pseudonym);
+      if (found) found.texts += 1;
+      else people.set(item.person.pseudonym, { name: shortName(item.person), texts: 1 });
+    }
+  }
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The note under the list: annotating from scratch stays allowed, and the record says what it is. */
+export const SEEN_HINT = "They may annotate from scratch again, but not blind: their new submission and the exports record that they had seen the proposals.";
 
 /** "Tom Reis: 4 submissions are discarded; 1 unsubmitted task is removed." */
 export function affectedLine(person: AffectedPerson): string {

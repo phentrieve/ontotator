@@ -16157,6 +16157,10 @@
             "type": "integer",
             "title": "Assignment Count"
           },
+          "proposals_seen_count": {
+            "type": "integer",
+            "title": "Proposals Seen Count"
+          },
           "changes": {
             "items": {
               "$ref": "#/components/schemas/ModeChangePreview"
@@ -24371,6 +24375,13 @@
             "type": "integer",
             "title": "Revision"
           },
+          "proposals_seen": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalSeenView"
+            },
+            "type": "array",
+            "title": "Proposals Seen"
+          },
           "submissions": {
             "items": {
               "$ref": "#/components/schemas/DiscardedSubmissionView"
@@ -29268,6 +29279,25 @@
           "load_before"
         ],
         "title": "ProposalRow"
+      },
+      "ProposalSeenView": {
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/MemberRefView"
+          },
+          "first_read_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Read At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "person",
+          "first_read_at"
+        ],
+        "title": "ProposalSeenView",
+        "description": "A person who was given the text's tool proposals, and when first."
       },
       "ProposalSetView": {
         "properties": {

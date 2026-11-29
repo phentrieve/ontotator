@@ -117,3 +117,52 @@ def test_proposal_reads_are_append_only(tmp_path):
     env = submitted(tmp_path)
     with pytest.raises(DBAPIError), env.db.transaction() as conn:
         conn.execute(text("UPDATE ontotator.proposal_reads SET via = 'read_only'"))
+
+
+def test_the_mode_change_preview_names_who_has_seen_the_proposals(tmp_path):
+    """The single and the bulk dry run of a change to "from scratch" name
+    the people who were given the text's proposals; to "from proposals"
+    they name nobody."""
+    env = submitted(tmp_path)
+    preview = env.lead.post(
+        f"{BASE}/annotation-mode-changes/preview",
+        json={"case_id": "c1", "language": "en", "mode": "scratch"},
+    )
+    assert preview.status_code == 200, preview.text
+    [seen] = preview.json()["proposals_seen"]
+    assert seen["person"]["display_name"] == "Anne Notator"
+    assert seen["first_read_at"]
+
+    bulk = env.lead.post(
+        f"{BASE}/annotation-mode-changes/bulk",
+        json={
+            "rows": [{"case_id": "c1", "language": "en"}],
+            "mode": "scratch",
+            "preview": True,
+        },
+    ).json()
+    assert bulk["proposals_seen_count"] == 1
+    [changing] = bulk["changes"]
+    assert [s["person"]["display_name"] for s in changing["proposals_seen"]] == [
+        "Anne Notator"
+    ]
+    summary = env.lead.post(
+        f"{BASE}/annotation-mode-changes/bulk",
+        json={
+            "rows": [{"case_id": "c1", "language": "en"}],
+            "mode": "scratch",
+            "preview": True,
+            "summary_only": True,
+        },
+    ).json()
+    assert summary["proposals_seen_count"] == 1 and summary["changes"] == []
+    # A change to "from proposals" names nobody (here: already so, skipped).
+    same = env.lead.post(
+        f"{BASE}/annotation-mode-changes/bulk",
+        json={
+            "rows": [{"case_id": "c1", "language": "en"}],
+            "mode": "proposals",
+            "preview": True,
+        },
+    ).json()
+    assert same["proposals_seen_count"] == 0

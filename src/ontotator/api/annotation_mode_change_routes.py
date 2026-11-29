@@ -65,12 +65,23 @@ class RevokedAssignmentView(BaseModel):
     person: MemberRefView
 
 
+class ProposalSeenView(BaseModel):
+    """A person who was given the text's tool proposals, and when first."""
+
+    person: MemberRefView
+    first_read_at: datetime
+
+
 class ModeChangePreview(BaseModel):
     case_id: str
     language: str
     from_mode: AnnotationMode
     to_mode: AnnotationMode
     revision: int
+    # Issue 602, only for a change to "scratch": who has seen the tool
+    # proposals of any version of the text (proposal check, consolidation,
+    # read-only view). Their new annotation from scratch records it.
+    proposals_seen: list[ProposalSeenView] = Field(default_factory=list)
     # Submitted work the change discards (kept, restorable).
     submissions: list[DiscardedSubmissionView]
     # Live annotate and review assignments the change revokes.
@@ -157,6 +168,9 @@ class BulkModeChangeView(BaseModel):
     # Submissions discarded and assignments revoked over all changed texts.
     submission_count: int
     assignment_count: int
+    # Issue 602: people who have seen the tool proposals of a text that goes
+    # to "scratch" (each counted once); 0 for a change to "proposals".
+    proposals_seen_count: int = Field(default_factory=int)
     # Per text what a single change previews; empty with ``summary_only``.
     changes: list[ModeChangePreview]
     skipped: list[BulkModeSkippedView]

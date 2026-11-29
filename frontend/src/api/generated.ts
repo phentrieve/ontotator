@@ -5389,6 +5389,8 @@ export interface components {
             submission_count: number;
             /** Assignment Count */
             assignment_count: number;
+            /** Proposals Seen Count */
+            proposals_seen_count?: number;
             /** Changes */
             changes: components["schemas"]["ModeChangePreview"][];
             /** Skipped */
@@ -8270,6 +8272,8 @@ export interface components {
             to_mode: "proposals" | "scratch";
             /** Revision */
             revision: number;
+            /** Proposals Seen */
+            proposals_seen?: components["schemas"]["ProposalSeenView"][];
             /** Submissions */
             submissions: components["schemas"]["DiscardedSubmissionView"][];
             /** Assignments */
@@ -10124,6 +10128,18 @@ export interface components {
             display_name: string;
             /** Load Before */
             load_before: number;
+        };
+        /**
+         * ProposalSeenView
+         * @description A person who was given the text's tool proposals, and when first.
+         */
+        ProposalSeenView: {
+            person: components["schemas"]["MemberRefView"];
+            /**
+             * First Read At
+             * Format: date-time
+             */
+            first_read_at: string;
         };
         /** ProposalSetView */
         ProposalSetView: {
