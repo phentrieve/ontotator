@@ -882,6 +882,40 @@ describe("problem reports (from the row panel)", () => {
     fireEvent.click(within(banner).getByRole("link", { name: "Open problem report, Text is cut off" }));
     expect(onNavigate).toHaveBeenCalledWith(reportRoute("r-3"));
   });
+
+  // Issue 597: the row's open questions to the lead.
+  const question = (overrides: Partial<RowReport> & Pick<RowReport, "report_id">): RowReport =>
+    ({ title: "Is the short form meant?", reporter_label: "ann-0003", reporter: { pseudonym: "ann-0003", display_name: "Ana Weber", is_me: false },
+      created_at: "2026-10-19T08:00:00Z", state: "open", active_hold_count: 0, ...overrides });
+
+  it("a question that does not pause is a notice with a link to it on Questions", () => {
+    const { onNavigate } = renderCard({ row: assignRow({ questions: [question({ report_id: "q-1" }), question({ report_id: "q-0", state: "resolved" })] }) });
+    const banner = card().querySelector<HTMLElement>(".text-card-banner")!;
+    expect(banner.getAttribute("role")).toBe("group");
+    expect(banner.querySelector(".text-card-banner-title")!.textContent).toBe("Open question to the lead: Is the short form meant?");
+    expect(banner.querySelector(".text-card-banner-text")!.textContent)
+      .toBe(`Asked by Ana Weber (ann-0003), ${formatTime("2026-10-19T08:00:00Z", { now })}. Their task stays open.`);
+    fireEvent.click(within(banner).getByRole("link", { name: "Answer question…, Is the short form meant?" }));
+    expect(onNavigate).toHaveBeenCalledWith({ name: "projectQuestions", key: "p", question: "q-1" });
+  });
+
+  it("a question that pauses carries the row's step Answer question…", () => {
+    const answer = stepOf("answer_question", { report_id: "q-2", stage: "translation_review", assignment_id: 1 });
+    const steps = [{ step: answer, button: <button type="button" className="btn btn-secondary btn-sm">Answer question…</button> }];
+    renderCard({ row: assignRow({ steps: [answer], questions: [question({ report_id: "q-1" }), question({ report_id: "q-2", title: "Which unit?", active_hold_count: 1 })] }), steps });
+    const banner = card().querySelector<HTMLElement>(".text-card-banner")!;
+    expect(banner.querySelector(".text-card-banner-title")!.textContent).toBe("2 open questions to the lead");
+    expect(banner.querySelector(".text-card-banner-text")!.textContent).toBe("1 task paused until you answer.");
+    expect(within(banner).getByRole("button", { name: "Answer question…" })).toBeTruthy();
+    expect(within(banner).queryByRole("link")).toBeNull();
+    // The step stands in the notice only, not in a part.
+    expect(card().querySelectorAll(".text-card-steps")).toHaveLength(0);
+  });
+
+  it("no notice without an open question", () => {
+    renderCard({ row: assignRow({ questions: [question({ report_id: "q-1", state: "resolved" })] }) });
+    expect(card().querySelector(".text-card-banner")).toBeNull();
+  });
 });
 
 describe("one layout for the parts (issues 329, 331, 332)", () => {

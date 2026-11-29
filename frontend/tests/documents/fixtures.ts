@@ -534,6 +534,7 @@ export function step(overrides: Partial<NextStepView> = {}): NextStepView {
 const STEP_ACTIONS: Partial<Record<NextStepView["code"], NonNullable<NextStepView["action"]>>> = {
   decide_plan: "plan",
   decide_report: "decide_report",
+  answer_question: "answer_question",
   resume_task: "resume_task",
   confirm_final: "review_changes",
   resolve_rejected: "resolve",
@@ -548,7 +549,7 @@ const STEP_ACTIONS: Partial<Record<NextStepView["code"], NonNullable<NextStepVie
 };
 const STEP_KINDS: Record<NextStepView["code"], NextStepView["kind"]> = {
   decide_plan: "decision",
-  decide_report: "decision", resume_task: "decision", confirm_final: "decision", resolve_rejected: "decision", resolve_queried: "decision",
+  decide_report: "decision", answer_question: "decision", resume_task: "decision", confirm_final: "decision", resolve_rejected: "decision", resolve_queried: "decision",
   translation_not_accepted: "decision", choose_final: "decision", needs_attention: "decision",
   handle_text_change: "decision", carry_text_change: "decision",
   assign_translation_review: "assign", assign_annotation: "assign", review_source_change: "assign",

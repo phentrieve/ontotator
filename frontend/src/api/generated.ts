@@ -6527,7 +6527,7 @@ export interface components {
             /** Plan */
             plan?: ("review" | "annotate" | "review_and_annotate" | "not_in_plan" | "not_decided")[];
             /** Step */
-            step?: ("decide_plan" | "decide_report" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention")[];
+            step?: ("decide_plan" | "decide_report" | "answer_question" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention")[];
             /** Stage */
             stage?: ("translation_review" | "annotation" | "final" | "done")[];
             /** Translation Status */
@@ -6567,7 +6567,7 @@ export interface components {
             /** Segment */
             segment?: ("decision" | "assign" | "progress" | "done") | null;
             /** Step */
-            step?: ("decide_plan" | "decide_report" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention") | ("decide_plan" | "decide_report" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention")[] | null;
+            step?: ("decide_plan" | "decide_report" | "answer_question" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention") | ("decide_plan" | "decide_report" | "answer_question" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention")[] | null;
             /** Stage */
             stage?: ("translation_review" | "annotation" | "final" | "done") | ("translation_review" | "annotation" | "final" | "done")[] | null;
             /** Owner */
@@ -6673,6 +6673,8 @@ export interface components {
             matches_decision: boolean;
             /** Problem Reports */
             problem_reports?: components["schemas"]["RowProblemReport"][];
+            /** Questions */
+            questions?: components["schemas"]["RowProblemReport"][];
             next_step?: components["schemas"]["NextStepView"] | null;
             /** Steps */
             steps?: components["schemas"]["NextStepView"][];
@@ -8456,7 +8458,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "decide_plan" | "decide_report" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention";
+            code: "decide_plan" | "decide_report" | "answer_question" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention";
             /**
              * Kind
              * @enum {string}
@@ -8468,7 +8470,7 @@ export interface components {
              */
             stage: "translation_review" | "annotation" | "final" | "done";
             /** Action */
-            action?: ("plan" | "decide_report" | "resume_task" | "review_changes" | "handle_text_change" | "carry_text_change" | "resolve" | "accept_or_review" | "choose_final" | "assign_translation_review" | "assign_source_review" | "assign_annotation") | null;
+            action?: ("plan" | "decide_report" | "answer_question" | "resume_task" | "review_changes" | "handle_text_change" | "carry_text_change" | "resolve" | "accept_or_review" | "choose_final" | "assign_translation_review" | "assign_source_review" | "assign_annotation") | null;
             /** Badges */
             badges?: ("your_decision" | "check_failed" | "paused" | "source_changed")[];
             /** Assigned */
@@ -10819,13 +10821,18 @@ export interface components {
          *     ``correction_requested`` is "Ask a reviewer to correct…" and
          *     ``correction_reason_added`` an addition to its reason (issue 483), the
          *     task and its person as for ``reopened``, the text in ``reason``.
+         *     ``question_asked`` (issue 597) is a question to the lead: ``by`` asked
+         *     it on the task ``assignment_id``, ``reason`` is its first line.
+         *     ``question_answered`` is the answer: ``by`` the lead, ``to_person`` the
+         *     asker, ``reason`` the answer's first line and ``took_proposed_text``
+         *     whether the lead took the asker's wording into their text.
          */
         RowChangeView: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "reassigned" | "mode_changed" | "mode_restored" | "final_withdrawn" | "reopened" | "reopen_undone" | "round_started" | "final_chosen" | "final_changed" | "final_restored" | "text_paused" | "text_released" | "carried_by_typo_fix" | "correction_requested" | "correction_reason_added";
+            kind: "reassigned" | "mode_changed" | "mode_restored" | "final_withdrawn" | "reopened" | "reopen_undone" | "round_started" | "final_chosen" | "final_changed" | "final_restored" | "text_paused" | "text_released" | "carried_by_typo_fix" | "correction_requested" | "correction_reason_added" | "question_asked" | "question_answered";
             /**
              * At
              * Format: date-time
@@ -10852,6 +10859,8 @@ export interface components {
             from_version?: number | null;
             /** To Version */
             to_version?: number | null;
+            /** Took Proposed Text */
+            took_proposed_text?: boolean;
         };
         /** RowItemView */
         RowItemView: {
@@ -11821,6 +11830,8 @@ export interface components {
             report_answered: boolean;
             /** Answered Report Id */
             answered_report_id?: string | null;
+            /** Question Answered */
+            question_answered?: boolean;
             /**
              * Waiting For Translation Review
              * @default false
@@ -16692,7 +16703,7 @@ export interface operations {
                 final?: ("missing" | "none" | "any") | null;
                 case?: string | null;
                 segment?: ("decision" | "assign" | "progress" | "done") | null;
-                step?: ("decide_plan" | "decide_report" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention")[] | null;
+                step?: ("decide_plan" | "decide_report" | "answer_question" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention")[] | null;
                 stage?: ("translation_review" | "annotation" | "final" | "done")[] | null;
                 /** @description "me" or a pseudonym */
                 owner?: string | null;
@@ -16752,7 +16763,7 @@ export interface operations {
                 final?: ("missing" | "none" | "any") | null;
                 case?: string | null;
                 segment?: ("decision" | "assign" | "progress" | "done") | null;
-                step?: ("decide_plan" | "decide_report" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention")[] | null;
+                step?: ("decide_plan" | "decide_report" | "answer_question" | "resume_task" | "confirm_final" | "handle_text_change" | "carry_text_change" | "resolve_rejected" | "resolve_queried" | "translation_not_accepted" | "choose_final" | "assign_translation_review" | "review_source_change" | "translation_review_in_progress" | "assign_annotation" | "annotation_in_progress" | "consolidation_in_progress" | "waiting_for_translation_review" | "done" | "translation_accepted" | "needs_attention")[] | null;
                 stage?: ("translation_review" | "annotation" | "final" | "done")[] | null;
                 /** @description "me" or a pseudonym */
                 owner?: string | null;

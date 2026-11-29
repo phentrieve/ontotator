@@ -668,6 +668,10 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
       case "decide_report":
         if (step.report_id) onNavigate(reportRoute(step.report_id, { section: "decide" })); else openCard({ key }, { opener: focusedElement(), focus: true });
         return;
+      // Issue 597: a question that pauses its asker's task is answered on Questions, at that question.
+      case "answer_question":
+        if (step.report_id) onNavigate({ name: "projectQuestions", key: projectKey, question: step.report_id }); else openCard({ key }, { opener: focusedElement(), focus: true });
+        return;
       case "resume_task": {
         const reportId = pausedReportId(row, step);
         if (reportId) onNavigate(reportRoute(reportId, { action: "resume" })); else openCard({ key }, { opener: focusedElement(), focus: true });

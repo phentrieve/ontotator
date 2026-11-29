@@ -7,6 +7,8 @@
  * Tom Reis (ann-0004) reopened by you, 21 Oct, 22:40: Guideline 2.3", "Final: changed from the result of Tom Reis
  * (ann-0004) to the result of R. Roe (ann-0007) by you, 21 Oct, 22:50", "Final: change undone by you, …". A lead's
  * pause of the text and its release: "Text: paused by you, 17 Nov, 17:24: Source is checked", "Text: released by you, …".
+ * A question to the lead and its answer (issue 597): "Review: question asked by Ana Weber (ann-0003), 20 Oct, 22:09: …",
+ * "Review: question of Ana Weber (ann-0003) answered by you, 20 Oct, 22:30: …".
  */
 import type { DocumentRowView, RowChangeView, RowSubmissionView } from "../api/client";
 import { assignmentStatusLabels, labelFor, plural } from "../app/labels";
@@ -236,6 +238,15 @@ export function historyLines(row: DocumentRowView, submissions: readonly RowSubm
       // Issue 465: a submitted annotation moved to a typo fix by itself (nobody clicked).
       case "carried_by_typo_fix":
         push(stage, `${prefix}: ${changeText(`annotation of ${named(change.to_person)} moved to v${change.to_version ?? "?"} by itself after the typo fix`, when)}`);
+        break;
+      // Issue 597: a question to the lead and its answer ("Review: question asked by Ana Weber (ann-0003), …: Is the
+      // short form meant?", "Review: question of Ana Weber (ann-0003) answered by you, …: Yes."). The wording taken
+      // into the asker's text says so.
+      case "question_asked":
+        push(stage, `${prefix}: ${changeText(`question asked${byText(change.by)}`, when, change.reason)}`);
+        break;
+      case "question_answered":
+        push(stage, `${prefix}: ${changeText(`question of ${named(change.to_person)} answered${byText(change.by)}${change.took_proposed_text ? ", the proposed wording taken" : ""}`, when, change.reason)}`);
         break;
       case "final_withdrawn":
         push("final", `Final: ${changeText(`withdrawn${byText(change.from_person)}`, when, change.reason)}`);

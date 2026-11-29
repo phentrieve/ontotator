@@ -1,6 +1,6 @@
 """Next step of a Documents row (spec "Concepts: Next step"), pure.
 
-Rules 1-11 (with 4a, and 3a, 3b, 6a of the documents overview's text
+Rules 1-11 (with 1a, 4a, and 3a, 3b, 6a of the documents overview's text
 changes, V5) are checked in precedence order (rule 9, open annotation
 work, before rule 8, room for another annotator); ``derive_steps``
 returns every matching rule, the first is the row's next step. "In plan"
@@ -40,6 +40,7 @@ __all__ = [
 StepCode = Literal[
     "decide_plan",
     "decide_report",
+    "answer_question",
     "resume_task",
     "confirm_final",
     "handle_text_change",
@@ -65,6 +66,7 @@ Segment = Literal["decision", "assign", "progress"]
 RowAction = Literal[
     "plan",
     "decide_report",
+    "answer_question",
     "resume_task",
     "review_changes",
     "handle_text_change",
@@ -157,6 +159,10 @@ class StepFacts:
     source_changed: bool = False
     # Rule 9a: open consolidations (the consolidator's task, D1).
     open_consolidations: int = 0
+    # Rule 1a (issue 597): an open question to the lead that pauses its
+    # asker's task. A question that does not pause holds nothing up and is
+    # no step.
+    open_question_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -256,9 +262,11 @@ def derive_steps(facts: StepFacts, *, row: object = None) -> list[Step]:
     # Issue 213: with the review underway the lead assigns ahead; the task waits.
     may_assign_annotation = _may_annotate(facts) or open_review
     steps: list[Step] = []
-    # 1-2: problem report, pause without report.
+    # 1-2: problem report, question that pauses (1a), pause without report.
     if facts.open_report_id is not None:
         steps.append(_decision("decide_report", stage, "decide_report"))
+    if facts.open_question_id is not None:
+        steps.append(_decision("answer_question", stage, "answer_question", "paused"))
     if facts.orphan_pause_assignment_id is not None:
         steps.append(_decision("resume_task", stage, "resume_task", "paused"))
     # 3: unacknowledged cause on the final result (incl. PLAN_RESTORED).

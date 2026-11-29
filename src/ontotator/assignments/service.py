@@ -319,6 +319,10 @@ class TaskSummary:
     # The answered report to open (the latest answered one), for the
     # "Answer to your report" link.
     answered_report_id: str | None = None
+    # Issue 597: a lead answered one of the owner's questions to the lead on
+    # this task, and the owner has not marked the answer read in the task.
+    # A factory default keeps the field optional in the generated types.
+    question_answered: bool = field(default_factory=lambda: False)
     # Issue 213: an annotation task that opens once the translation review of
     # its version is accepted; not startable until then.
     waiting_for_translation_review: bool = False
@@ -1884,6 +1888,7 @@ class AssignmentService:
                     select(
                         ProblemReportRow.report_id,
                         ProblemReportRow.assignment_id,
+                        ProblemReportRow.kind,
                         ProblemReportStateRow.reporter_seen_at,
                     )
                     .join(
@@ -1892,7 +1897,8 @@ class AssignmentService:
                     )
                     .where(
                         ProblemReportRow.reporter_id == user_id,
-                        ProblemReportRow.kind == "problem",  # issue 553
+                        # Issue 553: a question is no report; issue 597: its
+                        # answer is "Answer from the lead".
                         ProblemReportRow.assignment_id.in_(
                             [r["assignment_id"] for r in rows]
                         ),
@@ -1914,6 +1920,20 @@ class AssignmentService:
             ):
                 events.setdefault(event.report_id, []).append(event)
             answered_tasks: dict[int, str] = {}
+            # Issue 597: tasks with a lead's answer to the owner's question
+            # that the owner has not read yet (dismissed in the task).
+            answered_questions = {
+                r.assignment_id
+                for rid, r in reports.items()
+                if r.kind == "question"
+                and any(
+                    e.action == "answer"
+                    and (
+                        r.reporter_seen_at is None or e.created_at > r.reporter_seen_at
+                    )
+                    for e in events.get(rid, [])
+                )
+            }
             # Latest answer first, so each task links its newest answered report.
             for rid, r in sorted(
                 reports.items(),
@@ -1923,7 +1943,7 @@ class AssignmentService:
                 ),
                 reverse=True,
             ):
-                if answered(
+                if r.kind == "problem" and answered(
                     events.get(rid, []), user_id, r.assignment_id, r.reporter_seen_at
                 ):
                     answered_tasks.setdefault(r.assignment_id, rid)
@@ -2035,6 +2055,7 @@ class AssignmentService:
                         target_language=target,
                         failed_check_count=failed,
                         report_answered=row["assignment_id"] in answered_tasks,
+                        question_answered=row["assignment_id"] in answered_questions,
                         answered_report_id=answered_tasks.get(row["assignment_id"]),
                         consolidation_reason=consolidation_reason.get(
                             row["active_round_id"] or ""

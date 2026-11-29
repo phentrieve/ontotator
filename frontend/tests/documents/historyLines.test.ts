@@ -150,6 +150,20 @@ describe("reassignments and mode changes", () => {
     expect(historyLines(paused, [], { now, changes: changes.slice(0, 1) }).map(line => line.text)).toEqual(["Text: paused by you, 30 Oct, 09:00: Source is checked"]);
     expect(historyLines(paused, null, { now }).map(line => [line.stage, line.text])).toEqual([["text", "Text: paused by you, 30 Oct, 09:00: Source is checked"]]);
   });
+  it("names each question to the lead and its answer (issue 597)", () => {
+    const ana = { pseudonym: "ann-3", display_name: "Ana Weber", is_me: false };
+    const lead = { pseudonym: "lead-1", display_name: "Carla Diaz", is_me: true };
+    const lines = historyLines(emptyRow, [], { now, changes: [
+      { kind: "question_asked", at: "2026-10-30T09:00:00", task: "translation_review", assignment_id: 4, by: ana, reason: "Is the short form meant?" },
+      { kind: "question_answered", at: "2026-10-30T10:00:00", task: "translation_review", assignment_id: 4, by: lead, to_person: ana, reason: "Yes.", took_proposed_text: true },
+      { kind: "question_answered", at: "2026-10-30T11:00:00", task: "translation_review", assignment_id: 4, by: { ...lead, is_me: false }, to_person: ana, reason: "No." },
+    ] });
+    expect(lines.map(line => [line.stage, line.text])).toEqual([
+      ["review", "Review: question asked by Ana Weber (ann-3), 30 Oct, 09:00: Is the short form meant?"],
+      ["review", "Review: question of Ana Weber (ann-3) answered by you, the proposed wording taken, 30 Oct, 10:00: Yes."],
+      ["review", "Review: question of Ana Weber (ann-3) answered by Carla Diaz (lead-1), 30 Oct, 11:00: No."],
+    ]);
+  });
   it("names an annotation that moved to a typo fix by itself (issue 465)", () => {
     const lines = historyLines(emptyRow, [], { now, changes: [
       { kind: "carried_by_typo_fix", at: "2026-10-30T09:00:00", task: "annotate", assignment_id: 9, by: null, to_person: ben, from_version: 1, to_version: 2 },

@@ -243,6 +243,7 @@ export function decisionKind(step: NextStepView): string {
   switch (step.action) {
     case "decide_report":
     case "resume_task": return "problem report";
+    case "answer_question": return "question";
     case "plan": return "plan";
     case "resolve":
     case "accept_or_review": return "translation";

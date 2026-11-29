@@ -503,6 +503,10 @@ class DocumentRowView(_View):
     # Every report of the row, newest first. A factory default keeps the field
     # optional in the generated types (older fixtures and clients omit it).
     problem_reports: list[RowProblemReport] = Field(default_factory=list)
+    # Issue 597: the row's questions to the lead (Ask the lead), newest
+    # first, in the same shape; ``active_hold_count`` > 0 while one pauses
+    # its asker's task. The text card's notice lists the open ones.
+    questions: list[RowProblemReport] = Field(default_factory=list)
     # Lead workflow: the row's next step (first of ``steps``), every matching
     # step, its work-plan flags and whether it is in the plan (own fact).
     next_step: NextStepView | None = None
@@ -727,7 +731,12 @@ class RowChangeView(_View):
     ``to_person`` moved to the typo fix's new version by itself.
     ``correction_requested`` is "Ask a reviewer to correct…" and
     ``correction_reason_added`` an addition to its reason (issue 483), the
-    task and its person as for ``reopened``, the text in ``reason``."""
+    task and its person as for ``reopened``, the text in ``reason``.
+    ``question_asked`` (issue 597) is a question to the lead: ``by`` asked
+    it on the task ``assignment_id``, ``reason`` is its first line.
+    ``question_answered`` is the answer: ``by`` the lead, ``to_person`` the
+    asker, ``reason`` the answer's first line and ``took_proposed_text``
+    whether the lead took the asker's wording into their text."""
 
     kind: Literal[
         "reassigned",
@@ -745,6 +754,8 @@ class RowChangeView(_View):
         "carried_by_typo_fix",
         "correction_requested",
         "correction_reason_added",
+        "question_asked",
+        "question_answered",
     ]
     at: datetime
     task: str | None = None
@@ -762,6 +773,8 @@ class RowChangeView(_View):
     # ``to_person`` moved between, by the system (``by`` is null).
     from_version: int | None = None
     to_version: int | None = None
+    # ``question_answered`` (issue 597): the lead took the asker's wording.
+    took_proposed_text: bool = Field(default_factory=lambda: False)
 
 
 class RowSubmissions(_View):

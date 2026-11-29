@@ -101,7 +101,7 @@ export function TaskQuestionList({ assignment, state, withProposal, readOnly, se
   const resumed = (question: ProblemReportView) => { state.put(question); setNotice({ text: RESUMED_NOTICE, reportId: question.report_id }); onPauseChanged?.(); void state.reload(); };
   return <section className="task-questions" aria-labelledby="task-questions-heading">
     <div className="task-questions-head">
-      <h2 id="task-questions-heading" className="translation-section-title">{QUESTIONS_HEADING}</h2>
+      <h2 id="task-questions-heading" className="translation-section-title" tabIndex={-1}>{QUESTIONS_HEADING}</h2>
       {!readOnly && <Button size="sm" onClick={() => { setNotice(null); onDialogOpen({ quote: selectedText?.() ?? "" }); }}>{`${ASK_LABEL}…`}</Button>}
     </div>
     {notice && <InlineMessage tone="success" onDismiss={() => setNotice(null)}>{notice}</InlineMessage>}

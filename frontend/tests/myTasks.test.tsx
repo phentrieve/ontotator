@@ -64,6 +64,16 @@ describe("My tasks component", () => {
     expect(within(rows[1]).queryByText("Answer from the lead")).toBeNull();
   });
 
+  it("says Answer from the lead for an answered question the owner has not read (issue 597)", async () => {
+    vi.mocked(api.listMyTasks).mockResolvedValue([{ ...task(3, "in_progress"), task: "translation_review", question_answered: true }, task(1, "submitted")]);
+    render(<MyTasks projects={[]} onNavigate={vi.fn()} />);
+    const rows = await screen.findAllByTestId("task-row");
+    expect(within(rows[0]).getAllByText("Answer from the lead")).toHaveLength(1);
+    // A question is no report.
+    expect(within(rows[0]).queryByText("Answer to your report")).toBeNull();
+    expect(within(rows[1]).queryByText("Answer from the lead")).toBeNull();
+  });
+
   it("a submitted translation review names the reviewer's decision (issue 472)", async () => {
     vi.mocked(api.listMyTasks).mockResolvedValue([
       { ...task(3, "submitted"), task: "translation_review", review_decision: "rejected" },

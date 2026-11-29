@@ -213,19 +213,21 @@ export function cardSegments(row: DocumentRowView, now = new Date()): PathSegmen
   ];
 }
 
-/** Where a lead step of the card sits (issue 332): the report banner, else the part of its stage. */
-export type StepPlace = "report" | SegmentId;
+/** Where a lead step of the card sits (issue 332): the report or question banner, else the part of its stage. */
+export type StepPlace = "report" | "question" | SegmentId;
 
 const STAGE_SEGMENT: Readonly<Record<NextStepView["stage"], SegmentId | null>> = { translation_review: "translation", annotation: "annotation", final: "finalization", done: null };
 const TASK_SEGMENT: Readonly<Record<CardWorkItem["task"], SegmentId>> = { translation_review: "translation", annotate: "annotation", review: "finalization" };
 
 /**
  * The place of a lead step in the text card: "Decide on report…" in the banner of the open report (when the card shows
- * one), every other step in the part of its stage ("Resolve…" in Translation, "Carry to v2…" and "Resume task…" of a
+ * one), "Answer question…" in the banner of the open questions, every other step in the part of its stage ("Resolve…" in Translation, "Carry to v2…" and "Resume task…" of a
  * paused annotation in Annotation); a step without a stage goes to the part of its task, else Finalization.
  */
 export function stepPlace(row: DocumentRowView, step: NextStepView): StepPlace {
   if (step.action === "decide_report" && (row.problem_reports ?? []).some(report => report.state === "open")) return "report";
+  // Issue 597: "Answer question…" in the notice of the open question.
+  if (step.action === "answer_question" && (row.questions ?? []).some(question => question.state === "open")) return "question";
   const stage = STAGE_SEGMENT[step.stage];
   if (stage) return stage;
   const item = step.assignment_id != null ? row.work.find(entry => entry.assignment_id === step.assignment_id) : undefined;
