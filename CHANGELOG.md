@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Ask the lead in an annotation and a consolidation (#597, rollout step 4 of #561).
+  - Annotation: **More** › **Ask the lead…**, right after **Report a text problem…**. The passage is the text selected or marked, else the span of the selected finding, proposal or reference. There is no proposed wording: a span is not text to replace.
+  - Consolidation: **Ask the lead…** in the header, before **Report a text problem**. The passage is the text selected, else the selected group's passage.
+  - The questions and the lead's answers show under **Questions to the lead**: at the end of the findings panel in an annotation, below the groups in a consolidation, once a question is asked. The notice of an open question or an unread answer (**Show the answer**) and *Answer from the lead* in **My tasks** work as in a translation review.
+  - The two dialogs name each other: **Ask the lead** points to **Report a text problem** for an unusable text, and **New problem report** points to **Ask the lead** for a doubt while the task is open.
+  - No API change: questions on these tasks use the same `kind: question` problem reports.
 - Ask the lead: the lead sees questions in the usual places (#597, rollout step 2 of #561).
   - **Documents**: a question that pauses its asker's task is a decision, with the next step **Answer question…** (step code and action `answer_question`, category `report-or-pause`), which opens the question on **Questions**. It goes when the lead answers or the asker resumes. A question that does not pause is no decision and stays out of the count.
   - Text card: a notice above the path for the open questions (*Open question to the lead: …*, who asked, whether the task is paused) with **Answer question…**. The row view gains `questions` (same shape as `problem_reports`).

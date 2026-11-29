@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, type AssignmentView, type ProblemReportView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { ownPauseActive } from "../problems/ReporterReportCard";
@@ -74,8 +75,13 @@ export function QuestionItem({ question, onShowInText, onResumed, wordingInText 
  * "Questions to the lead" in a task's side panel (issue 553, prototype): the asker's questions with their answers,
  * and "Ask the lead…". The header button of the screen opens the same dialog through `askRef`.
  */
-export function TaskQuestionList({ assignment, state, withProposal, readOnly, selectedText, onShowInText, wordingInText, dialogOpen, onDialogOpen, onSaveBeforePause, onAsked, onPauseChanged }: {
+export function TaskQuestionList({ assignment, state, withProposal, readOnly, entry = true, selectedText, onShowInText, wordingInText, dialogOpen, onDialogOpen, onSaveBeforePause, onAsked, onPauseChanged }: {
   assignment: Pick<AssignmentView, "id" | "workflow_revision" | "active_round_id">; state: TaskQuestions; withProposal: boolean; readOnly: boolean;
+  /**
+   * Issue 597: false where the screen offers "Ask the lead…" elsewhere only (the editor's More menu, the consolidation
+   * header): no button here, and no section until a question is asked.
+   */
+  entry?: boolean;
   /** The passage selected in the task's text, read when the dialog opens. */
   selectedText?: () => string;
   /** Shows the wording the lead took into the text (issue 610: merged into the text on screen, never reloaded over it). */
@@ -97,24 +103,28 @@ export function TaskQuestionList({ assignment, state, withProposal, readOnly, se
   const list = state.questions ?? [];
   const about = sent && list.find(question => question.report_id === sent.reportId);
   const notice = sent && (!about || (about.state === "open" && about.answer == null)) ? sent.text : null;
-  if (readOnly && list.length === 0) return null;
+  const asking = dialogOpen && <AskLeadDialog assignment={assignment} quote={dialogOpen.quote} withProposal={withProposal}
+    onSaveBeforePause={onSaveBeforePause} onClose={() => onDialogOpen(null)}
+    onAsked={(question, pause) => {
+      state.put(question); setNotice({ text: askedNotice(pause), reportId: question.report_id }); onDialogOpen(null); onAsked?.(); notifyQuestionsChanged();
+      if (pause) onPauseChanged?.();
+      void state.reload();
+    }} />;
+  // Without an entry here the list may sit in a pane that is hidden on a phone (the editor's findings): the dialog
+  // opens over the page instead.
+  const dialog = asking && !entry ? createPortal(asking, document.body) : asking;
+  if (list.length === 0 && (readOnly || !entry)) return dialog || null;
   const resumed = (question: ProblemReportView) => { state.put(question); setNotice({ text: RESUMED_NOTICE, reportId: question.report_id }); onPauseChanged?.(); void state.reload(); };
   return <section className="task-questions" aria-labelledby="task-questions-heading">
     <div className="task-questions-head">
-      <h2 id="task-questions-heading" className="translation-section-title" tabIndex={-1}>{QUESTIONS_HEADING}</h2>
-      {!readOnly && <Button size="sm" onClick={() => { setNotice(null); onDialogOpen({ quote: selectedText?.() ?? "" }); }}>{`${ASK_LABEL}…`}</Button>}
+      <h2 id="task-questions-heading" className="translation-section-title task-questions-title" tabIndex={-1}>{QUESTIONS_HEADING}</h2>
+      {!readOnly && entry && <Button size="sm" onClick={() => { setNotice(null); onDialogOpen({ quote: selectedText?.() ?? "" }); }}>{`${ASK_LABEL}…`}</Button>}
     </div>
     {notice && <InlineMessage tone="success" onDismiss={() => setNotice(null)}>{notice}</InlineMessage>}
     {list.length === 0
       ? <p className="field-hint">Not sure about something? Ask the lead. Your task stays open while you wait.</p>
       : <ul className="task-question-list">{list.map(question => <QuestionItem key={question.report_id} question={question}
         onShowInText={readOnly ? undefined : onShowInText} wordingInText={wordingInText} onResumed={resumed} />)}</ul>}
-    {dialogOpen && <AskLeadDialog assignment={assignment} quote={dialogOpen.quote} withProposal={withProposal}
-      onSaveBeforePause={onSaveBeforePause} onClose={() => onDialogOpen(null)}
-      onAsked={(question, pause) => {
-        state.put(question); setNotice({ text: askedNotice(pause), reportId: question.report_id }); onDialogOpen(null); onAsked?.(); notifyQuestionsChanged();
-        if (pause) onPauseChanged?.();
-        void state.reload();
-      }} />}
+    {dialog}
   </section>;
 }

@@ -204,11 +204,11 @@ function AnnotationTaskEditor({ assignmentId, user, onNavigate, routeLeaveRef, l
         notice={<>{assignment.held && <PausedNotice title={pauseNotice(assignment).title} reason={pauseNotice(assignment).reason}
           kept={`Your decisions so far are kept and can be read. ${pauseNotice(assignment).kept ?? ""}`} />}
           {!workspace.read_only && listed && <LeadReason task={listed} className="lead-reason lead-reason--band" />}{guidelines.notice}</>}
-        headerActions={<>{guidelines.button}<HelpLink screen="consolidation" />
-          {/* Group commands save at once: nothing to save before a report. */}
-          <TaskProblemActions assignment={assignment} textName={listed ? taskText(listed) : undefined} readOnly={workspace.read_only} onSaveBeforeReport={async () => undefined} onRefresh={value => {
-            setWorkspace(current => current ? { ...current, assignment: value } : current); void loadTasks();
-          }} /></>} />
+        headerActions={<>{guidelines.button}<HelpLink screen="consolidation" /></>} askLead={assignment}
+        // Group commands save at once: nothing to save before a report.
+        reportActions={<TaskProblemActions assignment={assignment} textName={listed ? taskText(listed) : undefined} readOnly={workspace.read_only} onSaveBeforeReport={async () => undefined} onRefresh={value => {
+          setWorkspace(current => current ? { ...current, assignment: value } : current); void loadTasks();
+        }} />} />
       {guidelines.drawer}
     </>}</TaskGuidelines>;
   }
@@ -250,7 +250,7 @@ function AnnotationTaskEditor({ assignmentId, user, onNavigate, routeLeaveRef, l
       roundSubmission={roundInfo?.moved_by_typo_fix && roundInfo.latest_submission_id && roundInfo.latest_submission_recorded_at
         ? { submissionId: roundInfo.latest_submission_id, recordedAt: roundInfo.latest_submission_recorded_at } : null}
       held={assignment.held} holdReason={pauseNotice(assignment).reason} holdTitle={pauseNotice(assignment).title} holdKept={pauseNotice(assignment).kept} saveBeforeReportRef={saveBeforeReportRef}
-      onTaskHeld={refreshAssignment}
+      onTaskHeld={refreshAssignment} askLead={assignment}
       headerTimer={<WorkTimerControl timer={workTimer} />} onEdit={workTimer.edit}
       guidelines={guidelines.panel}
       guidelineNotice={<><WorkTimeNotice timer={workTimer} />{/* Reloads when a lead acts on the task (revision) or a new answer arrives (My tasks list). */}

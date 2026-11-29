@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } fr
 import { api, ApiError, type AssignmentView, type ProblemReportRequest, type ProblemReportView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { Button, Checkbox, InlineMessage, Textarea } from "../ui";
+import { PROBLEM_NAMES_ASK } from "../questions/labels";
 
 const CHANGED_CODES = new Set(["WORKFLOW_REVISION_CONFLICT", "ROUND_KEY_MISMATCH", "REPORT_SUBMISSION_INVALID"]);
 
@@ -114,6 +115,8 @@ export function ProblemReportForm({ assignment, onSaveBeforeReport, onReported, 
     <p className="problem-consequence">{submitted
       ? "Reporting pauses this task. Your submitted result stays unchanged and readable."
       : "Reporting pauses this task: you cannot save or submit until the pause is released. Your saved work stays."}</p>
+    {/* Issue 597: "Ask the lead" is offered while the task is open, not on a submitted or paused one. */}
+    {!submitted && !assignment.held && <p className="field-hint problem-other">{PROBLEM_NAMES_ASK}</p>}
   </form>;
   const footer = <>
     <Button variant="primary" loading={busy} aria-disabled={gated || undefined} aria-describedby={gated ? gateId : undefined}

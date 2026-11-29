@@ -48,6 +48,7 @@ import {
   type Draft,
   type Submission,
   type ReanchorItem,
+  type AssignmentView,
 } from "../api/client";
 import type { components } from "../api/generated";
 import { ProposalMetadataProvider, ProposalSource, proposalFor } from "../editor/ProposalSource";
@@ -119,6 +120,10 @@ import { markColour } from "../editor/markColours";
 import { IconCheck, IconChevronLeft, IconChevronRight, IconClose, IconLock, IconMore, IconPencil, IconQuestion, IconRedo, IconRetry, IconTree, IconUndo } from "../ui/icons";
 import { historyControls, stepText, type LastHistoryCommand } from "../editor/history";
 import { MenuButton, type MenuItem } from "../ui/MenuButton";
+import { ASK_LABEL } from "../questions/labels";
+import { TaskQuestionList } from "../questions/TaskQuestionList";
+import { TaskQuestionNotice } from "../questions/TaskQuestionNotice";
+import { useTaskQuestions } from "../questions/useTaskQuestions";
 import { isNegated } from "../editor/negation";
 import { Dialog } from "../ui/Dialog";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -273,6 +278,11 @@ export interface CaseScreenProps {
   onEdit?: () => void;
   /** The earlier version the round's carried work came from: offers "Show changes since vN" over the text (issue 421). */
   changesSource?: ChangesSource | null;
+  /**
+   * Issue 597: the task the person asks about. Offers "Ask the lead…" in More (after "Report a text problem…"), quoting
+   * the marked or selected text span, and lists the questions with the lead's answers in the findings panel.
+   */
+  askLead?: Pick<AssignmentView, "id" | "workflow_revision" | "active_round_id"> | null;
 }
 
 const NO_ROUND_INPUTS: readonly import("../api/client").RoundInputView[] = [];
@@ -295,7 +305,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
   onSubmitted,
   annotatorName,
   leaveGuardRef,
-  readOnly: serverReadOnly = false, routeLeaveRef, assignmentNavigation, onReadonlyRequired, versionContext, menuItems = [], userPseudonym, guidelineNotice, guidelines = null, held = false, holdReason, holdTitle, holdKept, onTaskHeld, saveBeforeReportRef, roundInputs = NO_ROUND_INPUTS, roundKind, roundActive = true, roundBadge, roundTitle, documentVersion, roundOrdinal, roundSubmission, headerTimer, onEdit, changesSource,
+  readOnly: serverReadOnly = false, routeLeaveRef, assignmentNavigation, onReadonlyRequired, versionContext, menuItems = [], userPseudonym, guidelineNotice, guidelines = null, held = false, holdReason, holdTitle, holdKept, onTaskHeld, saveBeforeReportRef, roundInputs = NO_ROUND_INPUTS, roundKind, roundActive = true, roundBadge, roundTitle, documentVersion, roundOrdinal, roundSubmission, headerTimer, onEdit, changesSource, askLead = null,
 }) => {
   const versionIdentity = JSON.stringify([versionContext?.username, versionContext?.assignmentId, versionContext?.canBrowseVersions, workspaceId, view.key]);
   const [acceptedSubmission, setAcceptedSubmission] = useState<{ identity: string; value: Submission } | null>(null);
@@ -388,6 +398,9 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
   const [hoverFrameId, setHoverFrameId] = useState<string | null>(null);
   const [textResyncToken, setTextResyncToken] = useState(0);
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
+  // Issue 597: "Ask the lead…" in More; the questions and the lead's answers in the findings panel.
+  const questions = useTaskQuestions(askLead ? view.key.project_key : "", askLead?.id ?? 0);
+  const [asking, setAsking] = useState<{ quote: string } | null>(null);
   const creatingPending = useRef(false);
   const [draft, setDraft] = useState<Draft>(view.draft);
   const latestDraft = useRef(draft);
@@ -783,6 +796,35 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
     : selectedAnnotationId ? `annotation:${selectedAnnotationId}`
     : selectedInputId ? `input:${selectedInputId}`
     : null;
+  /**
+   * Issue 597: the passage "Ask the lead…" quotes: text selected in the document, else the marked span of a new
+   * finding, else the span of the selected finding, proposal or reference. Empty when nothing with a span is selected.
+   */
+  const askQuote = (): string => {
+    const text = view.document.text;
+    const selection = window.getSelection();
+    const inText = selection && selection.rangeCount > 0 && !selection.isCollapsed
+      && rootRef.current?.querySelector(".text-container")?.contains(selection.getRangeAt(0).commonAncestorContainer);
+    if (inText) { const value = selection.toString().trim(); if (value) return value; }
+    if (pendingAnnotation?.segments.length) return quoteOf(text, [...pendingAnnotation.segments].sort((a, b) => a.start - b.start));
+    const quoted = (evidence: readonly EvidenceSnapshot[]) => evidence.map(value => quoteOf(text, [...value.mention.segments].sort((a, b) => a.start - b.start)))
+      .filter(Boolean).join(" … ");
+    const ofSnapshot = (snapshot: AnnotationSnapshot | undefined) => {
+      if (!snapshot || snapshot.text_sha256 !== view.document.text_sha256) return "";
+      const refs = snapshot.annotation.evidence_refs ?? [];
+      return quoted(snapshot.evidence.filter(value => refs.some(ref => ref.evidence_id === value.mention.evidence_id)));
+    };
+    if (selectedSource) return ofSnapshot(selectedSource);
+    if (selectedTargetId) {
+      const target = reviewTargets.find(value => refKey(value) === selectedTargetId);
+      return ofSnapshot(target && targetSnapshotOf(target));
+    }
+    if (selectedAnnotation) {
+      const chosen = selectedEvidenceId ? allEvidenceMap[selectedEvidenceId] : undefined;
+      return quoted(chosen ? [chosen] : (selectedAnnotation.annotation.evidence_refs ?? []).flatMap(ref => allEvidenceMap[ref.evidence_id] ?? []));
+    }
+    return "";
+  };
   // The selection as of the last render, for async actions that must not move a selection the user changed.
   const selectedListKeyRef = useRef(selectedListKey);
   selectedListKeyRef.current = selectedListKey;
@@ -4251,6 +4293,19 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
   </details> : null;
 
   const badge = modeBadge(view.key.mode);
+  // Issue 597: "Ask the lead…" right after "Report a text problem…" in More, while the task can be worked on.
+  const askItem: MenuItem = { id: "ask-lead", label: `${ASK_LABEL}…`, onSelect: () => setAsking({ quote: askQuote() }) };
+  const problemsAt = menuItems.findIndex(item => item.id === "problems");
+  const taskMenuItems = !askLead || readOnly ? menuItems
+    : problemsAt < 0 ? [askItem, ...menuItems] : [...menuItems.slice(0, problemsAt + 1), askItem, ...menuItems.slice(problemsAt + 1)];
+  /** "Show the answer": the findings panel (its pane below 700 px) with the focus on "Questions to the lead". */
+  const revealQuestions = () => {
+    if (panesLayout) { setMobilePane("list"); revealWorkspace(); }
+    requestAnimationFrame(() => {
+      const heading = rootRef.current?.querySelector<HTMLElement>("#task-questions-heading");
+      heading?.scrollIntoView?.({ block: "start" }); heading?.focus({ preventScroll: true });
+    });
+  };
   return (
     <ProposalMetadataProvider scope={`${workspaceId}:${JSON.stringify(view.key)}`} projectKey={view.key.project_key} proposals={view.available_inputs ?? []} metadata={view.proposal_sets ?? []} allowPublicFetch={false}>
     <div ref={rootRef} className={compareOpen ? "case-screen case-comparing" : "case-screen"}>
@@ -4346,7 +4401,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
           </span>}
 
           <MenuButton label="More actions" buttonLabel="More" icon={<IconMore />} items={[
-            ...menuItems,
+            ...taskMenuItems,
             // Issue 320: back to the start of the round; the reset itself can be undone.
             ...(historyEnabled ? [{ id: "reset-changes", label: "Reset all my changes…",
               // Unavailable, with the reason, while nothing changed, the history loads or a step runs.
@@ -4390,6 +4445,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       {!serverReadOnly && assignmentNavigation && reopenNotice(assignmentNavigation.current)
         && <InlineMessage tone="info">{reopenNotice(assignmentNavigation.current)}</InlineMessage>}
       {guidelineNotice}
+      {askLead && <TaskQuestionNotice state={questions} onShow={revealQuestions} />}
       {queueState === "conflict" && (
         <InlineMessage tone="error" aria-label="Revision conflict">
           <span>
@@ -4650,6 +4706,12 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                 })}
               </ul>
             </div>
+            {askLead && <div className="sidebar-section sidebar-questions">
+              <TaskQuestionList assignment={askLead} state={questions} withProposal={false} readOnly={readOnly} entry={false}
+                dialogOpen={asking} onDialogOpen={setAsking}
+                // A question that pauses saves pending edits first and pauses the task at once, as a problem report does.
+                onSaveBeforePause={async () => { await saveBeforeReportRef?.current?.(); }} onPauseChanged={onTaskHeld} />
+            </div>}
           </div>
 
           {versionContext?.assignmentId !== undefined && <MySubmissions assignmentId={versionContext.assignmentId} projectKey={view.key.project_key}

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { api, type AssignmentView, type ProblemReportView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { Button, Checkbox, Dialog, Textarea } from "../ui";
-import { askConsequence, ASK_LABEL, PAUSE_LABEL, PROPOSED_FIELD, PROPOSED_HINT, QUESTION_FIELD, QUOTE_FIELD, QUOTE_HINT, SEND_LABEL } from "./labels";
+import { askConsequence, ASK_LABEL, ASK_NAMES_PROBLEM, PAUSE_LABEL, PROPOSED_FIELD, PROPOSED_HINT, QUESTION_FIELD, QUOTE_FIELD, QUOTE_HINT, SEND_LABEL } from "./labels";
 
 /**
  * "Ask the lead" (issue 553, prototype): a question, an optional quoted passage and, in a translation review, an
@@ -57,7 +57,7 @@ export function AskLeadDialog({ assignment, quote: initialQuote = "", withPropos
   </>}>
     <form className="ask-lead-form" noValidate onSubmit={event => { event.preventDefault(); void send(); }}>
       <Textarea ref={textarea} id={`${id}-question`} label={QUESTION_FIELD} rows={4} required value={question} readOnly={busy}
-        hint="Only you and project leads can read this." error={fieldError}
+        hint={`Only you and project leads can read this. ${ASK_NAMES_PROBLEM}`} error={fieldError}
         onChange={event => { setQuestion(event.target.value); if (fieldError) setFieldError(null); }} />
       <Textarea id={`${id}-quote`} label={QUOTE_FIELD} rows={2} value={quote} readOnly={busy} hint={QUOTE_HINT}
         onChange={event => {

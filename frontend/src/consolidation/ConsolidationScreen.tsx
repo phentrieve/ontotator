@@ -5,7 +5,7 @@
  * after submission); a withdrawn input or a lost assignment makes it read-only with the reason.
  */
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { api, ApiError, type ConsolidationAnnotatePayload, type ConsolidationGroupView, type ConsolidationResolvePayload, type SearchCandidate, type TaskSummary, type ConsolidationView } from "../api/client";
+import { api, ApiError, type AssignmentView, type ConsolidationAnnotatePayload, type ConsolidationGroupView, type ConsolidationResolvePayload, type SearchCandidate, type TaskSummary, type ConsolidationView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import type { WorkspaceView } from "../app/CaseScreen";
 import { nextOpenTask } from "../app/caseOrder";
@@ -19,7 +19,11 @@ import { useShortcut } from "../ui/shortcuts";
 import { StagePath } from "../ui/StagePath";
 import { AddedFindings } from "./AddedFindings";
 import { addedHeading, duplicatesText, finalizationState, headerTitle, readOnlyText, submittedText, summaryText } from "./consolidationText";
-import { duplicateTerms, groupName, modifierFindings, termLabel } from "./groupModel";
+import { duplicateTerms, groupName, modifierFindings, passage, termLabel } from "./groupModel";
+import { ASK_LABEL } from "../questions/labels";
+import { TaskQuestionList } from "../questions/TaskQuestionList";
+import { TaskQuestionNotice } from "../questions/TaskQuestionNotice";
+import { useTaskQuestions } from "../questions/useTaskQuestions";
 import { GroupList, textOrder } from "./GroupList";
 import { SubmitBar } from "./SubmitBar";
 import { SummaryDialog } from "./SummaryDialog";
@@ -45,8 +49,15 @@ export interface ConsolidationScreenProps {
   onNavigate?: (route: Route) => void;
   /** The editor view of the round when the task already opened it (layers, axes, creation defaults). */
   workspaceView?: WorkspaceView | null;
-  /** Task actions next to the title (the task's guidelines and "Report a text problem"). */
+  /** Task actions next to the title (the task's guidelines and help). */
   headerActions?: ReactNode;
+  /** "Report a text problem", after "Ask the lead…" in the header. */
+  reportActions?: ReactNode;
+  /**
+   * Issue 597: the consolidator's task. Offers "Ask the lead…" in the header, quoting the selected text or the selected
+   * group's passage, and lists the questions with the lead's answers beside the groups.
+   */
+  askLead?: Pick<AssignmentView, "id" | "workflow_revision" | "active_round_id"> | null;
   /** A save was refused because the task is paused (it was paused while this screen was open): the caller reloads the task's state. */
   onTaskHeld?: () => void;
   /** The task's one-time guidelines notice, shown under the header (inside the screen's padding, as in CaseScreen). */
@@ -140,6 +151,9 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
   const [nextTask, setNextTask] = useState<NextTask | null>(null);
   const [reopeningAll, setReopeningAll] = useState({ open: false, busy: false });
   const [focusRequest, setFocusRequest] = useState<{ groupId: string } | null>(null);
+  const questions = useTaskQuestions(props.askLead ? props.projectKey : "", props.askLead?.id ?? 0);
+  const [asking, setAsking] = useState<{ quote: string } | null>(null);
+  const screenRef = useRef<HTMLElement>(null);
   const { toast, show, dismiss } = useToast();
   const toastNow = useRef(toast);
   toastNow.current = toast;
@@ -189,6 +203,28 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
   const readOnly = !view || view.read_only || !!props.readOnly || submitted;
   const groups = useMemo(() => textOrder(view?.groups ?? [], view?.text ?? ""), [view?.groups, view?.text]);
   const open = groups.filter(group => group.state === "open").length;
+  /**
+   * Issue 597: the passage "Ask the lead…" quotes: text selected in the clinical text, else the selected group's
+   * passage. Empty for a group without a text span.
+   */
+  const askQuote = (): string => {
+    const text = view?.text ?? "";
+    if (range) return passage(text, [[range.start, range.end]]);
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount > 0 && !selection.isCollapsed
+      && screenRef.current?.querySelector(".cons-text-body")?.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+      const value = selection.toString().trim();
+      if (value) return value;
+    }
+    const group = groups.find(value => value.group_id === selected);
+    const base = group && (group.members.find(member => member.input_id === group.keep_input_id) ?? group.members[0]);
+    return base?.spans.length ? passage(text, base.spans) : "";
+  };
+  /** "Show the answer": "Questions to the lead" beside the groups, with the focus on its heading. */
+  const revealQuestions = () => {
+    const heading = screenRef.current?.querySelector<HTMLElement>("#task-questions-heading");
+    heading?.scrollIntoView?.({ block: "start" }); heading?.focus({ preventScroll: true });
+  };
 
   const select = (groupId: string, focus = false) => {
     setSelected(groupId);
@@ -355,7 +391,8 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
     {!wide && <Button size="sm" onClick={() => setTextHidden(true)}>Hide text</Button>}
   </>;
 
-  return <TermIdsProvider ontologyIds={shownOntologyIds}><section className="cons-screen" aria-labelledby="cons-title">
+  const asks = !!props.askLead && !readOnly;
+  return <TermIdsProvider ontologyIds={shownOntologyIds}><section ref={screenRef} className="cons-screen" aria-labelledby="cons-title">
     <header className="cons-header">
       <div className="cons-heading">
         {readOnly && props.back && <a className="cons-back btn btn-secondary btn-sm" href={routeHref(props.back)} onKeyDown={onSpaceActivate} onClick={event => {
@@ -370,9 +407,13 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
         ]} />
         <h1 id="cons-title" className="case-title"><LanguageText text={headerTitle(view, readOnly && !submitted)} code={view.language} /></h1>
         {/* B5-6: the tools as a quiet row under the title (mockup 02 B). M-7a: one way into the full editor, same tab. */}
-        {(props.headerActions || editInEditor || (!readOnly && decidedCount > 0)) && <div className="cons-header-actions" role="group" aria-label="Task">
+        {(props.headerActions || props.reportActions || asks || editInEditor || (!readOnly && decidedCount > 0)) && <div className="cons-header-actions" role="group" aria-label="Task">
           {editInEditor && <Button size="sm" variant="quiet" title="For span changes and findings the comparison cannot express" onClick={editInEditor}>Open in full editor</Button>}
           {props.headerActions}
+          {/* Issue 597: a mouse click keeps the text selection it quotes. */}
+          {asks && <Button size="sm" className="ask-lead-entry" onMouseDown={event => event.preventDefault()}
+            onClick={() => setAsking({ quote: askQuote() })}>{`${ASK_LABEL}…`}</Button>}
+          {props.reportActions}
           {!readOnly && decidedCount > 0 && <MenuButton label="More task actions" buttonLabel="More…" size="sm" items={[
             { id: "reopen-all", label: "Reopen all decisions…", onSelect: () => setReopeningAll({ open: true, busy: false }) },
           ]} />}
@@ -382,6 +423,7 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
         onNextOpen={() => { const next = nextOpenAfter(groups, selected); if (next) select(next, true); }} /></div>}
     </header>
     {props.notice}
+    {props.askLead && <TaskQuestionNotice state={questions} onShow={revealQuestions} />}
     {view.consolidation_reason && <InlineMessage tone="info" live={false}><p className="cons-lead-reason">{consolidationReasonText(view.consolidation_reason)}</p></InlineMessage>}
     {view.annotators_hidden && <p className="field-hint cons-hidden-names">{HIDDEN_NAMES}</p>}
     {reason && !submitted && <InlineMessage tone="info">{reason}</InlineMessage>}
@@ -429,6 +471,10 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
             if (ok) requestAnimationFrame(() => addRef.current?.focus());
             return ok;
           }} />}
+        {props.askLead && <TaskQuestionList assignment={props.askLead} state={questions} withProposal={false} readOnly={readOnly} entry={false}
+          dialogOpen={asking} onDialogOpen={setAsking}
+          // Group commands save at once: nothing to save before a question pauses the task.
+          onPauseChanged={props.onTaskHeld} />}
       </div>
     </div>
     {typing && <PassageForm text={view.text} anchorRef={addRef} selectable={showText} onPick={pickPassage} onClose={() => setTyping(false)} />}

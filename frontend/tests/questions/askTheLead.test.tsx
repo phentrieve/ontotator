@@ -9,7 +9,8 @@ import { AskLeadDialog } from "../../src/questions/AskLeadDialog";
 import { QuestionItem, TaskQuestionList } from "../../src/questions/TaskQuestionList";
 import { QuestionsPage } from "../../src/questions/QuestionsPage";
 import type { TaskQuestions } from "../../src/questions/useTaskQuestions";
-import { askConsequence, questionStatus } from "../../src/questions/labels";
+import { askConsequence, ASK_NAMES_PROBLEM, PROBLEM_NAMES_ASK, questionStatus } from "../../src/questions/labels";
+import { ProblemReportForm } from "../../src/tasks/ProblemReportForm";
 import { event, hold, report } from "../problems/fixtures";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -224,4 +225,35 @@ it("says the wording is not in the text when the reviewer's text was kept", () =
   expect(screen.queryByRole("button", { name: "Show it in my text" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Show the lead's wording" }));
   expect(show).toHaveBeenCalled();
+});
+
+it("annotation and consolidation: no wording field, no wording sent, and the dialog names Report a text problem (issue 597)", async () => {
+  const create = vi.spyOn(api, "createProblemReport").mockResolvedValue(question({ proposed_text: null, task: "annotate" }));
+  render(<AskLeadDialog assignment={task} quote="muscular hypotonia" withProposal={false} onAsked={vi.fn()} onClose={vi.fn()} />);
+  expect(screen.queryByRole("textbox", { name: /Your wording/ })).toBeNull();
+  expect(screen.getByText(text => text.includes(ASK_NAMES_PROBLEM))).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: /Your question/ }), { target: { value: "Is it negated?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  await waitFor(() => expect(create).toHaveBeenCalledWith(7, expect.objectContaining({ quote: "muscular hypotonia", proposed_text: null, kind: "question" })));
+});
+
+it("the problem report form names Ask the lead while the task is open, not once it is submitted or paused (issue 597)", () => {
+  const open = { id: 7, workflow_revision: 3, active_round_id: "round-1", status: "in_progress", held: false } as AssignmentView;
+  const { rerender } = render(<ProblemReportForm assignment={open} onSaveBeforeReport={async () => undefined} onReported={vi.fn()} />);
+  expect(screen.getByText(PROBLEM_NAMES_ASK)).toBeTruthy();
+  rerender(<ProblemReportForm assignment={{ ...open, status: "submitted" }} onSaveBeforeReport={async () => undefined} onReported={vi.fn()} />);
+  expect(screen.queryByText(PROBLEM_NAMES_ASK)).toBeNull();
+  rerender(<ProblemReportForm assignment={{ ...open, held: true }} onSaveBeforeReport={async () => undefined} onReported={vi.fn()} />);
+  expect(screen.queryByText(PROBLEM_NAMES_ASK)).toBeNull();
+});
+
+it("without an entry of its own the list shows nothing until a question is asked, then no Ask button (issue 597)", () => {
+  const state = (questions: ProblemReportView[]): TaskQuestions => ({ questions, error: undefined, reload: vi.fn(async () => undefined), put: vi.fn() });
+  const props = { assignment: task, withProposal: false, readOnly: false, entry: false, dialogOpen: null, onDialogOpen: vi.fn() };
+  const { container, rerender } = render(<TaskQuestionList {...props} state={state([])} />);
+  expect(container.textContent).toBe("");
+  rerender(<TaskQuestionList {...props} state={state([question({ proposed_text: null, task: "annotate", answer: "No, it is not negated.", answered_at: "2026-11-20T10:12:00Z", state: "resolved" })])} />);
+  expect(screen.getByRole("heading", { name: "Questions to the lead" })).toBeTruthy();
+  expect(screen.getByText("No, it is not negated.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Ask the lead…" })).toBeNull();
 });
