@@ -11,7 +11,7 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { documentsReady, openTextCard, otherVersionAction, textCard, textVersionItems } from "./documentsHelpers";
+import { documentsReady, expectOtherVersionAction, openTextCard, otherVersionAction, textCard, textVersionItems } from "./documentsHelpers";
 import { loginThroughForm } from "./helpers";
 import { leadScenario, type LeadScenario } from "./leadWorkflowHelpers";
 
@@ -123,11 +123,12 @@ test("a pasted machine translation becomes v2, a correction that is ready for re
   await expect(items.filter({ hasNotText: "Correction of v1" })).toContainText("Accepted");
   // The older version offers no upload any more.
   await expect(items.filter({ hasNotText: "Correction of v1" }).getByRole("button", { name: /^Upload a corrected text/ })).toHaveCount(0);
-  await expect(newest.getByRole("button", { name: `Upload a corrected text for v2 of ${caseId} de…`, exact: true })).toBeVisible();
+  // Issue 556: with Accept this version…, it sits under Other ways….
+  await expectOtherVersionAction(page, newest, `v2 of ${caseId} de`, "Upload a corrected text…");
   await evidence(page, "341a-row-after");
 
   // Accepting is the separate, audited step on the same row.
-  await newest.getByRole("button", { name: `Accept v2 of ${caseId} de…`, exact: true }).click();
+  await otherVersionAction(page, newest, `v2 of ${caseId} de`, "Accept this version…");
   const accept = page.getByRole("dialog", { name: "Accept de v2", exact: true });
   await accept.getByLabel(/^Reason/).fill("Reviewed by Dr. Roe against the source");
   await accept.getByRole("button", { name: "Accept v2", exact: true }).click();
@@ -148,9 +149,7 @@ test("at 390 px: a .txt file fills the text; a text without changes saves nothin
   const [v1] = await (await textVersionItems(card, 1)).all();
   await page.setViewportSize(PHONE);
   await noHorizontalScroll(page, "row");
-  const open = v1.getByRole("button", { name: `Upload a corrected text for v1 of ${caseId} de…`, exact: true });
-  await open.scrollIntoViewIfNeeded();
-  await open.click();
+  await otherVersionAction(page, v1, `v1 of ${caseId} de`, "Upload a corrected text…");
 
   const dialog = uploadDialog(page, caseId);
   // Nothing on v1: no consequence block (341a-E), only the hint.
@@ -201,7 +200,7 @@ test("at 390 px: a .txt file fills the text; a text without changes saves nothin
   const newest = items.filter({ hasText: "Correction of v1" });
   await expect(newest).toContainText("Human translation");
   await expect(newest).toContainText("Ready for review");
-  await expect(newest.getByRole("button", { name: `Accept v2 of ${caseId} de…`, exact: true })).toBeVisible();
+  await expectOtherVersionAction(page, newest, `v2 of ${caseId} de`, "Accept this version…");
   await evidence(page, "341a-row-after-file");
   expect(errors).toEqual([]);
 });
@@ -214,7 +213,7 @@ test("an open translation review refuses the upload", async ({ page }) => {
   // 341a-G: the same rule and words as correcting and accepting.
   const card = await openTextCard(page, caseId, "de");
   const [v1] = await (await textVersionItems(card, 1)).all();
-  await v1.getByRole("button", { name: `Upload a corrected text for v1 of ${caseId} de…`, exact: true }).click();
+  await otherVersionAction(page, v1, `v1 of ${caseId} de`, "Upload a corrected text…");
   const dialog = uploadDialog(page, caseId);
   await expect(dialog.getByText("A translation review of this version is open. Withdraw it with Remove… in the reviewer’s row of the Translation part before you upload a new version.", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Check changes", exact: true })).toHaveCount(0);

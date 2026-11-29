@@ -79,7 +79,8 @@ button.documents-text-name { min-height: 24px; padding: 0; border: 0; background
 .documents-waiting-on { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .documents-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .documents-actions--block { display: flex; }
-.documents-actions > .action-reason { flex-basis: 100%; }
+/* A greyed step (ReasonButton) fills the narrow card like a plain one. */
+.documents-actions--block > .ui-reason-anchor { flex: 1 1 auto; }
 .documents-action { white-space: nowrap; }
 .documents-activity-cell { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 /* Status cells: one line (the full text is the title); the short "who" in grey. The robot icon after the state keeps

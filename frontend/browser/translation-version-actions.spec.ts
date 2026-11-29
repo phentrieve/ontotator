@@ -7,7 +7,7 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { documentsReady, editTranslation, openTextCard, otherVersionAction, textCard, textVersionItems } from "./documentsHelpers";
+import { documentsReady, editTranslation, expectOtherVersionAction, openTextCard, otherVersionAction, textCard, textVersionItems } from "./documentsHelpers";
 import { loginThroughForm } from "./helpers";
 import { leadScenario, type LeadScenario } from "./leadWorkflowHelpers";
 
@@ -83,7 +83,7 @@ test("b: the correction of an accepted version names the annotation work that st
   const items = await textVersionItems(after, 2);
   const newest = items.filter({ hasText: "Correction of v1" });
   await expect(newest).toContainText("Ready for review");
-  await expect(newest.getByRole("button", { name: `Accept v2 of ${caseId} de…`, exact: true })).toBeVisible();
+  await expectOtherVersionAction(page, newest, `v2 of ${caseId} de`, "Accept this version…");
   await expect(items.filter({ hasNotText: "Correction of v1" })).toContainText("Accepted");
   await evidence(page, "341-correct-done");
   await textCard(page, caseId, "de").getByRole("button", { name: "Close", exact: true }).click();
@@ -128,7 +128,8 @@ test("d: Accept this version… accepts exactly that version with a reason", asy
   await expect(v1.getByRole("button", { name: /^(Correct .* myself|Edit the translation)/ })).toHaveCount(0);
   await expect(v1.getByRole("link", { name: `View text v1 of ${caseId} de`, exact: true })).toBeVisible();
   await evidence(page, "341-accept-button");
-  await v1.getByRole("button", { name: `Accept v1 of ${caseId} de…`, exact: true }).click();
+  // Issue 556: next to Upload a corrected text…, it sits under Other ways….
+  await otherVersionAction(page, v1, `v1 of ${caseId} de`, "Accept this version…");
 
   const dialog = page.getByRole("dialog", { name: "Accept de v1", exact: true });
   await expect(dialog.getByText("It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.", { exact: true })).toBeVisible();

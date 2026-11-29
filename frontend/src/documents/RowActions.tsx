@@ -7,6 +7,7 @@
 import type { DocumentRowView, NextStepView } from "../api/client";
 import type { Route } from "../app/router";
 import { Button } from "../ui/Button";
+import { ReasonButton } from "../ui/Help";
 import { leadSteps, rowActionLabel, stepBlockedReason } from "./nextStepLabels";
 import { documentsRowId, RouteLink, rowName } from "./RowCells";
 import { isUndecided } from "./stageLabels";
@@ -55,10 +56,9 @@ export function RowActionCell({ row, onAction, block = false, onNavigate, onAddT
   const blocked = stepBlockedReason(first, row);
   const actionId = documentsRowId(row.case_id, row.language, "action");
   return <span className={className}>
-    {onAction && <Button key="first" id={actionId} size="sm"
+    {/* A blocked step stays greyed and says why on pointing, focus and press, not as a line under it (issue 556, rule 4). */}
+    {onAction && <ReasonButton key="first" id={actionId} size="sm" reason={blocked}
         className={["documents-action", block && "documents-action--block"].filter(Boolean).join(" ")}
-        aria-label={`${firstLabel}, ${name}`} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? `${actionId}-reason` : undefined}
-        title={blocked ?? undefined} onClick={() => { if (!blocked) onAction(row, first); }}>{firstLabel}</Button>}
-    {onAction && blocked && <span id={`${actionId}-reason`} className="action-reason">{blocked}</span>}
+        aria-label={`${firstLabel}, ${name}`} onClick={() => { if (!blocked) onAction(row, first); }}>{firstLabel}</ReasonButton>}
   </span>;
 }

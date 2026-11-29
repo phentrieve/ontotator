@@ -95,6 +95,12 @@ it("a carry waiting for proposals shows disabled with the reason", () => {
   const button = screen.getByRole("button", { name: /^Carry to v.*, case-110 de$/ });
   expect(button.getAttribute("aria-disabled")).toBe("true");
   expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toMatch(/^Import proposals for /);
+  // Issue 556, rule 4: the reason is the button's tooltip and shows on pointing, focus and press, not as a line under it.
+  expect(button.getAttribute("title")).toMatch(/^Import proposals for /);
+  expect(document.querySelector(".action-reason")).toBeNull();
+  const tip = document.getElementById(button.getAttribute("aria-describedby")!)!;
+  expect(tip.getAttribute("data-shown")).toBeNull();
   fireEvent.click(button);
   expect(onAction).not.toHaveBeenCalled();
+  expect(tip.getAttribute("data-shown")).toBe("true");
 });

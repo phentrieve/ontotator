@@ -256,16 +256,17 @@ for (const [width, height, suffix] of SIZES) {
     await ask.locator(".modal-actions").getByRole("button", { name: "Close", exact: true }).click();
     await expect(ask).toBeHidden();
 
-    // "Upload a corrected text…" opens a dialog with the same name (case-0102: no open review; the one other way is a button).
+    // "Upload a corrected text…" opens a dialog with the same name (case-0102: not reviewed, so Accept this version… is
+    // the other other way; both sit under Other ways…, issue 556).
     const other = await open("case-0102");
     const version = other.locator("li.text-version").first();
-    await version.getByRole("button", { name: "Upload a corrected text for v1 of case-0102 de…", exact: true }).click();
+    await otherVersionAction(page, version, "v1 of case-0102 de", "Upload a corrected text…");
     const upload = page.getByRole("dialog", { name: "Upload a corrected text, case-0102 de v1", exact: true });
     await expect(upload).toBeVisible();
     await upload.getByRole("button", { name: "Cancel", exact: true }).click();
 
     // "Accept this version…" says how the acceptance will be recorded, before it is saved.
-    await version.getByRole("button", { name: "Accept v1 of case-0102 de…", exact: true }).click();
+    await otherVersionAction(page, version, "v1 of case-0102 de", "Accept this version…");
     const accept = page.getByRole("dialog", { name: "Accept de v1", exact: true });
     await expect(accept.getByText("It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.", { exact: true })).toBeVisible();
     expect(await noHorizontalScroll(page)).toBe(true);

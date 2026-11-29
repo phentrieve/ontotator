@@ -170,7 +170,12 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
     // The text card says who paused when and why.
     const card = await openCard(page, "EN100022");
     const banner = card.getByRole("group", { name: "Paused by lead" });
-    await expect(banner).toContainText(new RegExp(`^Paused by leadyou, .+: ${WHY}`));
+    await expect(banner.locator(".text-card-banner-text")).toHaveText(new RegExp(`^you, .+: ${WHY}$`));
+    // What a pause holds is behind the (?) of the notice (issue 556), not a paragraph of its own.
+    const holds = banner.getByText("Open tasks cannot be saved, also tasks assigned now. Submitted work and the final result are untouched.", { exact: true });
+    await expect(holds).toBeHidden();
+    await banner.getByRole("button", { name: "Help: Paused by lead", exact: true }).click();
+    await expect(holds).toBeVisible();
     await expect(banner.getByRole("button", { name: "Release…, EN100022 en" })).toBeVisible();
     await showSegment(card, "Annotation");
     await expect(personRow(card, "Annotators", "Tom Reis")).toContainText("Paused by lead");
