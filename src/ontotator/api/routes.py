@@ -71,7 +71,6 @@ from ontotator.ontology.service import OntologyService
 from ontotator.packages.models import (
     SearchEventRecord,
 )
-from ontotator.storage.proposal_reads import record_read_by_key
 from ontotator.storage.repository import Repository
 
 router = APIRouter(prefix="/api/v1")
@@ -443,8 +442,7 @@ def get_review_inputs(
     inputs = ws_svc.get_review_inputs(req.project_key, req.document_id, mode=req.mode)
     if any(item.proposal_set_id is not None for item in inputs):
         # Issue 602: the person now has the tool proposals of this text.
-        record_read_by_key(
-            repo.db,
+        ws_svc.record_proposal_read(
             req.project_key,
             req.document_id,
             "proposal_check" if req.mode == "proposal_check" else "consolidation",

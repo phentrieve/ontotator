@@ -328,7 +328,8 @@ test("EMPTY: publish v1, read it in a task, publish v2, review under v2, export 
     expect(refOf(selected, firstSubmission)).toBe(ref(1));
     expect(refOf(selected, secondSubmission)).toBe(ref(2));
     const index = archive.get("index.csv")!.toString("utf8").replace(/^\u{FEFF}/u, "").split(/\r?\n/)[0].split(",");
-    expect(index.at(-1)).toBe("guideline_version");
+    // Columns are only appended: issue 602 added the proposals_seen columns after it.
+    expect(index.slice(-3)).toEqual(["guideline_version", "proposals_seen_before", "proposals_seen_at"]);
 
     // 8. Lead withdraws v2: the task button disappears; Documents shows "Guidelines v2 (withdrawn)".
     await visit(page, settingsUrl(s));
