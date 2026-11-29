@@ -217,7 +217,10 @@ submission (`proposals_seen_a`, `proposals_seen_b`), and
 `agreement-summary.csv` keeps such pairs apart (below). The submission
 history and the lead's submissions of a text say "Had seen the tool proposals
 before" under such an annotation from scratch. An export of a snapshot frozen
-before this record existed has empty columns and the bundles as before.
+before this record existed has empty columns and the bundles as before. Before a lead changes a text to from scratch, the
+mode change dialog and its dry run (API `proposals_seen`, MCP
+`change_annotation_mode` and `change_annotation_modes`) name the people who
+have seen the text's tool proposals, so the lead can assign others instead.
 
 ### findings.csv
 

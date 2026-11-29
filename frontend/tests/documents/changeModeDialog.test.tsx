@@ -66,6 +66,23 @@ describe("ChangeModeDialog", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("names who has seen the tool proposals of the text (issue 602)", async () => {
+    setup(preview({ proposals_seen: [
+      { person: arne, first_read_at: "2026-10-19T08:00:00Z" },
+      { person: anne, first_read_at: "2026-10-18T08:00:00Z" },
+    ] }));
+    expect(await within(dialog()).findByText("2 people have seen the tool proposals of this text:")).toBeDefined();
+    const list = within(dialog()).getByRole("list", { name: "Have seen the tool proposals" });
+    expect(within(list).getAllByRole("listitem").map(item => item.textContent)).toEqual(["Anne Notator", "Arne Notator"]);
+    expect(within(dialog()).getByText(/not blind: their new submission and the exports record/)).toBeDefined();
+  });
+
+  it("names nobody when nobody has seen the proposals", async () => {
+    setup(preview({ proposals_seen: [] }));
+    await within(dialog()).findByText("Submitted work of 1 person is discarded:");
+    expect(within(dialog()).queryByRole("list", { name: "Have seen the tool proposals" })).toBeNull();
+  });
+
   it("requires a reason", async () => {
     const send = vi.spyOn(api, "changeMode");
     setup();

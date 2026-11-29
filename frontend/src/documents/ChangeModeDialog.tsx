@@ -9,6 +9,7 @@ import { api, ApiError, type DocumentRowView, type ModeChangePreview, type ModeC
 import { errorMessage } from "../admin/errors";
 import { plural } from "../app/labels";
 import { Button, ConfirmDialog, Dialog, InlineMessage, Textarea } from "../ui";
+import { SEEN_HINT, seenPeople } from "./bulkModeModel";
 import { MODE_WORDS, shortName } from "./stageLabels";
 
 export type ModeName = "proposals" | "scratch";
@@ -111,6 +112,8 @@ export function ChangeModeDialog({ projectKey, row, mode, revision, onCancel, on
   };
 
   const people = preview ? affectedPeople(preview) : [];
+  // Issue 602: who has seen this text's tool proposals (only for a change to "from scratch").
+  const seen = preview && mode === "scratch" ? seenPeople([preview]) : [];
   const discarded = people.filter(person => person.submissions > 0);
   const from = preview ? MODE_WORDS[preview.from_mode] : null;
   const title = `Annotate ${row.case_id} ${row.language} ${MODE_WORDS[mode]} instead?`;
@@ -132,6 +135,13 @@ export function ChangeModeDialog({ projectKey, row, mode, revision, onCancel, on
         {people.length > 0 && <ul aria-label="Affected people" className="mode-change-people">
           {people.map(person => <li key={person.name}>{affectedLine(person)}</li>)}
         </ul>}
+        {seen.length > 0 && <div className="mode-change-seen">
+          <p><strong>{`${plural(seen.length, "person has", "people have")} seen the tool proposals of this text:`}</strong></p>
+          <ul aria-label="Have seen the tool proposals" className="mode-change-people">
+            {seen.map(person => <li key={person.name}>{person.name}</li>)}
+          </ul>
+          <p className="field-hint">{SEEN_HINT}</p>
+        </div>}
         <p className="field-hint">Discarded work is kept, not deleted: it no longer counts for progress, consolidation, the final result or exports. You can restore it while no new annotation has started.</p>
         <Textarea id={`${id}-reason`} label="Reason" required maxLength={2000} value={reason}
           error={missingReason && !reason.trim() ? "Give a reason for the change." : undefined}

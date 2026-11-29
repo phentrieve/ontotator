@@ -3,7 +3,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, ApiError, type BulkModeChangeView, type BulkTaskActionView, type SelectionSummary } from "../../src/api/client";
 import { BulkModeDialog } from "../../src/documents/BulkModeDialog";
-import { affectedLine, affectedPeople, modeAppliedText, modeConsequences, modeGroups, modeSummaryText, modeUnavailableReason, workText } from "../../src/documents/bulkModeModel";
+import { affectedLine, affectedPeople, modeAppliedText, modeConsequences, modeGroups, modeSummaryText, modeUnavailableReason, seenPeople, workText } from "../../src/documents/bulkModeModel";
 import { SelectionBar } from "../../src/documents/SelectionBar";
 import { Toast, useToast } from "../../src/ui";
 
@@ -203,4 +203,21 @@ it("More actions lists Change mode… after the task actions, applies it and sho
   expect(await screen.findByText("Changed the annotation mode of 4 texts.")).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+});
+
+it("names who has seen the tool proposals of texts that go to from scratch, each once (issue 602)", async () => {
+  const seen = (person: typeof tom) => ({ person, first_read_at: "2026-11-09T08:00:00Z" });
+  const [first, second, ...rest] = modePreview().changes;
+  const found = modePreview({ changes: [{ ...first, proposals_seen: [seen(tom), seen(roe)] }, { ...second, proposals_seen: [seen(tom)] }, ...rest] });
+  expect(seenPeople(found.changes)).toEqual([{ name: "R. Roe", texts: 1 }, { name: "Tom Reis", texts: 2 }]);
+  vi.mocked(api.bulkChangeMode).mockResolvedValue(found);
+  render(<BulkModeDialog projectKey="p" rows={rows} onClose={vi.fn()} onApplied={vi.fn()} />);
+  const dialog = await screen.findByRole("dialog", { name: "Change mode: 8 texts" });
+  fireEvent.click(within(dialog).getByLabelText("From scratch"));
+  expect(await within(dialog).findByText("2 people have seen the tool proposals of these texts:")).toBeTruthy();
+  expect(within(within(dialog).getByRole("list", { name: "Have seen the tool proposals" })).getAllByRole("listitem").map(item => item.textContent)).toEqual([
+    "R. Roe: 1 text", "Tom Reis: 2 texts",
+  ]);
+  // Nobody named: no list.
+  expect(seenPeople(modePreview().changes)).toEqual([]);
 });

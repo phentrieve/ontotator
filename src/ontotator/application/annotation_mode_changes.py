@@ -66,6 +66,7 @@ from ontotator.storage.proposal_queries import (
     newest_proposal_refs,
     review_item_documents,
 )
+from ontotator.storage.proposal_reads import first_reads
 from ontotator.storage.tables import AssignmentRow, DocumentRow, SubmissionRow
 
 __all__ = ["AnnotationModeChangeService"]
@@ -418,6 +419,8 @@ class AnnotationModeChangeService:
         reasons: dict[str, int] = {}
         for _row, why in skipped:
             reasons[why] = reasons.get(why, 0) + 1
+        # Issue 602: who has seen the proposals of a text going from scratch.
+        seen = self._seen_by(conn, pid, changing) if mode == "scratch" else {}
         result: dict[str, Any] = {
             "mode": mode,
             "texts": len(found),
@@ -432,6 +435,13 @@ class AnnotationModeChangeService:
             "skipped_by_reason": reasons,
             "submission_count": len(submissions),
             "assignment_count": len(assignments),
+            "proposals_seen_count": len(
+                {
+                    entry["person"]["pseudonym"]
+                    for entries in seen.values()
+                    for entry in entries
+                }
+            ),
             "changes": [],
             "skipped": [],
             "preview_token": f"sha256:{digest}",
@@ -459,6 +469,7 @@ class AnnotationModeChangeService:
                 "from_mode": locked[(row.case_id, row.language)],
                 "to_mode": mode,
                 "revision": revisions[row.case_id],
+                "proposals_seen": seen.get(row, []),
                 "submissions": [],
                 "assignments": [],
             }
@@ -640,12 +651,18 @@ class AnnotationModeChangeService:
             viewer_is_lead=True,
             logins_of_project=pid,
         )
+        seen = (
+            self._seen_by(conn, pid, [RowKey(text.case_id, text.language)])
+            if to_mode == "scratch"
+            else {}
+        )
         return {
             "case_id": text.case_id,
             "language": text.language,
             "from_mode": from_mode,
             "to_mode": to_mode,
             "revision": store.revisions(conn, pid, [text.case_id])[text.case_id],
+            "proposals_seen": seen.get(RowKey(text.case_id, text.language), []),
             "submissions": [
                 {
                     "submission_id": row.submission_id,
@@ -666,6 +683,30 @@ class AnnotationModeChangeService:
                 }
                 for row in assignments
             ],
+        }
+
+    def _seen_by(
+        self, conn: Connection, pid: int, rows: Sequence[RowKey]
+    ) -> dict[RowKey, list[dict[str, Any]]]:
+        """Per text, who was given the tool proposals of any of its versions,
+        with the first time, earliest first (issue 602): a hint for a change
+        to "from scratch", whose new annotations of these people are no
+        blinded annotation."""
+        reads = first_reads(conn, pid, [(row.case_id, row.language) for row in rows])
+        viewer = self.actor.user_id if self.actor.user_id is not None else -1
+        people = person_refs(
+            conn,
+            {user for found in reads.values() for user in found},
+            viewer_id=viewer,
+            viewer_is_lead=True,
+            logins_of_project=pid,
+        )
+        return {
+            RowKey(case_id, language): [
+                {"person": people[user].model_dump(), "first_read_at": at.isoformat()}
+                for user, at in sorted(found.items(), key=lambda item: item[1])
+            ]
+            for (case_id, language), found in reads.items()
         }
 
     @staticmethod

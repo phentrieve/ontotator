@@ -363,6 +363,7 @@ Once someone is assigned, started or submitted work, a line *Fixed: …* says wh
 
 - While the work is not submitted, remove the assignment ([Remove, reassign or reopen an assignment](#remove-reassign-or-reopen-an-assignment)), then choose.
 - To change it anyway, click **Change mode…** next to the line. The dialog names whose work is affected. Enter the **Reason**, then click **Change mode**, or **Discard work and change mode** if submitted work is discarded. Their assignments are removed. Discarded work is kept, not deleted: it no longer counts for progress, consolidation, the final result or exports.
+- To **From scratch**, the dialog also names who has already seen the tool proposals of this text, for example *2 people have seen the tool proposals of this text:*, in a proposal check, a consolidation or by viewing *Tool proposals*. You may assign them again; their new annotation from scratch is then not blind, and their submission, the **Submission history** and the final export say that they had seen the proposals before ([Results for analysis](../scientific-workflow.md#annotation-from-scratch-after-a-look-at-the-proposals)). To keep the from-scratch annotation blind, assign other people.
 - The mode change always discards the work of the whole text, never of single people.
 - Once a final result is chosen, the mode is locked: **Change mode…** is refused and the dialog says *A final result was chosen for this text, so its annotation mode stays.* The API and the MCP server refuse it with the error code `ANNOTATION_MODE_FINAL_SELECTED`. Withdraw the final result first ([Withdraw a final result](lead-results.md#withdraw-a-final-result)), then change the mode.
 - **Restore…** in the text card brings the discarded work back while no new annotation has started.
@@ -469,6 +470,8 @@ What for: switch many texts that already have annotation work between from propo
    - *Skip 2 texts · no annotation work yet: set the mode with Plan…*: nothing fixes the mode of these texts; **Plan…** or the text card sets it directly.
    - *Skip 6 texts · already annotated from scratch*: the text is already annotated this way.
    - *Skip 1 text · no tool proposals for the text*: only a text with tool proposals can be annotated from proposals.
+
+   For **From scratch**, a further list names who has already seen the tool proposals of the texts that change, with the number of texts, for example *Tom Reis: 2 texts*. Their new annotation of these texts from scratch would not be blind, as with one text.
 4. Enter the **Reason**. It is required and recorded with each text's change.
 5. Click the button that names the work, for example *Change mode of 4 texts*. The dialog says what happens and lists the people again. Tick **I understand — discard the work and change the mode** (**I understand** when no submitted work is discarded) and click the button again.
 
