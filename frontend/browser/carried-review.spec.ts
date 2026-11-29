@@ -104,7 +104,9 @@ test("T5: check, edit after check, dismiss and undo, delete, link, Go to and sub
   await expect(section).toContainText("None. This finding had no text span in Round 1 either.");
   await expect(section).toContainText("Carried unchanged. Carrying does not confirm values.");
   await expect(section).toContainText(s.note!);
-  await expect(section).toContainText("Any later change to this finding needs a new check.");
+  // Issue 556: behind the (?) next to Mark as checked.
+  await section.getByRole("button", { name: "Help: Later changes", exact: true }).click();
+  await expect(section.getByText("Any later change to this finding needs a new check.", { exact: true })).toBeVisible();
   await section.getByRole("button", { name: "Mark as checked", exact: true }).click();
   await expect(progress(page)).toHaveText("All carried findings checked");
   await expect(seizure).toContainText("Checked");

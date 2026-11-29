@@ -14,6 +14,7 @@ import { textLabel } from "../app/identity";
 import type { Route } from "../app/router";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { Button, Dialog, InlineMessage, Textarea } from "../ui";
+import { ReasonButton } from "../ui/Help";
 import { LeadCorrectionPanel } from "./LeadCorrectionPanel";
 import { versionName } from "./labels";
 
@@ -119,13 +120,13 @@ export function AcceptVersionDialog({ row, version, projectKey, onAccepted, onCl
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [tried, setTried] = useState(false);
   const label = versionLabel(row, version);
   const short = versionName(version.version, version.chain_name, row.parallel_roots);
   const missing = !reason.trim();
+  /** Focus at open: the Reason field, not its (?) before it. */
+  const reasonField = useRef<HTMLTextAreaElement>(null);
 
   const accept = async () => {
-    setTried(true);
     if (writing.current || missing) return;
     writing.current = true; setBusy(true); setError(undefined);
     try {
@@ -138,17 +139,17 @@ export function AcceptVersionDialog({ row, version, projectKey, onAccepted, onCl
   };
 
   const refused = refusalText(error);
-  return <Dialog open size="sm" title={`Accept ${label}`} onClose={busy ? undefined : onClose} returnFocus={returnFocus}
+  return <Dialog open size="sm" title={`Accept ${label}`} onClose={busy ? undefined : onClose} returnFocus={returnFocus} initialFocus={reasonField}
     footer={<>
       <Button disabled={busy} onClick={onClose}>Cancel</Button>
-      <Button variant="primary" loading={busy} aria-disabled={missing || busy ? true : undefined}
-        aria-describedby={missing && tried ? `${id}-missing` : undefined} onClick={() => { void accept(); }}>{`Accept ${short}`}</Button>
+      {/* Issue 556: what is missing is the greyed primary's reason, not a line under the field. */}
+      <ReasonButton variant="primary" loading={busy} aria-disabled={busy || undefined} reason={missing ? "Enter a reason." : null}
+        onClick={() => { void accept(); }}>{`Accept ${short}`}</ReasonButton>
     </>}>
-    <Textarea id={`${id}-reason`} label="Reason" required maxLength={2000} value={reason} disabled={busy}
+    {/* The wording the acceptance gets in the version list and in History, on demand behind the (?) of Reason. */}
+    <Textarea ref={reasonField} id={`${id}-reason`} label="Reason" required maxLength={2000} value={reason} disabled={busy}
+      placeholder="How was it checked?" help={{ topic: "Reason", content: <p>{ACCEPT_VERSION_RECORDED}</p> }}
       onChange={event => setReason(event.target.value)} />
-    {/* The wording the acceptance gets in the version list and in History, said before it is saved. */}
-    <p className="field-hint">{ACCEPT_VERSION_RECORDED}</p>
-    {missing && tried && <p id={`${id}-missing`} className="action-reason">Enter a reason.</p>}
     {refused ? <InlineMessage tone="warning">{refused}</InlineMessage> : error !== undefined && <ErrorNotice error={error} />}
   </Dialog>;
 }

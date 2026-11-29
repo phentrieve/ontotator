@@ -98,7 +98,7 @@ The project moved to a newer ontology release and a term in your draft, or in a 
 
 ### "Add finding without a text span" is disabled
 
-Your project requires a text span for every finding. Mark the text passage instead. See [Add a finding without a text span](annotator.md#add-a-finding-without-a-text-span).
+Your project requires a text span for every finding; the greyed button says so when you point at it, focus it or press it. Mark the text passage instead. See [Add a finding without a text span](annotator.md#add-a-finding-without-a-text-span).
 
 ### The save status says "Changed elsewhere – reload required"
 

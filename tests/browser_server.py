@@ -375,6 +375,7 @@ FIXTURE_SPECS = (
     "decision-semantics",
     "design",
     "editor-room",
+    "panels-design",
     "practice",
     "quick-fixes",
     "spans",

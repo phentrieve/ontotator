@@ -1,6 +1,7 @@
 import { IconButton } from "../ui/IconButton";
 import { Textarea } from "../ui/Textarea";
 import { Button } from "../ui/Button";
+import { ReasonButton } from "../ui/Help";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ImportedAt, ProposalSource, useProposalMetadata } from "./ProposalSource";
 import type { EditorProposal, AnnotationSnapshot } from "../api/client";
@@ -458,18 +459,19 @@ export const ReviewActions: React.FC<ReviewActionsProps> = ({
         <Textarea rows={3} id={noteId} ref={noteInput} label="Reviewer note" aria-label="Reviewer note"
           required={needsNote} readOnly={readOnly} value={note}
           error={noteInvalid ? "A reviewer note is required for an unresolved decision." : undefined}
-          hint={drafting ? "The reason is saved only with Save decision." : !noteInvalid && !currentDecision && note.trim() ? "The note is saved together with the next decision."
+          hint={drafting ? undefined : !noteInvalid && !currentDecision && note.trim() ? "The note is saved together with the next decision."
             : !noteInvalid && currentDecision && (currentDecision.note ?? "") !== note.trim()
               ? "Unsaved note – saved automatically when you leave the field." : undefined}
           onChange={e => handleNoteChange(e.target.value)} onBlur={() => saveNote(noteSession)}
  />
         {drafting && <div className="review-actions__row">
-          <p role="status">Unresolved decision not saved. Enter a reason, then save the decision.</p>
-          <Button disabled={readOnly || busy || !note.trim()} onClick={() => {
+          {/* Issue 556: one line before the action; what is missing is the greyed button's reason. */}
+          <p role="status">Unresolved decision not saved yet.</p>
+          <ReasonButton variant="primary" disabled={readOnly || busy} reason={note.trim() ? null : "Enter a reason first."} onClick={() => {
             cancelNoteSave(noteSession);
             if (!note.trim()) return;
             onDecide({ outcome: "uncertain", replacement: undefined, note: note.trim() });
-          }}>Save decision</Button>
+          }}>Save decision</ReasonButton>
         </div>}
       </div>}
       </div>

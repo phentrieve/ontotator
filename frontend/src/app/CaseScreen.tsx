@@ -31,6 +31,7 @@ import { InlineMessage } from "../ui/InlineMessage";
 import { PausedNotice } from "../editor/PausedNotice";
 import { Textarea } from "../ui/Textarea";
 import { Button } from "../ui/Button";
+import { ReasonButton } from "../ui/Help";
 import { IconButton } from "../ui/IconButton";
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -4658,14 +4659,15 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
               <div className="sidebar-header sidebar-header--actions">
                 {/* Confirmed proposals stay in the proposal list: in review this section holds only the annotator's own findings. */}
                 <span>{isReviewLike(view.key.mode) ? "Your own findings" : "Findings"} ({visibleAnnotations.length - copyIds.size + carriedListOrder.filter(key => key.startsWith("input:")).length})</span>
-                {!readOnly && !spanlessHiddenByProfile && <Button
+                {/* Issue 556: greyed with its reason as tooltip and description, not as a line under the header. */}
+                {!readOnly && !spanlessHiddenByProfile && <ReasonButton
                   type="button"
                   size="sm"
-                  disabled={!!spanlessBlockedReason} onClick={handleStartSpanless}
+                  reason={spanlessBlockedReason ?? null} onClick={handleStartSpanless}
                   title="Create new annotation via ontology search"
                 >
                   Add finding without a text span
-                </Button>}
+                </ReasonButton>}
               </div>
               {isReviewLike(view.key.mode) && (() => {
                 const proposals = completionResults.filter(s => reviewTargets.some(t => t.annotation_id === s.annotation.annotation_id && t.version === s.version));
@@ -4679,7 +4681,6 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                   ...(unresolved ? [plural(unresolved, "unresolved proposal")] : []), ...(replaced ? [plural(replaced, "replaced proposal")] : []), ...(own ? [plural(own, "own finding")] : [])];
                 return parts.length > 0 && <p className="field-hint" data-result-count>{parts.join(", ")}</p>;
               })()}
-              {spanlessBlockedReason && <p className="field-hint">{spanlessBlockedReason}</p>}
               {legacySubmissionHint && <p className="field-hint">{legacySubmissionHint}</p>}
               {carriedActive && <CarriedProgress text={carried.progress} showNext={carried.openKeys.size > 0} onNext={() => { goToUnchecked(1); }} />}
               {/* In review the header's "(0)" says it already. */}
@@ -4874,7 +4875,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                     <DismissibleHint id="adjust-mark">Adjust the marked text with its edge handles, or mark new text to replace it.</DismissibleHint>
                   </>
                   : <p>
-                    {pendingAnnotation.carriedInput ? "Save this finding with the original term and values. Then check it and mark it as checked." : pendingAnnotation.reanchorItem ? (valuesToCheck(pendingAnnotation.reanchorItem) ? "Save this finding, confirm its values, then complete the text-change review." : "Save this finding with the original term and values; this completes its text-change review.") : "Select a term from the ontology for the new finding."}
+                    {pendingAnnotation.carriedInput ? "Save this finding with the original term and values. Then check it and mark it as checked." : pendingAnnotation.reanchorItem ? (valuesToCheck(pendingAnnotation.reanchorItem) ? `Save this finding, confirm its values, then complete the text-change review.${savedPendingReanchor ? "" : " Or select a different term below."}` : `Save this finding with the original term and values; this completes its text-change review.${savedPendingReanchor ? "" : " Or select a different term below."}`) : "Select a term from the ontology for the new finding."}
                   </p>}
                 {pendingAnnotation.reanchorItem && <>
                   <p><TermName termId={savedPendingReanchor?.annotation.term_id ?? pendingAnnotation.reanchorItem.term_id} label={termLabel(pendingAnnotation.layerId,savedPendingReanchor?.annotation.term_id ?? pendingAnnotation.reanchorItem.term_id)} />, {pendingAnnotation.layerId}</p>
@@ -4882,14 +4883,16 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                   {!savedPendingReanchor && pendingAnnotation.reanchorItem.axes_values && <p>Original clinical context: {Object.entries(pendingAnnotation.reanchorItem.axes_values).map(([axis, value]) => `${axis}: ${value ?? "Not specified"}${pendingAnnotation.reanchorItem!.axes_defaulted?.includes(axis) ? " (defaulted)" : ""}`).join(", ")}. These values will be carried over; you can edit them after saving.</p>}
                   {savedPendingReanchor && <p>The replacement is saved. Link its saved version to finish reviewing this item.</p>}
                   <Button variant="secondary" disabled={readOnly || queueState === "saving"} onClick={()=>{void createPendingAnnotation(pendingAnnotation.reanchorItem!.term_id);}}>Save re-created finding</Button>
-                  {!savedPendingReanchor && <p>Or select a different term below.</p>}
                 </>}
                 {pendingAnnotation.carriedInput && <>
                   <p><TermName termId={pendingAnnotation.carriedInput.source_snapshot.annotation.term_id} label={termLabel(pendingAnnotation.layerId, pendingAnnotation.carriedInput.source_snapshot.annotation.term_id)} /></p>
                   <Button variant="primary" disabled={readOnly || queueState === "saving"} onClick={() => { void createPendingAnnotation(pendingAnnotation.carriedInput!.source_snapshot.annotation.term_id); }}>Save re-created finding</Button>
                 </>}
                 {pendingAnnotation.isSpanless && <Textarea id="spanless-reason" label="Reason for no text span"
-                  readOnly={readOnly} required={spanlessNotesRequired} hint={legacySubmissionHint ?? (!spanlessNotesRequired ? "Optional context for this finding." : undefined)} value={spanlessReason}
+                  readOnly={readOnly} required={spanlessNotesRequired} value={spanlessReason}
+                  // Issue 556: the hint is a placeholder; the rule of an older draft is behind a (?).
+                  placeholder={!spanlessNotesRequired && !legacySubmissionHint ? "Optional context for this finding." : undefined}
+                  help={legacySubmissionHint ? { topic: "Reason for no text span", content: <p>{legacySubmissionHint}</p> } : undefined}
                   error={spanlessReasonError && !spanlessReason.trim() ? "A reason is required before adding this finding." : undefined}
                   onChange={event => { setSpanlessReason(event.target.value); setSpanlessReasonError(false); }} />}
                 {pendingAnnotation.selectedTerm && <div className="pending-term-continuation">

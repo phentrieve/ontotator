@@ -137,7 +137,7 @@
   gap: var(--space-2);
 }
 
-.sidebar-header--actions > span {
+.sidebar-header--actions > span:not(.ui-reason-anchor) {
   flex-basis: 100%;
   white-space: normal;
 }
@@ -3299,6 +3299,8 @@ details.case-version-controls > .btn { vertical-align: bottom; }
 
 /* The quote keeps a readable width; the actions wrap below it when the column is narrow (B2-3). */
 .mention-card {
+  /* The containing box of a greyed Remove's reason (issue 556). */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3342,6 +3344,24 @@ details.case-version-controls > .btn { vertical-align: bottom; }
 
 .confirm-group__question {
   font-size: var(--size-xs);
+}
+
+/* A greyed Remove (issue 556): its reason floats under the mention card, as wide as the card, over what follows,
+   instead of widening the action row; the details pane scrolls to it when it would start below the pane's edge. */
+.mention-card__actions .ui-reason-anchor[data-tip="below"] {
+  position: static;
+  flex-direction: row;
+  align-self: auto;
+}
+
+.mention-card__actions .ui-reason-anchor[data-tip="below"] > .ui-reason-tip {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  bottom: auto;
+  inset-inline: 0;
+  width: auto;
+  margin-top: 0;
+  contain: none;
 }
 
 .detail-section.delete-section {

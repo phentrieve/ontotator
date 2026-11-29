@@ -131,6 +131,8 @@ test("d: Accept this version… accepts exactly that version with a reason", asy
   await otherVersionAction(page, v1, `v1 of ${caseId} de`, "Accept this version…");
 
   const dialog = page.getByRole("dialog", { name: "Accept de v1", exact: true });
+  // Issue 556: how it is recorded is behind the (?) of Reason.
+  await dialog.getByRole("button", { name: "Help: Reason", exact: true }).click();
   await expect(dialog.getByText("It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.", { exact: true })).toBeVisible();
   const accept = dialog.getByRole("button", { name: "Accept v1", exact: true });
   await expect(accept).toHaveAttribute("aria-disabled", "true");

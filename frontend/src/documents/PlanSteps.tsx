@@ -144,8 +144,9 @@ export function usePlanRowSave(row: DocumentRowView, groupRevision: number, save
     {changed && <InlineMessage tone="info">{PLAN_CHANGED_MESSAGE}</InlineMessage>}
     {accepting && <div className="work-plan-acceptance">
       <p className="work-plan-acceptance-title">{ACCEPT_EXTERNAL_LABEL}</p>
-      <Textarea id={`${ids}-reason`} label="Reason" required maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} />
-      <p className="field-hint">{ACCEPTANCE_RECORDED}</p>
+      {/* Issue 556: how the acceptance is recorded is behind the (?) of Reason. */}
+      <Textarea id={`${ids}-reason`} label="Reason" required maxLength={2000} value={reason}
+        help={{ topic: "Reason", content: <p>{ACCEPTANCE_RECORDED}</p> }} onChange={event => setReason(event.target.value)} />
     </div>}
     {confirming && <div className="work-plan-warning work-plan-confirm">
       <ul>{consequenceLines(confirming).map(line => <li key={line}>{line}</li>)}</ul>

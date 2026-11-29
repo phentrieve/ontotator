@@ -202,6 +202,10 @@ it("Assign review or accept… offers Turn translation review on or the external
   expect(within(again).getByText("This translation was reviewed outside Ontotator — accept it as it is")).toBeTruthy();
   const accept = within(again).getByRole("button", { name: "Accept and annotate" });
   expect(accept.getAttribute("aria-disabled")).toBe("true");
+  // Issue 556: no lines under the Reason field; the recording is behind its (?), what is missing is the button's reason.
+  expect(again.querySelector(".field-hint, .action-reason")).toBeNull();
+  expect(accept.getAttribute("title")).toBe("Enter a reason.");
+  expect(within(again).getByRole("button", { name: "Help: Reason" })).toBeTruthy();
   fireEvent.click(accept);
   expect(api.patchWorkPlan).not.toHaveBeenCalled();
   fireEvent.change(within(again).getByLabelText("Reason (required)"), { target: { value: "Clinic review" } });

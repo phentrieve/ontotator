@@ -25,11 +25,19 @@ function renderDialog() {
 it("requires a reason and accepts exactly this version", async () => {
   vi.mocked(api.acceptVersion).mockResolvedValue({ document_id: "case-0101-de-v2", translation_status: "accepted" } as AcceptVersionResult);
   const { props, dialog } = renderDialog();
-  expect(within(dialog).getByText("It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.")).toBeTruthy();
+  // Issue 556: how it is recorded is behind the (?) of Reason; no line under the field. Focus is on the field, not its (?).
+  expect(document.activeElement).toBe(within(dialog).getByRole("textbox", { name: /Reason/ }));
+  const recorded = "It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.";
+  expect(within(dialog).getByText(recorded).closest("[hidden]")).not.toBeNull();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Help: Reason" }));
+  expect(within(dialog).getByText(recorded).closest("[hidden]")).toBeNull();
+  expect(dialog.querySelector(".field-hint, .action-reason")).toBeNull();
   const accept = within(dialog).getByRole("button", { name: "Accept v2" });
   expect(accept.getAttribute("aria-disabled")).toBe("true");
+  // What is missing is the greyed primary's tooltip and description.
+  expect(accept.getAttribute("title")).toBe("Enter a reason.");
+  expect(document.getElementById(accept.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Enter a reason.");
   fireEvent.click(accept);
-  expect(within(dialog).getByText("Enter a reason.")).toBeTruthy();
   expect(api.acceptVersion).not.toHaveBeenCalled();
   fireEvent.change(within(dialog).getByRole("textbox", { name: /Reason/ }), { target: { value: " Checked against the DeepL output " } });
   fireEvent.click(accept);
