@@ -156,12 +156,12 @@ Only leads and system administrators can open the list. To decide a query or a r
 
 ### Answer a question
 
-What for: answer a question a person asked with **Ask the lead** (today in a translation review). Their task stays open while you answer, unless they chose to pause it.
+What for: answer a question a person asked with **Ask the lead** in a translation review, an annotation or a consolidation. Their task stays open while you answer, unless they chose to pause it.
 
 1. In the sidebar, click **Questions**. The count shows the open ones, for example *Questions (2)*. Or click the notification *Question from Ana Weber (ann-0004): case-0102 de* under the bell: Questions opens at that question, marked (see [Notifications](getting-started.md#notifications)). If you already have **Questions** open, a new question shows up there by itself as soon as the bell counts it, within a minute.
 2. The **Open** tab lists each question with who asked, the task and text, the question and, if given, the passage with the proposed wording marked as changes. *· task paused* follows while the question pauses the person's task; after they chose **Resume my task…**, it reads *· resumed:* with the reason they gave.
 3. Click **Answer…**, write **Your answer**, and click **Send answer**.
-4. With a proposed wording, tick **Take the proposed wording into the reviewer's text** to put it into their open review in the same step; the button then reads **Answer and take the wording**. The reviewer still checks the text and submits the review. If the passage is no longer in their text, the dialog says *The quoted passage is no longer in the reviewer's text, so the wording cannot be taken.*; untick the box and send the answer without it; the message goes when you untick it.
+4. With a proposed wording (only a translation review has one), tick **Take the proposed wording into the reviewer's text** to put it into their open review in the same step; the button then reads **Answer and take the wording**. The reviewer still checks the text and submits the review. If the passage is no longer in their text, the dialog says *The quoted passage is no longer in the reviewer's text, so the wording cannot be taken.*; untick the box and send the answer without it; the message goes when you untick it.
 
 With the wording taken, the page says *Answer sent. The proposed wording was put into the reviewer's saved text.*, and the answered question keeps *The proposed wording was put into the reviewer's saved text with this answer.* If the reviewer had changed that passage meanwhile in their open review, their text is kept and they choose whether to use your wording.
 

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { api, type AssignmentView, type ProblemReportView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { Button, Checkbox, Dialog, Textarea } from "../ui";
-import { askConsequence, ASK_LABEL, PAUSE_LABEL, PROPOSED_FIELD, PROPOSED_HINT, QUESTION_FIELD, QUOTE_FIELD, QUOTE_HINT, SEND_LABEL } from "./labels";
+import { askConsequence, ASK_LABEL, ASK_NAMES_PROBLEM, PAUSE_LABEL, PROPOSED_FIELD, PROPOSED_HINT, QUESTION_FIELD, QUOTE_FIELD, QUOTE_HINT, SEND_LABEL } from "./labels";
 
 /**
  * "Ask the lead" (issue 553, prototype): a question, an optional quoted passage and, in a translation review, an
@@ -69,6 +69,7 @@ export function AskLeadDialog({ assignment, quote: initialQuote = "", withPropos
       {withProposal && <Textarea id={`${id}-proposed`} label={PROPOSED_FIELD} rows={2} value={proposed} readOnly={busy || !quote.trim()}
         hint={quote.trim() ? PROPOSED_HINT : "Quote a passage first."} onChange={event => setProposed(event.target.value)} />}
       <Checkbox id={`${id}-pause`} label={PAUSE_LABEL} checked={pause} disabled={busy} onChange={event => setPause(event.target.checked)} />
+      <p className="field-hint ask-lead-other">{ASK_NAMES_PROBLEM}</p>
       {error != null && <ErrorNotice error={error} />}
     </form>
   </Dialog>;

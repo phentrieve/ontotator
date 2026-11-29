@@ -251,6 +251,29 @@ describe("ConsolidationScreen", () => {
     expect(within(document.querySelector(".cons-header") as HTMLElement).getByRole("button", { name: "Report a text problem" })).toBeTruthy();
   });
 
+  it("offers Ask the lead in the header before Report a text problem, quoting the selected group (issue 597)", async () => {
+    load(exampleView());
+    vi.spyOn(api, "listQuestions").mockResolvedValue([]);
+    await renderScreen({ askLead: { id: 7, workflow_revision: 3, active_round_id: "round-c" }, reportActions: <button type="button">Report a text problem</button> });
+    await waitFor(() => expect(expandedTitle()).toBe("muscular hypotonia"));
+    const header = document.querySelector(".cons-header") as HTMLElement;
+    const ask = within(header).getByRole("button", { name: "Ask the lead…" });
+    expect(ask.compareDocumentPosition(within(header).getByRole("button", { name: "Report a text problem" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // No question yet: no list beside the groups.
+    expect(screen.queryByRole("region", { name: "Questions to the lead" })).toBeNull();
+    fireEvent.click(ask);
+    const dialog = await screen.findByRole("dialog", { name: "Ask the lead" });
+    expect((within(dialog).getByRole("textbox", { name: /Passage you ask about/ }) as HTMLTextAreaElement).value).toBe("muscular hypotonia");
+    // A group is no text to replace: no proposed wording.
+    expect(within(dialog).queryByRole("textbox", { name: /Your wording/ })).toBeNull();
+  });
+
+  it("offers no Ask the lead in the lead's read-only view", async () => {
+    load(exampleView());
+    await renderScreen({ readOnly: true });
+    expect(screen.queryByRole("button", { name: "Ask the lead…" })).toBeNull();
+  });
+
   it("shows the guidelines notice inside the screen, right under its header (R-14)", async () => {
     load(exampleView());
     await renderScreen({ notice: <p>This project has guidelines v1</p> });

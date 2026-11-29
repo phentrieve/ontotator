@@ -15,6 +15,13 @@ export const PROPOSED_HINT = "The lead can take it into your text with the answe
 export const PAUSE_LABEL = "Pause my task until the lead answers";
 export const SEND_LABEL = "Send question";
 
+/**
+ * Issue 597 (#561, "How it relates"): the two dialogs name each other. A question is for a doubt and keeps the task
+ * open; a text problem is for an unusable text and pauses it.
+ */
+export const ASK_NAMES_PROBLEM = "Is the text itself unusable, for example cut off or the wrong text? Use Report a text problem instead: it pauses your task.";
+export const PROBLEM_NAMES_ASK = "Only a question or a doubt? Use Ask the lead instead: your task stays open.";
+
 /** What sending does to the task, under the form. */
 export function askConsequence(pause: boolean): string {
   return pause
