@@ -466,3 +466,41 @@ def test_a_paused_asker_reopens_on_the_taken_wording(
     edited = reopened["draft"]["text"] + " EDITE"
     saved = _save(p, case, reopened["draft"]["revision"], edited, before["form"])
     assert saved.status_code == 200, saved.text
+
+
+def test_a_token_asks_the_lead_but_files_no_text_problem(
+    client: TestClient, built: dict[str, Any]
+) -> None:
+    """Issue 597: an API token with ``project-admin`` asks the lead as its
+    owner (MCP ask_lead); a text problem report stays a browser step, and a
+    ``read`` token cannot ask."""
+    from ontotator.auth.audit import Actor
+
+    people = People(client, built, built["cases"]["ask"])
+    app: Any = people.client.app
+    owner = people.built["users"]["ana"]
+
+    def token(scopes: list[str]) -> TestClient:
+        issued = app.state.api_tokens.create(
+            Actor.cli(), owner, name=f"ask {scopes}", scopes=scopes
+        )
+        return TestClient(app, headers={"Authorization": f"Bearer {issued.secret}"})
+
+    task = people.task(people.built["cases"]["ask"])
+    path = f"/api/v1/assignments/{task['id']}/problem-reports"
+    body = {
+        "request_id": "token-ask",
+        "expected_workflow_revision": task["workflow_revision"],
+        "round_id": task["active_round_id"],
+        "reason": "Is the short form meant?",
+    }
+    writer = token(["read", "project-admin"])
+    problem = writer.post(path, json=body)
+    assert problem.status_code == 403, problem.text
+    assert problem.json()["code"] == "TOKEN_NOT_ALLOWED"
+    reader = token(["read"]).post(path, json=body | {"kind": "question"})
+    assert reader.status_code == 403
+    assert reader.json()["code"] == "TOKEN_SCOPE_MISSING"
+    asked = writer.post(path, json=body | {"kind": "question", "quote": QUESTION_QUOTE})
+    assert asked.status_code == 200, asked.text
+    assert (asked.json()["kind"], asked.json()["pauses"]) == ("question", False)

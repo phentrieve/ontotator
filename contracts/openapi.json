@@ -1906,7 +1906,8 @@
             }
           }
         },
-        "x-ontotator-scope": "session"
+        "x-ontotator-scope": "project-admin",
+        "x-ontotator-project-token": true
       }
     },
     "/api/v1/projects/{key}/problem-reports": {

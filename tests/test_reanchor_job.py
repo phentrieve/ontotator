@@ -974,7 +974,10 @@ def test_noncorrecting_review_decisions_enqueue_nothing(review_env, decision):
     )
     revision = save(env, decision, **form)
     env.service.submit(
-        env.accesses["alice"], env.ids["alice"], expected_revision=revision
+        env.accesses["alice"],
+        env.ids["alice"],
+        expected_revision=revision,
+        legacy_query=decision == "query",
     )
     assert children(env) == []
 

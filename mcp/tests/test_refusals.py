@@ -105,6 +105,8 @@ async def test_hints_and_reasons_name_tools_that_exist(mcp_client: Client) -> No
         "is_source",
         "text_sha256",
         "preview_token",
+        "proposed_text",
+        "take_proposed_text",
     }
     unknown = {
         word

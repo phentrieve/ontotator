@@ -17,6 +17,7 @@ from ontotator_mcp.tools_lead import register_lead
 from ontotator_mcp.tools_monitoring import register_monitoring
 from ontotator_mcp.tools_people import register_people
 from ontotator_mcp.tools_preview import register_preview
+from ontotator_mcp.tools_questions import register_questions
 from ontotator_mcp.tools_results import register_results
 from ontotator_mcp.tools_setup import register_setup
 from ontotator_mcp.tools_status import register_status
@@ -32,8 +33,9 @@ machine-proposal imports, accounts, people, assignments, work plan), changes
 while a project runs (reassigning, withdrawing or reopening tasks, handing a
 leaving person's tasks on, new rounds, annotation mode changes, undo of a
 work plan change or of a bulk reopen or withdrawal, translation corrections,
-the lead's decision on a queried translation (decide_translation_query),
-text changes, problem report decisions),
+the lead's decision on a translation queried before questions replaced
+queries (decide_translation_query), text changes, problem report decisions),
+questions to the lead (ask_lead, list_questions, answer_question),
 status (progress, agreement, problem reports) and results (consolidation
 start, accepting agreeing texts, choosing a final result, exports and
 downloads). Annotation, review and translation review work stay in the web
@@ -114,6 +116,7 @@ def build_server(
     register_translation_decisions(server, api, read_content=settings.read_content)
     register_status(server, api)
     register_monitoring(server, api, read_content=settings.read_content)
+    register_questions(server, api, read_content=settings.read_content)
     register_typography(server, api, read_content=settings.read_content)
     register_results(server, api)
     if settings.read_content:
