@@ -102,13 +102,14 @@ function CorrectionFields({ form, fieldId, username, selectRef }: { form: Form; 
   </>;
 }
 
+/** What "Ask the reviewer" still needs (issue 613), said before the footer's buttons. */
+function MissingReason({ form, reasonId }: { form: Form; reasonId: string }): JSX.Element | null {
+  return form.missing && form.members ? <span id={reasonId} className="dialog-footer-reason">{form.missing}</span> : null;
+}
 /** "Ask the reviewer": the primary action, aria-disabled with what is missing (issue 613). */
 function AskButton({ form, reasonId }: { form: Form; reasonId: string }): JSX.Element {
-  return <>
-    {form.missing && form.members && <span id={reasonId} className="dialog-footer-reason">{form.missing}</span>}
-    <Button variant="primary" loading={form.busy} aria-disabled={form.missing ? 'true' : undefined} aria-describedby={form.missing && form.members ? reasonId : undefined}
-      onClick={() => { void form.assign(); }}>Ask the reviewer</Button>
-  </>;
+  return <Button variant="primary" loading={form.busy} aria-disabled={form.missing ? 'true' : undefined} aria-describedby={form.missing && form.members ? reasonId : undefined}
+    onClick={() => { void form.assign(); }}>Ask the reviewer</Button>;
 }
 
 function CorrectionContent({ projectKey, variant, username, requiredLanguages, defaultOpen = false, onAssigned }: Props): JSX.Element {
@@ -119,7 +120,7 @@ function CorrectionContent({ projectKey, variant, username, requiredLanguages, d
   return <section className="detail-section" aria-label="Ask a reviewer to correct">
     <h3>{form.assigned ? 'Reviewer asked to correct' : 'Ask a reviewer to correct'}</h3>
     <CorrectionFields form={form} fieldId={fieldId} username={username} />
-    {!form.assigned && form.members && <div className="toolbar"><AskButton form={form} reasonId={`${fieldId}-missing`} /></div>}
+    {!form.assigned && form.members && <div className="toolbar"><MissingReason form={form} reasonId={`${fieldId}-missing`} /><AskButton form={form} reasonId={`${fieldId}-missing`} /></div>}
   </section>;
 }
 
@@ -144,7 +145,9 @@ export function AskReviewerDialog({ title, onClose, returnFocus, ...props }: Omi
   }, [loaded]);
   return <Dialog open title={title} size="md" onClose={onClose} returnFocus={returnFocus} footer={done
     ? <Button ref={close} onClick={onClose}>Close</Button>
-    : <>{form.members && props.variant.translation_status === 'accepted' && <AskButton form={form} reasonId={`${fieldId}-missing`} />}<Button onClick={onClose}>Cancel</Button></>}>
+    // Cancel first, then the primary, as in every other dialog (issue 660).
+    : <>{props.variant.translation_status === 'accepted' && <MissingReason form={form} reasonId={`${fieldId}-missing`} />}<Button onClick={onClose}>Cancel</Button>
+      {form.members && props.variant.translation_status === 'accepted' && <AskButton form={form} reasonId={`${fieldId}-missing`} />}</>}>
     <section aria-label="Ask a reviewer to correct">
       {props.variant.translation_status === 'accepted' ? <CorrectionFields form={form} fieldId={fieldId} username={props.username} selectRef={select} />
         : <InlineMessage tone="info">Only an accepted translation can be sent for correction.</InlineMessage>}

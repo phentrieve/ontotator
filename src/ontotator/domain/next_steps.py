@@ -109,6 +109,9 @@ class OldItem:
     # Rule 3b: work from proposals waits for the target's own proposals
     # (issue 414); the carry step is shown but cannot run yet.
     blocked: CarryBlock | None = None
+    # Rule 3a (issue 660): the open task left the status ``open``, which its
+    # first saved change does; opening it does not.
+    started: bool = True
 
 
 @dataclass(frozen=True)

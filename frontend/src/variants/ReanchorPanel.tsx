@@ -52,21 +52,39 @@ const stretchIn = (context: Window, windows: readonly Window[]): Span | null => 
   return start >= context.start && end <= context.end && end > start ? { start, end } : null;
 };
 
+/** Codepoints around a place in the current context, as the server frames its window. */
+const CONTEXT = 40;
+/**
+ * The current context at a place (issue 660): the server's window, centred on place 1, when the place lies in it;
+ * else the same stretch around the place, read from the current text. The server's window without a usable text.
+ */
+export function currentWindow(item: ReanchorItem, place = 0, text?: string): Window {
+  const segments = suggestionsOf(item)[place];
+  if (!segments || text === undefined || !validWindow(item.new_context) || stretchIn(item.new_context, segments)) return item.new_context;
+  const points = Array.from(text);
+  if (!segments.every(segment => segment.end <= points.length && slice(points, segment.start, segment.end) === segment.text)) return item.new_context;
+  const start = Math.max(0, Math.min(...segments.map(segment => segment.start)) - CONTEXT);
+  const end = Math.min(points.length, Math.max(...segments.map(segment => segment.end)) + CONTEXT);
+  return { start, end, text: slice(points, start, end) };
+}
+
 /**
  * Where "Show text change" anchors the two contexts (issue 652): the old words of the single mention, and in the
  * current context the place in use (else place 1), or else the new wording in their place. Null when there is none
- * inside the windows: the contexts are then compared as a whole.
+ * inside the windows: the contexts are then compared as a whole. `text` is the current text, for a place outside the
+ * server's window (issue 660).
  */
-export function contextAnchor(item: ReanchorItem, place = 0): { old: Span; current: Span; moved: boolean } | null {
+export function contextAnchor(item: ReanchorItem, place = 0, text?: string): { old: Span; current: Span; moved: boolean } | null {
   if (item.old_mentions.length !== 1 || !validWindow(item.old_context) || !validWindow(item.new_context)) return null;
   const old = stretchIn(item.old_context, item.old_mentions[0].segments);
   if (!old) return null;
-  const places = suggestionsOf(item);
-  for (const index of [...new Set([place, 0])]) {
-    const current = places[index] ? stretchIn(item.new_context, places[index]) : null;
-    if (current) return { old, current, moved: true };
+  const places = suggestionsOf(item), index = places[place] ? place : 0;
+  if (places[index]) {
+    // Only the place the row offers is marked: never place 1 while the row offers place 2.
+    const current = stretchIn(currentWindow(item, index, text), places[index]);
+    return current ? { old, current, moved: true } : null;
   }
-  const changed = item.changed_at && !places.length ? stretchIn(item.new_context, [item.changed_at]) : null;
+  const changed = item.changed_at ? stretchIn(item.new_context, [item.changed_at]) : null;
   return changed ? { old, current: changed, moved: false } : null;
 }
 
@@ -77,12 +95,13 @@ const slice = (points: readonly string[], start: number, end: number) => points.
  * with those before the place, the words after with those after, so a reordered sentence does not pair unrelated
  * words. The parts give the old context (without inserts) and the current one (without deletions) exactly.
  */
-export function anchoredDiffParts(item: ReanchorItem, place = 0): TextDiffPart[] | null {
-  const anchor = contextAnchor(item, place);
+export function anchoredDiffParts(item: ReanchorItem, place = 0, text?: string): TextDiffPart[] | null {
+  const anchor = contextAnchor(item, place, text);
   if (!anchor) return null;
-  const old = Array.from(item.old_context.text), next = Array.from(item.new_context.text);
+  const window = currentWindow(item, place, text);
+  const old = Array.from(item.old_context.text), next = Array.from(window.text);
   const o = { start: anchor.old.start - item.old_context.start, end: anchor.old.end - item.old_context.start };
-  const n = { start: anchor.current.start - item.new_context.start, end: anchor.current.end - item.new_context.start };
+  const n = { start: anchor.current.start - window.start, end: anchor.current.end - window.start };
   const was = slice(old, o.start, o.end), now = slice(next, n.start, n.end);
   const parts = [
     ...diffText(slice(old, 0, o.start), slice(next, 0, n.start)),
@@ -99,12 +118,12 @@ export function anchoredDiffParts(item: ReanchorItem, place = 0): TextDiffPart[]
 }
 
 /** The current context with the anchor (the place in use, or the new wording) marked. */
-function currentContext(item: ReanchorItem, place: number): ReactNode {
+function currentContext(item: ReanchorItem, place: number, text?: string): ReactNode {
   if (!validWindow(item.new_context)) return 'New context is unavailable.';
-  const anchor = contextAnchor(item, place);
-  if (!anchor) return item.new_context.text;
-  const points = Array.from(item.new_context.text);
-  const start = anchor.current.start - item.new_context.start, end = anchor.current.end - item.new_context.start;
+  const anchor = contextAnchor(item, place, text), window = currentWindow(item, place, text);
+  if (!anchor) return window.text;
+  const points = Array.from(window.text);
+  const start = anchor.current.start - window.start, end = anchor.current.end - window.start;
   return <>{slice(points, 0, start)}<mark data-current-kind={anchor.moved ? 'place' : 'changed'}>{slice(points, start, end)}</mark>{slice(points, end, points.length)}</>;
 }
 
@@ -183,6 +202,8 @@ type PanelProps = { items: readonly ReanchorItem[]; labelFor: (layer:string,term
   valuesOf?: (item: ReanchorItem) => string | null;
   /** After a dismissal: the screen moves on to the next pending item. */
   onResolved?: (item: ReanchorItem) => void;
+  /** The current text: "Show text change" reads the context of a place outside the server's window from it (issue 660). */
+  text?: string;
 };
 function ResolutionActions({item,resolution,busy,onRecreate,onDismiss,onResolved,recreateUnavailableReason,onUseLocation,onSelect,place}: Pick<PanelProps,'busy'|'onRecreate'|'onDismiss'|'recreateUnavailableReason'|'onUseLocation'|'onSelect'> & {
   item:ReanchorItem; resolution:ReanchorResolution|undefined; onResolved:()=>void; place:number;
@@ -224,7 +245,7 @@ function ResolutionActions({item,resolution,busy,onRecreate,onDismiss,onResolved
   </div>;
 }
 export function ReanchorPanel({ items, labelFor, onContext, resolutions=[], annotations, busy, onRecreate, onDismiss, recreateUnavailableReason, onOpenFinding,
-  selectedKey, placeOf, onSelect, onUseLocation, valuesOf, onResolved }: PanelProps) {
+  selectedKey, placeOf, onSelect, onUseLocation, valuesOf, onResolved, text }: PanelProps) {
   const root=useRef<HTMLElement|null>(null);
   if (!items.length) return null;
   const pending=items.filter(item=>!currentReanchorResolution(item,resolutions,annotations)).length;
@@ -234,7 +255,7 @@ export function ReanchorPanel({ items, labelFor, onContext, resolutions=[], anno
       const resolution=currentReanchorResolution(item,resolutions,annotations);
       const places=suggestionsOf(item), changed=item.changed_at && validWindow(item.changed_at) ? item.changed_at : null;
       const selected=!resolution && selectedKey===reanchorKey(item), values=valuesOf?.(item);
-      const words=oldWords(item), place=placeOf?.(item) ?? 0;
+      const words=oldWords(item), place=placeOf?.(item) ?? 0, shown=currentWindow(item, place, text);
       return <li key={reanchorKey(item)} className="reanchor-row" data-reanchor-item={reanchorKey(item)} data-reanchor-pending={!resolution}
         data-selected={selected || undefined} aria-current={selected || undefined}>
         <p className="reanchor-row__head">
@@ -263,8 +284,8 @@ export function ReanchorPanel({ items, labelFor, onContext, resolutions=[], anno
             {axisIndex>0 && ', '}<span>{axis}: {value ?? 'Not specified'}{item.axes_defaulted?.includes(axis) ? ' (defaulted)' : ''}</span>
           </span>)}</p>}
           <p>Original context</p><div className="reanchor-context" data-old-context data-context-start={item.old_context.start}>{oldContext(item)}</div>
-          <p>Current context</p><div className="reanchor-context" data-current-context>{currentContext(item, place)}</div>
-          {parts ? <div data-old-start={item.old_context.start} data-new-start={item.new_context.start}><DiffView before={item.old_context.text} after={item.new_context.text} parts={anchoredDiffParts(item, place) ?? undefined} /></div> : <p>Text changes are unavailable.</p>}
+          <p>Current context</p><div className="reanchor-context" data-current-context data-context-start={shown.start}>{currentContext(item, place, text)}</div>
+          {parts ? <div data-old-start={item.old_context.start} data-new-start={shown.start}><DiffView before={item.old_context.text} after={shown.text} parts={anchoredDiffParts(item, place, text) ?? undefined} /></div> : <p>Text changes are unavailable.</p>}
         </details>
       </li>;
   };

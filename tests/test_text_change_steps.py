@@ -27,6 +27,7 @@ from browser_documents_scenarios import (
     in_progress,
     new_project,
     select,
+    start_round,
     submit,
 )
 from browser_documents_scenarios_rows import report, review_translation
@@ -125,6 +126,23 @@ def test_open_v1_annotation_after_correction_shows_handle_text_change(env):
     assert [p["pseudonym"] for p in detail["people"]] == [
         row["work"][0]["author_label"]
     ]
+
+
+def test_unopened_v1_task_after_correction_reads_not_started(env):
+    # Issue 660: a task starts with its first saved change. Tom's v1 task is
+    # opened but never changed: the lead still decides (the ⚠ stays), but the
+    # cell counts no started task, so it does not read "In progress".
+    assignment_id = assign(env.scenario, env.docs[0], "tom", "annotate")
+    start_round(env.scenario, assignment_id, "tom")
+    row = _row(env)
+    assert _codes(row)[0] == "handle_text_change"
+    assert _cell(row, "annotation") == ("old_text_open", "decision")
+    detail = row["stages"]["annotation"]["detail"]
+    assert (detail["started"], detail["open_tasks"]) == (0, 1)
+    # Ana's v1 task with a saved change counts as started.
+    _started(env, "ana")
+    detail = _row(env)["stages"]["annotation"]["detail"]
+    assert (detail["started"], detail["open_tasks"]) == (1, 2)
 
 
 def test_submitted_v1_shows_carry_text_change(env):

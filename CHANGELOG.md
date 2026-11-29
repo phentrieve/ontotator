@@ -12,6 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Progress › **Agreement**: the note under the breakdown reads well for a single difference (*The term difference is a parent and its child …*, no longer *1 of the 1 term differences are …*), and the open help panel has room above and below.
   - **Check by segment pairs**: splitting a checked pair (⋯ › **Split this pair**) makes both halves *changed since checked*. Each half is a new pairing that was not checked as such; until now both stayed checked.
   - **Pair by hand**: with **Next pair** open in a wide window, the rows keep about half a screen and each sentence list about a third, and the view scrolls. Before, both were squeezed into one screen height (about three rows, and 1.5 sentences at 1280×720).
+- Follow-ups of the 0.15.2 acceptance (#660):
+  - **Show text change** of a re-anchor row that offers its second place (*2 of 2*) shows and marks the current context around that place, and compares the texts around it. Before, the context around place 1 was shown and marked, because the server's window is centred on place 1, and the changes paired unrelated words.
+  - Documents: a task on the old text that nobody has saved a change in yet reads *Not started on old text* (*Tom Reis assigned on v1*) under **Annotation**, no longer *In progress on old text*; the ⚠ and **Handle text change…** stay. With several tasks the line counts the started ones, for example *1 of 2 started*.
+  - Documents: **Finalization** of a text with annotation planned and nothing submitted reads *after annotation* in the narrow cards, as the table's and the text card's *waiting* (was *—*). Without annotation it reads *—* in the table as well (was *waiting*), as in the text card and the narrow cards.
+  - **Ask a reviewer to correct…**: the footer reads **Cancel**, then **Ask the reviewer**, as every other dialog. Opened from the text card's **Other ways…**, **Cancel** returns the focus to **Other ways…**, no longer to the text card's header.
+  - Translation review on a touch-only phone: **Show matching paragraph** shows no *Alt M* key hint, as the editor.
+
+  No API change, no migration.
 
 ## [0.16.0] - 2026-11-28
 

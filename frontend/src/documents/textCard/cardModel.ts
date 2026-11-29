@@ -181,6 +181,8 @@ export function finalizationState(row: DocumentRowView, _now: Date): State {
     const word = pause ? "consolidating · paused" : "consolidating";
     return { state: progress ? `${word} (${progress.open} of ${progress.total} groups open)` : word, tone: pause === "lead" ? "later" : "now" };
   }
+  // Issue 660: without annotation there is nothing to finalize, as the narrow card's "—".
+  if (cell?.state === "none" && row.stages?.annotation.state === "not_planned") return { state: "—", tone: "optional" };
   switch (cell?.state) {
     case undefined:
     case "none":

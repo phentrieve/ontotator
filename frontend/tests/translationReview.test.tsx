@@ -25,11 +25,13 @@ vi.mock("../src/variants/useCoupledScroll", async importOriginal => {
 });
 
 afterEach(() => { cleanup(); window.localStorage.clear(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); hook.calls.length = 0; hook.pairs = null; hook.origin = "scroll"; hook.aligns.length = 0; });
-function setup(workspace = reviewWorkspace(), strict = false, viewport?: { width: number; listeners: Set<() => void> }, reportActions?: JSX.Element, guidelineNotice?: JSX.Element, onSubmitted?: (result: { label: string; assignmentId: number; next?: number }) => void) {
+function setup(workspace = reviewWorkspace(), strict = false, viewport?: { width: number; listeners: Set<() => void>; touch?: boolean }, reportActions?: JSX.Element, guidelineNotice?: JSX.Element, onSubmitted?: (result: { label: string; assignmentId: number; next?: number }) => void) {
   vi.spyOn(api, 'listSourceObligations').mockResolvedValue([]);
   vi.spyOn(api, "listMyTasks").mockResolvedValue([]);
   const width = () => viewport?.width ?? 1440;
   const evaluate = (query: string) => {
+    // A touch-only device only when asked for (issue 660).
+    if (query.includes("hover: none")) return viewport?.touch === true;
     const min = /min-width:\s*(\d+)px/.exec(query), max = /max-width:\s*(\d+)px/.exec(query);
     return (!min || width() >= Number(min[1])) && (!max || width() <= Number(max[1]));
   };
@@ -550,6 +552,14 @@ it("Show matching paragraph sits after Show changes and Couple scrolling with Kb
   expect(button.title).toBe("Scroll the other text to the paragraph paired with the one at your cursor or the one you clicked.");
   expect(button.getAttribute("aria-disabled")).toBeNull();
   expect(button.getAttribute("aria-keyshortcuts")).toBe("Alt+M");
+});
+// Issue 660: a touch-only phone shows no key hint, as the editor does.
+it("Show matching paragraph shows no Alt M on a touch-only device", async () => {
+  setup(reviewWorkspace(), false, { width: 390, listeners: new Set(), touch: true }); await screen.findByRole("textbox", { name: "Translation (de)" });
+  const button = matchingButton();
+  expect(button.querySelector("kbd")).toBeNull();
+  expect(button.textContent).toBe("Show matching paragraph");
+  expect(screen.queryByRole("checkbox", { name: "Mark checked sentences" })).toBeNull();
 });
 it("the Comparison pane starts closed, opens from the Translation controls and is remembered; its head puts the title first", async () => {
   setup(matchingWorkspace({ comparisons: [comparisonRow()] })); await screen.findByRole("textbox", { name: "Translation (de)" });

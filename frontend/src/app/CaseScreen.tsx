@@ -4451,7 +4451,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
           />
 
           <div className="sidebar-scroll" ref={sidebarScrollRef}>
-            <ReanchorPanel key={versionIdentity} items={pendingReanchorItems} labelFor={termLabel} onContext={reanchorContext.reveal}
+            <ReanchorPanel key={versionIdentity} items={pendingReanchorItems} labelFor={termLabel} onContext={reanchorContext.reveal} text={view.document.text}
               selectedKey={selectedReanchorKey} placeOf={item => reanchorPlaces[reanchorKey(item)] ?? 0}
               onSelect={(item, place) => selectReanchor(item, { place })} valuesOf={reanchorValues} onResolved={afterReanchorResolved}
               onUseLocation={readOnly ? undefined : applyReanchorLocation}

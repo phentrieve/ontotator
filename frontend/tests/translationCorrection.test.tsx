@@ -98,6 +98,8 @@ it('opens at the reviewer, keeps Ask the reviewer as the primary in the footer a
   const footer = window.document.querySelector('.modal-actions') as HTMLElement;
   const ask = within(footer).getByRole('button', { name: 'Ask the reviewer' });
   expect(ask.className).toContain('btn-primary');
+  // Issue 660: Cancel first, then the primary, as in every other dialog; what is missing stands before both.
+  expect([...footer.children].map(child => child.textContent)).toEqual(['Choose a reviewer and enter a reason.', 'Cancel', 'Ask the reviewer']);
   expect(ask.getAttribute('aria-disabled')).toBe('true');
   expect(window.document.getElementById(ask.getAttribute('aria-describedby')!)?.textContent).toBe('Choose a reviewer and enter a reason.');
   fireEvent.change(select, { target: { value: 'reviewer' } });
