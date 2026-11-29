@@ -52,6 +52,7 @@ from ontotator.exchange.t1 import (
 from ontotator.exchange.uploads import upload_commit, upload_preview
 from ontotator.jobs.queue import Handler, Job, JobContext, StructuredJobError
 from ontotator.storage.database import Database
+from ontotator.storage.proposal_reads import stored_facts
 from ontotator.storage.repository import ProjectExport
 from ontotator.storage.tables import (
     JobRow,
@@ -418,6 +419,14 @@ def t1_export(job: Job, ctx: JobContext) -> dict[str, Any]:
         if set(closure) != set(latest_ids):
             content = repo.t1_export_content_exact(project, closure)
     submissions = {sub.submission_id: sub for sub in content.submissions}
+    # Issue 602: an annotation from scratch after a proposal read is not blind.
+    with db.transaction() as conn:
+        seen = {
+            sid: bool(fact[0])
+            for sid, fact in stored_facts(
+                conn, _project_id(db, project), submissions
+            ).items()
+        }
     overrides: dict[str, str] = {}
     for entries in inputs.values():
         for entry in entries:
@@ -443,6 +452,7 @@ def t1_export(job: Job, ctx: JobContext) -> dict[str, Any]:
         job.id,
         source_ref_overrides=overrides,
         round_kinds=kinds,
+        proposals_seen=seen,
     )
     result["provenance_only_submission_ids"] = sorted(set(closure) - set(latest_ids))
     return result
@@ -483,11 +493,15 @@ def build_t1_units(
     source_ref_overrides: Mapping[str, str] | None = None,
     round_kinds: Mapping[str, str] | None = None,
     views: dict[str, ontospan.OntologyView] | None = None,
+    proposals_seen: Mapping[str, bool] | None = None,
 ) -> T1Units:
     """Build and validate one unit per supplied submission, in order.
 
     ``views`` caches the loaded ontology releases by digest; a caller that
     needs them afterwards (the final export's term labels) passes its own.
+    ``proposals_seen`` names the submissions whose author had (True) or had
+    not (False) been given the text's tool proposals before (issue 602): an
+    annotation from scratch of the first kind is not ``blind``.
     """
     if not content.submissions:
         raise DomainError("EXPORT_EMPTY", f"Project '{project}' has no submissions.")
@@ -621,6 +635,17 @@ def build_t1_units(
                     )
                 }
             )
+        if (
+            key.mode == "independent"
+            and (proposals_seen or {}).get(submission.submission_id) is True
+        ):
+            unit = unit.model_copy(
+                update={
+                    "annotation_set": unit.annotation_set.model_copy(
+                        update={"blind": False}
+                    )
+                }
+            )
         units.append(with_layers(unit, by_layer))
         for name in counts:
             counts[name] += unit_counts[name]  # type: ignore[literal-required]
@@ -693,6 +718,7 @@ def serialize_t1_content(
     round_kinds: Mapping[str, str] | None = None,
     created_at: datetime | None = None,
     views: dict[str, ontospan.OntologyView] | None = None,
+    proposals_seen: Mapping[str, bool] | None = None,
 ) -> dict[str, Any]:
     """Serialize exactly the supplied immutable input selection.
 
@@ -709,6 +735,7 @@ def serialize_t1_content(
         source_ref_overrides=source_ref_overrides,
         round_kinds=round_kinds,
         views=views,
+        proposals_seen=proposals_seen,
     )
     units, counts = built.units, built.counts
     now = datetime.now(UTC).replace(microsecond=0)

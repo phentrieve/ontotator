@@ -32,6 +32,7 @@ import ontospan
 from ontotator.exchange.final_export_guide import (
     bundle_entry,
     bundle_file,
+    proposals_seen,
     submission_kind,
 )
 from ontotator.exchange.spreadsheet import spreadsheet_row
@@ -112,9 +113,12 @@ AGREEMENT_COLUMNS = (
     "submission_a",
     "pseudonym_a",
     "mode_a",
+    # Issue 602: "true", "false" or empty (unknown), as in index.csv.
+    "proposals_seen_a",
     "submission_b",
     "pseudonym_b",
     "mode_b",
+    "proposals_seen_b",
     *F1_COLUMNS,
     *COUNT_COLUMNS,
 )
@@ -133,8 +137,11 @@ AGREEMENT_SUMMARY_COLUMNS = (
 SCRATCH, PROPOSALS = "scratch", "proposals"
 # The mode pairs of agreement-summary.csv after the rows of all pairs: pairs
 # of proposal checks share the proposals they started from, so their
-# agreement is no from-scratch agreement.
-MODE_PAIRS = ("scratch-scratch", "proposals-proposals", "mixed")
+# agreement is no from-scratch agreement. Neither is a pair from scratch in
+# which one person had been given the text's tool proposals before
+# (issue 602): it counts as "scratch-scratch-seen", not "scratch-scratch".
+SCRATCH_SEEN = "scratch-scratch-seen"
+MODE_PAIRS = ("scratch-scratch", SCRATCH_SEEN, "proposals-proposals", "mixed")
 PROPOSALS_COLUMNS = (
     "row_type",
     "tool",
@@ -267,6 +274,7 @@ class SubmissionFacts:
         self.selections = {
             item["submission_id"]: item for item in payload["state"]["selections"]
         }
+        self._payload = payload
 
     def kind(self, sid: str) -> str:
         return submission_kind(self.submissions[sid], self.round_kinds)
@@ -278,6 +286,11 @@ class SubmissionFacts:
 
     def author(self, sid: str) -> str:
         return str(self.submissions[sid]["origin_key"]["annotator_id"])
+
+    def proposals_seen(self, sid: str) -> str:
+        """ "true" when the author had been given the text's tool proposals
+        before the submission, "false" when not, "" when unknown (#602)."""
+        return proposals_seen(self._payload, sid)[0]
 
     def document_id(self, sid: str) -> str:
         return str(self.submissions[sid]["origin_key"]["document_id"])
@@ -619,11 +632,19 @@ class AgreementPair:
     counts: Mapping[str, int]
     mode_a: str = SCRATCH
     mode_b: str = SCRATCH
+    # "true", "false" or "" (unknown): proposals seen before (issue 602).
+    seen_a: str = ""
+    seen_b: str = ""
 
     @property
     def modes(self) -> str:
-        """``scratch-scratch``, ``proposals-proposals`` or ``mixed``."""
-        return f"{self.mode_a}-{self.mode_b}" if self.mode_a == self.mode_b else "mixed"
+        """``scratch-scratch``, ``scratch-scratch-seen`` (one of the two had
+        seen the proposals), ``proposals-proposals`` or ``mixed``."""
+        if self.mode_a != self.mode_b:
+            return "mixed"
+        if self.mode_a == SCRATCH and "true" in (self.seen_a, self.seen_b):
+            return SCRATCH_SEEN
+        return f"{self.mode_a}-{self.mode_b}"
 
 
 def agreement_pairs(
@@ -678,6 +699,8 @@ def agreement_pairs(
                     counts,
                     _mode(context, left.submission_id),
                     _mode(context, right.submission_id),
+                    context.proposals_seen(left.submission_id),
+                    context.proposals_seen(right.submission_id),
                 )
             )
     return pairs
@@ -746,9 +769,11 @@ def build_agreement_csv(
             "submission_a": pair.submission_a,
             "pseudonym_a": context.author(pair.submission_a),
             "mode_a": pair.mode_a,
+            "proposals_seen_a": pair.seen_a,
             "submission_b": pair.submission_b,
             "pseudonym_b": context.author(pair.submission_b),
             "mode_b": pair.mode_b,
+            "proposals_seen_b": pair.seen_b,
             **{name: _number(pair.values[name]) for name in F1_COLUMNS},
             **{name: str(pair.counts[name]) for name in COUNT_COLUMNS},
         }

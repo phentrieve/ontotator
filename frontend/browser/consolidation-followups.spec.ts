@@ -139,6 +139,20 @@ test.describe("at 1440 px", () => {
     await expect(history).toContainText("Submitted results for this text version: your own and the submissions you consolidate.");
     await expect(history.getByText(/^Your submitted results/)).toHaveCount(0);
   });
+
+  test("issue 602: the submission history notes an annotation from scratch made after a look at the tool proposals", async ({ page }) => {
+    const s = await scenario(page, { started: "false", seen: "true" });
+    await loginExisting(page, s.users.lead);
+    await page.goto(`/#/projects/${encodeURIComponent(s.project)}/cases/${encodeURIComponent(s.case_id)}`);
+    const toolbar = page.getByRole("group", { name: "Text view" });
+    await toolbar.getByRole("button", { name: "Submissions", exact: true }).click({ timeout: 30_000 });
+    const table = page.getByRole("dialog", { name: "Submission history" }).getByRole("table", { name: "Submission history" });
+    await expect(table.getByRole("row")).toHaveCount(3);
+    const seen = table.getByRole("row").filter({ hasText: s.pseudonyms["ann-0001"] });
+    const unseen = table.getByRole("row").filter({ hasText: s.pseudonyms["ann-0002"] });
+    await expect(seen).toContainText(/Had seen the tool proposals before \(first /);
+    await expect(unseen).not.toContainText("Had seen the tool proposals");
+  });
 });
 
 // Issue 548, U4-08: on a phone the title wraps inside the page gutter; the version at its end stays readable.

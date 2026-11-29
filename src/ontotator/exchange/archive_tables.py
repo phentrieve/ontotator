@@ -117,6 +117,8 @@ ARCHIVED: tuple[ArchivedTable, ...] = (
     ArchivedTable("text_change_resolutions"),
     # Submissions a typo fix carried to its new version (issue 465).
     ArchivedTable("typo_fix_carries"),
+    # Who was first given which text version's tool proposals (issue 602).
+    ArchivedTable("proposal_reads"),
     ArchivedTable("draft_snapshots"),
     ArchivedTable("work_plans"),
     ArchivedTable("work_plan_rows"),

@@ -257,9 +257,10 @@ _VOLATILE = [
 # receipt.json and the "Taken out of the work plan" count and section to
 # README.txt. #417 said that copied proposals count for the original tool;
 # #389 explained mode_a, mode_b and the mode rows of agreement-summary.csv;
-# #600 explained annotation_hierarchical_f1 and hierarchy_credited.
+# #600 explained annotation_hierarchical_f1 and hierarchy_credited; #602
+# explained proposals_seen_before and the "scratch-scratch-seen" rows.
 CARRY_FORWARD_DIGEST = (
-    "ab363d62ef4641d12434e5824ce626af89f3cea9e88e2b3c16db98fe0540ab86"
+    "3eda6cc6bf6896d10526d0c9c526af87a2ab8387f39d19b90b06d6665cb1798f"
 )
 
 

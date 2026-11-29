@@ -27,6 +27,7 @@ from ontotator.domain.documents import EvidenceSnapshot
 from ontotator.domain.errors import DomainError
 from ontotator.domain.reanchor_resolution import ReanchorItem as ReanchorItem
 from ontotator.domain.variants import TranslationStatus, VariantOrigin
+from ontotator.storage.proposal_reads import record_read_by_key
 from ontotator.storage.tables import AssignmentRow
 
 router = APIRouter(
@@ -166,9 +167,13 @@ def get_version(
 ) -> AnnotationVersion:
     repo = _repo(request)
     with repo.db.snapshot():
-        return AnnotationVersion(
+        version = AnnotationVersion(
             **repo.get_annotation_version(key, doc, kind, version_id)
         )
+    if kind == "proposals" and version.annotations:
+        # Issue 602: a read-only view gives the person the tool proposals.
+        record_read_by_key(repo.db, key, doc, "read_only", user_id=principal.user_id)
+    return version
 
 
 @router.get("/documents/{doc:path}/annotation-versions")

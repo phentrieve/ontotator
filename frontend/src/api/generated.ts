@@ -7353,6 +7353,10 @@ export interface components {
             kept_automatically?: number;
             /** Moved By Typo Fix */
             moved_by_typo_fix?: boolean;
+            /** Proposals Seen Before */
+            proposals_seen_before?: boolean | null;
+            /** Proposals Seen At */
+            proposals_seen_at?: string | null;
             /**
              * Eligible
              * @default true
@@ -11035,6 +11039,10 @@ export interface components {
             kept_automatically?: number;
             /** Moved By Typo Fix */
             moved_by_typo_fix?: boolean;
+            /** Proposals Seen Before */
+            proposals_seen_before?: boolean | null;
+            /** Proposals Seen At */
+            proposals_seen_at?: string | null;
         };
         /** RowSubmissions */
         RowSubmissions: {
@@ -11681,6 +11689,10 @@ export interface components {
              * @default false
              */
             guideline_withdrawn: boolean;
+            /** Proposals Seen Before */
+            proposals_seen_before?: boolean | null;
+            /** Proposals Seen At */
+            proposals_seen_at?: string | null;
         };
         /** SubmitRequest */
         SubmitRequest: {

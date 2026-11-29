@@ -193,6 +193,32 @@ that were never in the plan are not listed. The same entries are under
 out; an export of a snapshot frozen before this record existed has neither
 the rows nor the README section, so its files stay byte-identical.
 
+### Annotation from scratch after a look at the proposals
+
+A lead may change a text's annotation mode, so a person who checked the
+tool proposals of a text can later annotate it from scratch. Ontotator does
+not refuse that; it records it. Every time the server gives a person the tool
+proposals of a text version (a proposal check, a consolidation, or a
+read-only view of the version **Tool proposals**), the first time per person
+and version is kept. A submission then records whether its author had been
+given the proposals of any version of the same text (case and language)
+before it, and when first. `index.csv` gives it per submission:
+
+- `proposals_seen_before`: `true` when the author had seen the proposals
+  before the submission, `false` when not, empty when unknown;
+- `proposals_seen_at`: the first such read in UTC, empty otherwise.
+
+Reads were not recorded before this was added: older submissions, and
+submissions imported in a work package, are unknown (empty), never `false`.
+In the bundles, the annotation set of an annotation from scratch with
+`true` has `"blind": false` (otherwise `true`, as before); a proposal check
+or a consolidation is never blind. `agreement.csv` repeats the fact per
+submission (`proposals_seen_a`, `proposals_seen_b`), and
+`agreement-summary.csv` keeps such pairs apart (below). The submission
+history and the lead's submissions of a text say "Had seen the tool proposals
+before" under such an annotation from scratch. An export of a snapshot frozen
+before this record existed has empty columns and the bundles as before.
+
 ### findings.csv
 
 One row per finding (annotation) of each unit of `selected-results.ontospan.zip`,
@@ -255,7 +281,9 @@ result the only one; filter on `text_version` to compare one version only.
 
 Each row names the text, both submissions and pseudonyms, the mode of each
 submission (`mode_a`, `mode_b`: `scratch` for annotation from scratch,
-`proposals` for a proposal check), and gives
+`proposals` for a proposal check), whether each author had seen the tool
+proposals before (`proposals_seen_a`, `proposals_seen_b`, as
+`proposals_seen_before` in `index.csv`), and gives
 the values of `ontospan.agreement`, the matching Ontotator's consolidation and the
 ontospan benchmark share. Findings pair only within a layer, one to one, by
 an optimal assignment:
@@ -295,10 +323,14 @@ without findings agree (F1 1).
 averages each value over the pairs of a text, then over the texts. `pooled`
 computes each value from the counts summed over the pairs (micro average) and
 lists those sums. Column `modes` names the group: `all` (every pair), then
-`scratch-scratch`, `proposals-proposals` and `mixed` (one submission of each
-mode). Two proposal checks start from the same proposals, so their agreement
-runs higher than that of two people annotating from scratch; in a project
-that mixes both modes, compare the mode rows, not only `all`. The mode is
+`scratch-scratch`, `scratch-scratch-seen`, `proposals-proposals` and `mixed`
+(one submission of each mode). Two proposal checks start from the same
+proposals, so their agreement runs higher than that of two people annotating
+from scratch; in a project that mixes both modes, compare the mode rows, not
+only `all`. `scratch-scratch-seen` holds the pairs from scratch in which at
+least one of the two had seen the tool proposals before (`true`); they are
+not in `scratch-scratch`, which keeps the pairs with `false` or unknown
+(older work) on both sides. The mode is
 that of the task: a proposal check on a text for which the tool proposed
 nothing is `proposals` too, although the person in effect annotated from
 scratch. Submissions carried to a new text version form no pair, so no row

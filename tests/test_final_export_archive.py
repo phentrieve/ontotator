@@ -106,6 +106,8 @@ def test_guide_files_are_a_pure_function_of_the_stored_snapshot(case_env):
         )
     assert "project_name" in row["payload"]
     assert set(row["payload"]["submission_recorded_at"]) == {"original"}
+    # An imported submission does not know who had seen proposals (#602).
+    assert row["payload"]["submission_proposals_seen"] == {}
     again = guide_files(
         row["payload"],
         snapshot_id=row["snapshot_id"],

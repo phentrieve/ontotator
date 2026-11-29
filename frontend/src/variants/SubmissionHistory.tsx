@@ -33,6 +33,7 @@ function ownRow(row: SubmissionHistorySummary, version: number, findings: number
     is_me: !!row.is_me, recorded_at: row.created_at, mode: row.mode, kind: row.kind ?? (row.mode === 'review' ? 'consolidation' : row.mode === 'proposal_check' ? 'proposal_check' : 'annotation'),
     round_id: row.round_id ?? null, round_ordinal: row.round_ordinal ?? null, round_state: null, is_latest_in_round: null, finding_count: findings,
     guideline_version: row.guideline_version ?? null, guideline_label: row.guideline_label ?? null, guideline_withdrawn: row.guideline_withdrawn,
+    proposals_seen_before: row.proposals_seen_before ?? null, proposals_seen_at: row.proposals_seen_at ?? null,
   };
 }
 

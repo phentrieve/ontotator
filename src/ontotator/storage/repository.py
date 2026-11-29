@@ -100,6 +100,11 @@ from ontotator.packages.models import (
 from ontotator.storage.database import Database, advisory_lock_id
 from ontotator.storage.guidelines import current_guideline_version, guideline_facts
 from ontotator.storage.live_submissions import discarded_draft_keys, live_submission
+from ontotator.storage.proposal_reads import (
+    UNKNOWN,
+    SeenFact,
+    seen_before_submit,
+)
 from ontotator.storage.reanchor_credit import credited_actors
 from ontotator.storage.tables import (
     AnnotationSnapshotRow,
@@ -2548,6 +2553,7 @@ class Repository:
         imported: bool,
         last_edit_event_id: int | None = None,
         guideline_version: int | None = None,
+        proposals_seen: SeenFact = UNKNOWN,
     ) -> None:
         origin = submission.origin_key
         statement = pg_insert(SubmissionRow).values(
@@ -2563,6 +2569,8 @@ class Repository:
             created_at=submission.created_at,
             last_edit_event_id=last_edit_event_id,
             guideline_version=guideline_version,
+            proposals_seen_before=proposals_seen[0],
+            proposals_seen_at=proposals_seen[1],
         )
         # Imported submissions may already be known; a local one must be new.
         conn.execute(statement.on_conflict_do_nothing() if imported else statement)
@@ -3618,6 +3626,13 @@ class Repository:
                     last_edit_event_id=event_id,
                     # The version in force when this submit commits (G15).
                     guideline_version=current_guideline_version(conn, project_id),
+                    # Issue 602: had the author read the text's proposals?
+                    proposals_seen=seen_before_submit(
+                        conn,
+                        project_id,
+                        result.origin_key.annotator_id,
+                        result.origin_key.document_id,
+                    ),
                 )
                 response = _submission_payload(result)
             else:

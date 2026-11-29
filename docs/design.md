@@ -43,7 +43,15 @@ errors reject the import as a whole; nothing is partially imported.
 
 Independent annotation and proposal review use separate workspaces. Proposals
 already seen cannot be "unseen" by switching modes, so a new independent session
-is no proof of blinded annotation.
+is no proof of blinded annotation. Ontotator records it instead of forbidding
+it: the first time the server gives a person a text version's tool proposals
+(proposal check, consolidation, read-only view) is kept, and each submission
+states whether its author had seen the proposals of any version of the text
+before (`proposals_seen_before`, with the first time). The submission
+history, `index.csv` and `agreement.csv` of the final export and the bundle's
+`blind` flag carry it; the agreement summary keeps such pairs from scratch
+apart (`scratch-scratch-seen`). Reads before this record existed are unknown,
+never "not seen".
 
 ### Independent annotation
 

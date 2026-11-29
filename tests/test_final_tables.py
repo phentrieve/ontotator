@@ -487,14 +487,18 @@ def test_agreement_separates_the_annotation_modes():
     ]
     tables = build_agreement_csv(payload, units)
     pairs = rows(tables["agreement.csv"])
-    assert list(pairs[0])[5:11] == [
+    assert list(pairs[0])[5:13] == [
         "submission_a",
         "pseudonym_a",
         "mode_a",
+        "proposals_seen_a",
         "submission_b",
         "pseudonym_b",
         "mode_b",
+        "proposals_seen_b",
     ]
+    # Without the fact (older work) both stay empty: unknown (#602).
+    assert {(p["proposals_seen_a"], p["proposals_seen_b"]) for p in pairs} == {("", "")}
     assert [
         (p["pseudonym_a"], p["mode_a"], p["pseudonym_b"], p["mode_b"]) for p in pairs
     ] == [
@@ -509,6 +513,8 @@ def test_agreement_separates_the_annotation_modes():
         ("all", "pooled", "3"),
         ("scratch-scratch", "macro_mean", "1"),
         ("scratch-scratch", "pooled", "1"),
+        ("scratch-scratch-seen", "macro_mean", "0"),
+        ("scratch-scratch-seen", "pooled", "0"),
         ("proposals-proposals", "macro_mean", "0"),
         ("proposals-proposals", "pooled", "0"),
         ("mixed", "macro_mean", "2"),
@@ -520,6 +526,55 @@ def test_agreement_separates_the_annotation_modes():
     assert by["mixed", "pooled"]["equal"] == "3"
     assert all(by["proposals-proposals", "pooled"][n] == "" for n in F1_COLUMNS)
     assert by["all", "pooled"]["equal"] == "4"
+
+
+def test_a_scratch_pair_after_a_proposal_read_is_kept_apart():
+    """Issue 602: when one of two people annotating from scratch had been
+    given the tool proposals before, the pair counts as
+    "scratch-scratch-seen", not "scratch-scratch"; the pair rows say who."""
+    from t1_fixtures import annotation, unit
+
+    def scratch(sid: str, author: str) -> dict[str, Any]:
+        sub = _check(sid, author, [], [])
+        sub["origin_key"]["mode"] = "independent"
+        return sub
+
+    payload = _payload(
+        [scratch("s1", "ana"), scratch("s2", "ben"), scratch("s3", "cleo")]
+    )
+    payload["submission_proposals_seen"] = {
+        "s1": {"seen": False, "at": None},
+        "s2": {"seen": True, "at": "2026-11-02T08:00:00.000000Z"},
+    }
+    two = unit("d1")
+    one = unit("d1", annotations=[annotation("p1", (6, 19))])
+    units = [
+        ExportedUnit(sid, "provenance", "p.zip", f"documents/{n:05d}.json", item)
+        for n, (sid, item) in enumerate([("s1", two), ("s2", one), ("s3", two)])
+    ]
+    tables = build_agreement_csv(payload, units)
+    pairs = rows(tables["agreement.csv"])
+    assert [
+        (
+            p["pseudonym_a"],
+            p["proposals_seen_a"],
+            p["pseudonym_b"],
+            p["proposals_seen_b"],
+        )
+        for p in pairs
+    ] == [
+        ("ana", "false", "ben", "true"),
+        ("ana", "false", "cleo", ""),
+        ("ben", "true", "cleo", ""),
+    ]
+    summary = {
+        (r["modes"], r["scope"]): r["pairs"]
+        for r in rows(tables["agreement-summary.csv"])
+    }
+    # Unknown (cleo) stays with scratch-scratch, as before the fact existed.
+    assert summary["scratch-scratch", "pooled"] == "1"
+    assert summary["scratch-scratch-seen", "pooled"] == "2"
+    assert summary["all", "pooled"] == "3"
 
 
 def test_changed_and_added_findings_are_counted_per_person():

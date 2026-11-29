@@ -45,6 +45,7 @@ from ontotator.storage.final_tables import (
     FinalSelectionRow,
 )
 from ontotator.storage.live_submissions import live_submission
+from ontotator.storage.proposal_reads import stored_facts
 from ontotator.storage.tables import (
     DocumentRow,
     JobRow,
@@ -1017,13 +1018,22 @@ class FinalResultService:
                 }
             )
         recorded_at = {
-            sid: at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+            sid: _utc(at)
             for sid, at in conn.execute(
                 select(SubmissionRow.submission_id, SubmissionRow.recorded_at).where(
                     SubmissionRow.project_id == pid,
                     SubmissionRow.submission_id.in_([*closure_ids, *compared_ids]),
                 )
             ).all()
+        }
+        # Issue 602: whether each author had read the text's tool proposals
+        # before submitting; a submission without the fact (older, imported)
+        # is left out and reads as unknown.
+        proposals_seen = {
+            sid: {"seen": seen, "at": _utc(at) if at is not None else None}
+            for sid, (seen, at) in stored_facts(
+                conn, pid, [*closure_ids, *compared_ids]
+            ).items()
         }
         project_name = conn.execute(
             select(ProjectRow.name).where(ProjectRow.id == pid)
@@ -1039,6 +1049,7 @@ class FinalResultService:
             "compared_submission_ids": compared_ids,
             "project_name": project_name,
             "submission_recorded_at": recorded_at,
+            "submission_proposals_seen": proposals_seen,
         }
 
     def agreement(self, key: str) -> dict[str, Any]:
@@ -1189,3 +1200,8 @@ class FinalResultService:
                 },
             )
             return {"job_id": job_id}
+
+
+def _utc(at: datetime) -> str:
+    """A stored time as the frozen payload writes it (microseconds, ``Z``)."""
+    return at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")

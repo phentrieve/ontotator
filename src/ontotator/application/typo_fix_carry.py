@@ -53,6 +53,7 @@ from ontotator.projects.assignments import revoke_assignments
 from ontotator.storage.final_tables import FinalSelectionRow
 from ontotator.storage.live_submissions import live_submission_ref
 from ontotator.storage.overview_tables import TypoFixCarryRow
+from ontotator.storage.proposal_reads import UNKNOWN, stored_facts
 from ontotator.storage.repository import Repository, _key_str
 from ontotator.storage.tables import (
     AssignmentRow,
@@ -556,6 +557,10 @@ def _submit_round(
         local_key=key_string,
         imported=False,
         guideline_version=source_guideline,
+        # The person's own work moved: it keeps what they had seen (issue 602).
+        proposals_seen=stored_facts(conn, pid, [source.submission_id]).get(
+            source.submission_id, UNKNOWN
+        ),
     )
     repo._advance_round(conn, key, copy)
     conn.execute(

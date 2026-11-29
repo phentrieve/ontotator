@@ -372,6 +372,11 @@ def final_t1_export(job: Job, ctx: JobContext) -> dict[str, Any]:
     tool_sources, chances = frozen.tool_sources, frozen.chances
     selected_content = frozen.selected_content
     views: dict[str, ontospan.OntologyView] = {}
+    # Issue 602: absent in snapshots frozen before; then nothing changes.
+    seen = {
+        sid: bool(fact["seen"])
+        for sid, fact in payload.get("submission_proposals_seen", {}).items()
+    }
     result = serialize_t1_content(
         ctx.db,
         actor,
@@ -383,6 +388,7 @@ def final_t1_export(job: Job, ctx: JobContext) -> dict[str, Any]:
         round_kinds=payload["round_kinds"],
         created_at=row["created_at"],
         views=views,
+        proposals_seen=seen,
     )
     selected = ctx.db.blobs.path(result["sha256"]).read_bytes()
     sources = b"".join(
@@ -407,6 +413,7 @@ def final_t1_export(job: Job, ctx: JobContext) -> dict[str, Any]:
             round_kinds=payload["round_kinds"],
             created_at=row["created_at"],
             views=views,
+            proposals_seen=seen,
         )
         files[bundle_file(bundle_kind)] = ctx.db.blobs.path(
             written["sha256"]

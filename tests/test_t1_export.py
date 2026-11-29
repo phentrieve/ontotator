@@ -660,3 +660,45 @@ def test_historical_unresolved_invalid_target_fails_without_artifact(
         corrected = _run(db, "t1_export")
     assert corrected.status == "succeeded", corrected.error
     assert corrected.result["counts"]["rejected"] == 1
+
+
+def test_a_scratch_annotation_after_a_proposal_read_is_not_blind(
+    db: Database,
+) -> None:
+    """Issue 602: ann-0001 read the text's tool proposals before annotating
+    from scratch; the submission records it and its set is not ``blind``.
+    ann-0002 never read them and stays blind."""
+    from ontotator.storage.proposal_reads import record_read, stored_facts
+    from ontotator.storage.tables import ProjectRow
+
+    accounts = AccountService(db)
+    for username, pseudonym in (("alice", "ann-0001"), ("bob", "ann-0002")):
+        accounts.create_user(OPERATOR, username, username.title(), pseudonym=pseudonym)
+    with db.transaction() as conn:
+        pid = conn.execute(
+            select(ProjectRow.id).where(ProjectRow.project_key == "proj")
+        ).scalar_one()
+        record_read(conn, pid, DOC, "proposal_check", pseudonym="ann-0001")
+        # A second read keeps the first one.
+        record_read(conn, pid, DOC, "read_only", pseudonym="ann-0001")
+    full = {"assertion": "present", "experiencer": "patient", "temporality": "current"}
+    for annotator in ("ann-0001", "ann-0002"):
+        _submit(
+            db,
+            annotator,
+            "independent",
+            [_own(db, annotator, f"{annotator}-1", (6, 19), full)],
+            submission_id=f"s-{annotator}",
+        )
+    with db.transaction() as conn:
+        facts = stored_facts(conn, pid, ["s-ann-0001", "s-ann-0002"])
+    assert facts["s-ann-0001"][0] is True and facts["s-ann-0001"][1] is not None
+    assert facts["s-ann-0002"] == (False, None)
+
+    _manifest, units = _read(db, _run(db, "t1_export"))
+
+    blind = {u.annotation_set.annotation_set_id: u.annotation_set.blind for u in units}
+    assert blind == {
+        "proj:ann-0001:independent:s-ann-0001": False,
+        "proj:ann-0002:independent:s-ann-0002": True,
+    }

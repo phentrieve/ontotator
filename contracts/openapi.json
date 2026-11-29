@@ -21881,6 +21881,29 @@
             "type": "boolean",
             "title": "Moved By Typo Fix"
           },
+          "proposals_seen_before": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposals Seen Before"
+          },
+          "proposals_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposals Seen At"
+          },
           "eligible": {
             "type": "boolean",
             "title": "Eligible",
@@ -31978,6 +32001,29 @@
           "moved_by_typo_fix": {
             "type": "boolean",
             "title": "Moved By Typo Fix"
+          },
+          "proposals_seen_before": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposals Seen Before"
+          },
+          "proposals_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposals Seen At"
           }
         },
         "additionalProperties": false,
@@ -33742,6 +33788,29 @@
             "type": "boolean",
             "title": "Guideline Withdrawn",
             "default": false
+          },
+          "proposals_seen_before": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposals Seen Before"
+          },
+          "proposals_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposals Seen At"
           }
         },
         "type": "object",

@@ -325,8 +325,13 @@ def test_frozen_snapshot_keeps_references(review_env) -> None:
 # --- index.csv and README (pure) -------------------------------------------- #
 
 
-def test_index_csv_last_column_guideline_version() -> None:
-    assert INDEX_COLUMNS[-1] == "guideline_version"
+def test_index_csv_guideline_version_before_the_proposals_seen_columns() -> None:
+    # Columns are only ever appended: #602 added the last two.
+    assert INDEX_COLUMNS[-3:] == (
+        "guideline_version",
+        "proposals_seen_before",
+        "proposals_seen_at",
+    )
     data = guide_payload()
     data["content"]["guideline_versions"] = {"final": 3}
     table = list(
@@ -337,7 +342,7 @@ def test_index_csv_last_column_guideline_version() -> None:
             )
         )
     )
-    assert list(table[0])[-1] == "guideline_version"
+    assert list(table[0])[-3] == "guideline_version"
     by_type = {row["row_type"]: row["guideline_version"] for row in table}
     # "earlier" has no recorded version; omissions have no submission.
     assert by_type == {"selected": "3", "provenance": "", "omitted": ""}
@@ -413,3 +418,40 @@ def test_review_row_reference_needs_the_recorded_version_hash() -> None:
     assert row["guideline_withdrawn"] is True
     with pytest.raises(DomainError):
         serialize_review_export("project", 7, [stamped], variants(), {1: "ab" * 32})
+
+
+def test_index_csv_says_whether_the_author_had_seen_the_proposals() -> None:
+    """Issue 602: "true" with the first time, "false", or empty (unknown)."""
+    data = guide_payload()
+    data["submission_proposals_seen"] = {
+        "final": {"seen": True, "at": "2026-11-02T08:00:00.000000Z"}
+    }
+    table = list(
+        csv.DictReader(
+            io.StringIO(
+                build_index_csv(data, ["final"], ["earlier"]).decode("utf-8-sig"),
+                newline="",
+            )
+        )
+    )
+    by_type = {
+        row["row_type"]: (row["proposals_seen_before"], row["proposals_seen_at"])
+        for row in table
+    }
+    assert by_type == {
+        "selected": ("true", "2026-11-02T08:00:00.000000Z"),
+        "provenance": ("", ""),
+        "omitted": ("", ""),
+    }
+    data["submission_proposals_seen"]["earlier"] = {"seen": False, "at": None}
+    table = list(
+        csv.DictReader(
+            io.StringIO(
+                build_index_csv(data, ["final"], ["earlier"]).decode("utf-8-sig"),
+                newline="",
+            )
+        )
+    )
+    assert {r["row_type"]: r["proposals_seen_before"] for r in table}[
+        "provenance"
+    ] == "false"

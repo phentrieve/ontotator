@@ -64,6 +64,7 @@ APPEND_ONLY_TABLES = (
     "translation_correction_reason_additions",
     "text_change_resolutions",
     "typo_fix_carries",
+    "proposal_reads",
     "draft_snapshots",
     "guideline_versions",
     "guideline_withdrawals",
@@ -450,6 +451,10 @@ class SubmissionRow(Base):
                 f"{SCHEMA}.guideline_versions.version",
             ],
         ),
+        CheckConstraint(
+            "(proposals_seen_at IS NOT NULL) = coalesce(proposals_seen_before, false)",
+            name="proposals_seen_at",
+        ),
     )
 
     project_id: Mapped[int] = mapped_column(
@@ -471,6 +476,11 @@ class SubmissionRow(Base):
     )
     # The guideline version in force at submit; NULL when none was (G19).
     guideline_version: Mapped[int | None] = mapped_column(Integer)
+    # Issue 602: whether the author had been given the tool proposals of any
+    # version of the text before this submission, and when first. NULL (both)
+    # is unknown: submissions before migration 0060 and imported ones.
+    proposals_seen_before: Mapped[bool | None]
+    proposals_seen_at: Mapped[datetime | None]
 
 
 class SearchEventRow(Base):

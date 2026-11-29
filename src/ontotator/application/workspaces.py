@@ -32,6 +32,7 @@ from ontotator.ontology.modifiers import modifier_layers
 from ontotator.ontology.registry import OntologyRegistry
 from ontotator.ontology.service import OntologyService
 from ontotator.storage.proposal_queries import newest_proposal_refs
+from ontotator.storage.proposal_reads import record_read
 from ontotator.storage.repository import Repository
 
 
@@ -450,6 +451,16 @@ class WorkspaceService:
             ProposalSetView.model_validate(row)
             for row in self.repo.workspace_proposal_sets(key, offered)
         ]
+        if offered:
+            # Issue 602: the person now has the tool proposals of this text.
+            with self.repo.db.transaction() as conn:
+                record_read(
+                    conn,
+                    self.repo._require_project(conn, key.project_key),
+                    key.document_id,
+                    "consolidation" if key.mode == "review" else "proposal_check",
+                    pseudonym=key.annotator_id,
+                )
         rules = self.repo.get_project_rules(key.project_key)
         return WorkspaceView(
             pending_reanchor_items=self.repo.workspace_reanchor_items(draft),

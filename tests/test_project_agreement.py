@@ -85,8 +85,15 @@ def test_route_gives_the_figures_of_the_final_export(tmp_path):
 
     table = rows(archive.read("agreement.csv"))
     assert len(table) == len(body["pairs"]) == 2
-    # The route does not name the modes of a pair (#389 changed the CSV only).
-    csv_only = {"source_text_line", "mode_a", "mode_b"}
+    # The route does not name the modes of a pair (#389 changed the CSV only),
+    # nor whether the authors had seen the proposals (#602).
+    csv_only = {
+        "source_text_line",
+        "mode_a",
+        "mode_b",
+        "proposals_seen_a",
+        "proposals_seen_b",
+    }
     columns = tuple(name for name in table[0] if name not in csv_only)
     for expected, pair in zip(table, body["pairs"], strict=True):
         assert (expected["mode_a"], expected["mode_b"]) == ("scratch", "scratch")

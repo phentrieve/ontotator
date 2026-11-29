@@ -203,3 +203,21 @@ it("shows Guidelines: not recorded", () => {
   renderTable({ rows: [submission({ submission_id: "a", document_id: "d1", guideline_version: 2 })] });
   expect(within(bodyRows()[0]).getByText("Guidelines v2")).toBeTruthy();
 });
+
+it("notes an annotation from scratch whose author had seen the tool proposals before (issue 602)", () => {
+  const seenAt = "2026-10-17T09:14:00Z";
+  renderTable({ rows: [
+    submission({ submission_id: "a", document_id: "d1", proposals_seen_before: true, proposals_seen_at: seenAt }),
+    submission({ submission_id: "b", document_id: "d1", proposals_seen_before: false, recorded_at: "2026-10-19T11:00:00Z" }),
+    // Unknown (older work): no note.
+    submission({ submission_id: "c", document_id: "d1", recorded_at: "2026-10-19T11:30:00Z" }),
+    // A proposal check had the proposals by definition: no note.
+    submission({ submission_id: "d", document_id: "d1", mode: "proposal_check", kind: "proposal_check", proposals_seen_before: true, proposals_seen_at: seenAt, recorded_at: "2026-10-19T11:40:00Z" }),
+  ] });
+  const rows = bodyRows();
+  expect(rows[0].querySelector(".submission-proposals-seen")?.textContent).toBe(`Had seen the tool proposals before (first ${time(seenAt)})`);
+  for (const row of rows.slice(1)) expect(row.querySelector(".submission-proposals-seen")).toBeNull();
+  cleanup();
+  renderTable({ layout: "list", rows: [submission({ submission_id: "a", document_id: "d1", proposals_seen_before: true, proposals_seen_at: seenAt })] });
+  expect(screen.getByText(/^Had seen the tool proposals before/)).toBeTruthy();
+});
