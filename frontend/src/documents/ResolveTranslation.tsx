@@ -16,6 +16,7 @@ import { ErrorNotice } from "../admin/ErrorNotice";
 import { DiffView, scrollToFirstChange } from "../translation/DiffView";
 import { diffTextBounded } from "../translation/textDiff";
 import { Button, Checkbox, Dialog, InlineConfirm, InlineMessage, MenuButton, Textarea, type MenuItem } from "../ui";
+import { ReasonButton } from "../ui/Help";
 import { correctionDocumentId, correctLabel, LeadCorrectionPanel, openLeadCorrection, reviewedAgain } from "./LeadCorrectionPanel";
 import { stepLabel } from "./nextStepLabels";
 import { QueryDecisionDialog, type QueryDecisionKind } from "./QueryDecisionDialog";
@@ -320,14 +321,14 @@ function NotAcceptedOptions(props: ResolveTranslationProps): JSX.Element {
         <Button size="sm" aria-disabled={busy || undefined} onClick={() => { void save("review"); }}>Turn translation review on</Button>
       </div>
       <p>{ACCEPT_EXTERNAL_LABEL}</p>
-      <Textarea id={`${id}-reason`} label="Reason" required maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} />
-      <p className="field-hint">{ACCEPTANCE_RECORDED}</p>
-      {missing && <p id={`${id}-missing`} className="action-reason">Enter a reason.</p>}
+      {/* Issue 556: how the acceptance is recorded is behind the (?) of Reason; what is missing is the button's reason. */}
+      <Textarea id={`${id}-reason`} label="Reason" required maxLength={2000} value={reason}
+        help={{ topic: "Reason", content: <p>{ACCEPTANCE_RECORDED}</p> }} onChange={event => setReason(event.target.value)} />
       {changed && <ChangedMessage />}
       {error !== undefined && <ErrorNotice error={error} />}
       <div className="documents-resolve-actions">
-        <Button size="sm" aria-disabled={missing || busy ? true : undefined} aria-describedby={missing ? `${id}-missing` : undefined}
-          onClick={() => { void save("accept"); }}>Accept and annotate</Button>
+        <ReasonButton size="sm" aria-disabled={busy || undefined} reason={missing ? "Enter a reason." : null}
+          onClick={() => { void save("accept"); }}>Accept and annotate</ReasonButton>
       </div>
     </div>
   </Dialog>;

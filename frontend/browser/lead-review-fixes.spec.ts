@@ -265,9 +265,10 @@ for (const [width, height, suffix] of SIZES) {
     await expect(upload).toBeVisible();
     await upload.getByRole("button", { name: "Cancel", exact: true }).click();
 
-    // "Accept this version…" says how the acceptance will be recorded, before it is saved.
+    // "Accept this version…" says how the acceptance will be recorded, before it is saved (issue 556: behind the (?)).
     await otherVersionAction(page, version, "v1 of case-0102 de", "Accept this version…");
     const accept = page.getByRole("dialog", { name: "Accept de v1", exact: true });
+    await accept.getByRole("button", { name: "Help: Reason", exact: true }).click();
     await expect(accept.getByText("It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.", { exact: true })).toBeVisible();
     expect(await noHorizontalScroll(page)).toBe(true);
     await shot(page, `f8-accept-version-after${suffix}`);

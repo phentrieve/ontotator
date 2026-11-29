@@ -208,9 +208,9 @@ What for: annotate a translation that was reviewed outside Ontotator. The row's 
 1. In the row, click **Assign review or accept…**.
 2. Choose one:
    - Click **Turn translation review on**, then assign a review.
-   - Tick **This translation was reviewed outside Ontotator — accept it as it is**, enter a **Reason** and click **Accept and annotate**.
+   - Tick **This translation was reviewed outside Ontotator — accept it as it is**, enter a **Reason** and click **Accept and annotate**. Without a reason, **Accept and annotate** is greyed and says *Enter a reason.* when you point at it, focus it or press it.
 
-Ontotator records the acceptance with your name, the reason and the time. It accepts the newest version of every translation of the text, parallel translations included. To accept only one of them, use [Accept one translation version](#accept-one-translation-version). To have an accepted translation reviewed after all, click **Assign a new review…** in the **Translation** part of the text card.
+Ontotator records the acceptance with your name, the reason and the time; the (?) next to **Reason** says so. It accepts the newest version of every translation of the text, parallel translations included. To accept only one of them, use [Accept one translation version](#accept-one-translation-version). To have an accepted translation reviewed after all, click **Assign a new review…** in the **Translation** part of the text card.
 
 ### Accept one translation version
 
@@ -218,8 +218,8 @@ What for: accept exactly one version, for example an imported correction that wa
 
 1. Open the text card and click **Translation**.
 2. At the version, click **Other ways…** › **Accept this version…** (a button of its own when it is the only other way). It is offered at the newest version of a translation that is neither reviewed nor accepted.
-3. Enter a **Reason**, for example *Checked against the DeepL output*. The dialog says how the acceptance will read: *It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.* Do not use this to decide a query: under **Resolve…**, **Accept the reviewer’s text as v2…** and **Accept v1 as it is…** record your decision on the query and tell the reviewer ([Resolve a rejected or queried translation](#resolve-a-rejected-or-queried-translation)).
-4. Click the button that names the version, for example *Accept v2*.
+3. Enter a **Reason**, for example *Checked against the DeepL output*. The (?) next to **Reason** says how the acceptance will read: *It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.* Do not use this to decide a query: under **Resolve…**, **Accept the reviewer’s text as v2…** and **Accept v1 as it is…** record your decision on the query and tell the reviewer ([Resolve a rejected or queried translation](#resolve-a-rejected-or-queried-translation)).
+4. Click the button that names the version, for example *Accept v2*. Without a reason it is greyed and says *Enter a reason.* when you point at it, focus it or press it.
 
 The version then reads like other acceptances, for example *Accepted: reviewed outside Ontotator, Project lead (ann-0002), 14 Nov, 19:40, Checked against the DeepL output*. While a translation review of the version is open, the acceptance is refused: withdraw the review with **Remove…** first.
 

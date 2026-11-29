@@ -438,10 +438,12 @@ function PlanNoticeContent({ row, saves, notice }: { row: DocumentRowView; saves
     const missing = !reason.trim();
     return <div className="documents-plan-notice">
       <InlineConfirm title="Annotate without review" busy={busy} confirmLabel="Accept and annotate" onCancel={cancel}
-        message={<><p>{ACCEPT_EXTERNAL_LABEL}</p><p className="field-hint">{ACCEPTANCE_RECORDED}</p></>}
+        message={<p>{ACCEPT_EXTERNAL_LABEL}</p>}
         confirmUnavailable={missing ? { reason: "Enter a reason." } : null}
         onConfirm={() => saves.accept(row, reason.trim())}>
-        <Textarea id={`${id}-reason`} label="Reason" required maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} />
+        {/* Issue 556: how the acceptance is recorded is behind the (?) of Reason. */}
+        <Textarea id={`${id}-reason`} label="Reason" required maxLength={2000} value={reason}
+          help={{ topic: "Reason", content: <p>{ACCEPTANCE_RECORDED}</p> }} onChange={event => setReason(event.target.value)} />
       </InlineConfirm>
     </div>;
   }

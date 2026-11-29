@@ -262,6 +262,25 @@ Correct it myself, Translation reviews).
   file** a (?); the footers read Cancel, then the primary; the reviews dialog
   is *Translation reviews, case-0101 de v1*.
 
+**Editor, findings panel and details column** (Add finding without a text span,
+Remove, Save decision, carried findings, Accept this version…).
+
+- Before: a line under the findings header (*This project requires a text
+  span for findings.*) and one under the mentions (*Enter a reason in the note
+  before removing the last mention.*) next to greyed buttons; greyed Add
+  mention, Remove and Delete finding in read-only work; under the reviewer
+  note *The reason is saved only with Save decision.* and *Unresolved decision
+  not saved. Enter a reason, then save the decision.* before a greyed **Save
+  decision**; *Any later change to this finding needs a new check.* under
+  **Mark as checked**; in **Accept this version…** and *Accept and annotate*
+  how the acceptance is recorded and *Enter a reason.* under the Reason field.
+- After: the greyed **Add finding without a text span**, **Remove** and
+  **Save decision** are `ReasonButton`s (*Enter a reason first.*); read-only
+  work hides the edit controls; one line *Unresolved decision not saved yet.*
+  before **Save decision**, now the primary; the new-check rule behind a (?)
+  next to **Mark as checked**; the recording behind the (?) of **Reason**, the
+  greyed accept button says *Enter a reason.*
+
 ## Acceptance criteria
 
 1. A synthetic package with human and machine proposals is imported, reviewed,

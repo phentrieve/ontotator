@@ -209,7 +209,9 @@ test("new-draft spanless findings require a reason, retain it through search and
   const clearedNote = page.waitForResponse(r => r.url().endsWith("/commands") && r.request().postDataJSON().payload.command === "set_annotation_note");
   await page.getByRole("heading", { name: "Mentions (1)" }).click();
   expect((await clearedNote).ok()).toBeTruthy();
-  await expect(page.getByRole("button", { name: "Remove", exact: true })).toBeDisabled();
+  // Issue 556: greyed, with the rule as its reason.
+  await expect(page.getByRole("button", { name: "Remove", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "Remove", exact: true })).toHaveAttribute("title", "Enter a reason in the note before removing the last mention.");
   await page.getByLabel("Note", { exact: true }).fill("Evidence span is incidental; summary supports this finding");
   const justifiedNote = page.waitForResponse(r => r.url().endsWith("/commands") && r.request().postDataJSON().payload.command === "set_annotation_note");
   await page.getByRole("heading", { name: "Mentions (1)" }).click();
@@ -231,8 +233,10 @@ test("a lead persists the project spanless rule and new drafts explain the prohi
   await mode.selectOption("prohibited"); await page.getByRole("form", { name: "Annotation" }).getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Annotation saved.")).toBeVisible(); await page.reload(); await expect(mode).toHaveValue("prohibited");
   await page.goto("/#/?project=browser-fixture-decision-semantics"); await openCase(page);
-  await expect(page.getByRole("button", { name: "Add finding without a text span" })).toBeDisabled();
-  await expect(page.getByText("This project requires a text span for findings.")).toBeVisible();
+  // Issue 556: greyed with the rule as its tooltip and description, not a line under it.
+  const addSpanless = page.getByRole("button", { name: "Add finding without a text span" });
+  await expect(addSpanless).toHaveAttribute("aria-disabled", "true");
+  await expect(addSpanless).toHaveAccessibleDescription("This project requires a text span for findings.");
   const restored = await authenticatedRequest(page, "/api/v1/projects/browser-fixture-decision-semantics/settings", "PATCH", { allow_spanless_findings: true });
   expect(restored.ok()).toBeTruthy();
 });
@@ -271,7 +275,7 @@ test("stale rules recover to an actionable evidence repair at desktop and narrow
       await dialog.locator("[data-open-item]").getByRole("button", { name: "Go to Hypotonia", exact: true }).click();
       await expect(page.getByRole("button", { name: "Add mention", exact: true })).toBeFocused();
       await expect(page.getByLabel("Note", { exact: true })).not.toHaveAttribute("required", "");
-      const heading = page.locator(".sidebar-header--actions > span");
+      const heading = page.locator(".sidebar-header--actions > span:first-child");
       expect(await heading.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
       await page.screenshot({ path: test.info().outputPath(`policy-repair-${width}.png`), fullPage: true });
     }

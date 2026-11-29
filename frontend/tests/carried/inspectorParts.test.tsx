@@ -63,7 +63,12 @@ describe("CarriedSection", () => {
     expect(region.querySelector("time")?.getAttribute("dateTime")).toBe("2026-10-19T00:57:00Z");
     const terms = Array.from(region.querySelectorAll("dt")).map(node => node.textContent);
     expect(terms).toEqual(["Text span", "Values", "Note"]);
-    expect(within(region).getByText("Any later change to this finding needs a new check.")).toBeTruthy();
+    // Issue 556: behind the (?) next to "Mark as checked", not a line under the actions.
+    const help = within(region).getByRole("button", { name: "Help: Later changes" });
+    expect(within(region).getByText("Any later change to this finding needs a new check.").closest("[hidden]")).not.toBeNull();
+    fireEvent.click(help);
+    expect(within(region).getByText("Any later change to this finding needs a new check.").closest("[hidden]")).toBeNull();
+    fireEvent.click(help);
     screen.getByRole("button", { name: "before" }).focus();
     await user.tab();
     expect(document.activeElement?.textContent).toBe("Mark as checked");

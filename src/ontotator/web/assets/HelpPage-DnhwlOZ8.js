@@ -1,4 +1,4 @@
-import{i as e,n as t,r as n,s as r,t as i}from"./index-DB34uter.js";import{n as a,t as o}from"./lib--nSw9Tap.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
+import{i as e,n as t,r as n,s as r,t as i}from"./index-XqtAp-qo.js";import{n as a,t as o}from"./lib-Cx7TpEvS.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
 
 This handbook explains how to work with Ontotator in the browser. It is for everyone who uses the app: annotators, translation reviewers, consolidators, leads and system administrators. It describes the version of Ontotator that you open it from. If you run the server, read the [server operations guide (for server operators)](../operations.md) instead.
 
@@ -600,13 +600,13 @@ What for: link a finding to every place in the text that supports it.
    - **Move to a new finding**: gives one mention its own finding with the same term and values. The new finding is selected, so you can change it right away; modifiers stay with the original finding.
    - **Remove**, then **Yes, remove**: detaches the mention.
 
-You cannot remove the last mention when the project requires a text span. If the project allows findings without a span, enter a reason in the note first. In a submitted or read-only task nothing can be changed: the greyed-out buttons say so when you point at them, the values show the chosen one on a grey band without the colour of a choice, and the note is shown on a grey band, not as a field to type in. On a copy made by **Edit & Replace**, **Back to the proposal** takes you back to the proposal.
+You cannot remove the last mention when the project requires a text span. If the project allows findings without a span, enter a reason in the note first. Until then **Remove** is greyed and says why when you point at it, focus it or press it, for example *This project requires a text span for findings.* In a submitted or read-only task nothing can be changed: **Add mention**, **Add segment**, **Move to a new finding**, **Remove** and **Delete finding** are not shown, the values show the chosen one on a grey band without the colour of a choice, and the note is shown on a grey band, not as a field to type in. On a copy made by **Edit & Replace**, **Back to the proposal** takes you back to the proposal.
 
 ## Add a finding without a text span
 
 What for: record a finding that the text implies but does not state in one passage.
 
-Before you start: the project must allow findings without a text span. Otherwise the button is inactive.
+Before you start: the project must allow findings without a text span. Otherwise the button is greyed and says *This project requires a text span for findings.* when you point at it, focus it or press it.
 
 1. In the **Findings** header, click **Add finding without a text span**.
 2. In the panel **New finding without a text span**, fill in **Reason for no text span** (if the project requires a reason).
@@ -693,7 +693,7 @@ Tools make mistakes. Check every proposal as if you had marked it yourself: the 
    - **Reject**: the proposal is wrong and nothing should replace it.
    - A wrong or missing modifier: change it right in the proposal's **Modifiers**, with **+ Add modifier…**, **Remove modifier** or **Link a text span…**, as on your own finding. The line *A change makes your copy of the proposal (Edit & Replace).* says what happens: the first change makes your copy (as **Edit & Replace** does), the change goes to the copy, and the proposal is **Replaced**. The copy's details open with the line *Your change made a copy; the proposal is decided as Replaced.* and **Undo**, which takes back the copy and the change together: the proposal is open again. For **Link a text span…**, the copy is made once you mark the text. A decided proposal, or one with a copy, lists its modifiers without these controls.
    - **Edit & Replace**: the proposal is nearly right. You get an editable copy that replaces it; correct the term, values or text span in the copy. The copy is listed indented under its proposal in **Review Proposals**, as *Your copy*, with the line *replaces this proposal*, not under **Your own findings**. The row shows *No changes yet* or what you changed, for example *Assertion: Present → Absent*. The proposal reads **Being replaced** until the copy differs, then **Replaced**. In the details, the editor names the proposal it replaces and what you changed. Click **Done, back to the proposal** when you are finished. The proposal then reads *Replaced by* with the term and your changes. If the copy has no changes, Done removes it and the proposal is open again. Confirming a default in the copy changes no value, so the proposal is not replaced by that alone. While the copy exists, the proposal's button reads **Open your copy**.
-   - **Unresolved**: only if you really cannot decide; the other three decisions are the normal case. Write a **Reviewer note** saying why, then click **Save decision**. The proposal is submitted with your note and a reviewer flag. It does not block submitting. Another annotator's Confirm does not settle it: the finding does not count as agreed, and whoever decides, the consolidator or the lead, sees your flag and note. Only **Confirm** confirms a proposal's prefilled values: on an unresolved proposal they stay recorded as defaults, and its row shows **Defaults not confirmed**. The result line under **Your own findings** counts such a proposal as unresolved, for example "1 confirmed proposal, 1 unresolved proposal, 1 own finding".
+   - **Unresolved**: only if you really cannot decide; the other three decisions are the normal case. Write a **Reviewer note** saying why, then click **Save decision**. Until you save, the panel reads *Unresolved decision not saved yet.*; without a note, **Save decision** is greyed and says *Enter a reason first.* The proposal is submitted with your note and a reviewer flag. It does not block submitting. Another annotator's Confirm does not settle it: the finding does not count as agreed, and whoever decides, the consolidator or the lead, sees your flag and note. Only **Confirm** confirms a proposal's prefilled values: on an unresolved proposal they stay recorded as defaults, and its row shows **Defaults not confirmed**. The result line under **Your own findings** counts such a proposal as unresolved, for example "1 confirmed proposal, 1 unresolved proposal, 1 own finding".
 5. After each decision, the next open proposal is selected. Press \`k\` right after a decision to go back to it.
 6. When all proposals are decided, read the whole text again and add findings the tool missed: mark text that has no proposal, choose the term in **New finding** and set the values, as in [Mark text and add a finding](#mark-text-and-add-a-finding). Your additions appear under **Your own findings**, next to the proposals.
 
@@ -716,7 +716,7 @@ What for: check findings that were carried over from an earlier round, for examp
 5. If it is right (after any edits), click **Mark as checked** or press \`c\`.
 6. If it does not apply to this text, open **Does not apply…**, give a reason and click **Dismiss**.
 
-If you change a finding after checking it, it needs a new check.
+If you change a finding after checking it, it needs a new check. The (?) next to **Mark as checked** says so too.
 
 In a task from proposals, your decisions on the proposals are carried to the new version: accepted, edited and added findings come along, and only those in a changed passage, or without a matching proposal in the new version, are marked **Check needed**. A proposal you rejected that has no counterpart in the new version is dropped. One you left **Unresolved** keeps its note.
 
@@ -1376,7 +1376,7 @@ The project moved to a newer ontology release and a term in your draft, or in a 
 
 ### "Add finding without a text span" is disabled
 
-Your project requires a text span for every finding. Mark the text passage instead. See [Add a finding without a text span](annotator.md#add-a-finding-without-a-text-span).
+Your project requires a text span for every finding; the greyed button says so when you point at it, focus it or press it. Mark the text passage instead. See [Add a finding without a text span](annotator.md#add-a-finding-without-a-text-span).
 
 ### The save status says "Changed elsewhere – reload required"
 
@@ -1629,7 +1629,7 @@ In a task *Annotation, from proposals*, the column **Review Proposals** lists fi
 
 1. Select the first proposal. The text shows where it was found, and the line *Source* names the tool that made it.
 2. Check three things: the marked text, the term and every value. To see broader and narrower terms of the proposed term, click **Show in tree** (the tree icon next to the term); the tree only shows terms until you confirm one.
-3. Click **Confirm** if all three are right, **Reject** if the proposal is wrong, or **Edit & Replace** to correct it in a copy, listed under the proposal, then click **Done, back to the proposal**. Changing a value or the text span in the copy replaces the proposal; confirming a default alone does not. Changed your mind? Click **Discard copy**: the copy is removed and the proposal is open again. A changed copy asks first. Only if you really cannot decide, click **Unresolved** and write a **Reviewer note** saying why.
+3. Click **Confirm** if all three are right, **Reject** if the proposal is wrong, or **Edit & Replace** to correct it in a copy, listed under the proposal, then click **Done, back to the proposal**. Changing a value or the text span in the copy replaces the proposal; confirming a default alone does not. Changed your mind? Click **Discard copy**: the copy is removed and the proposal is open again. A changed copy asks first. Only if you really cannot decide, click **Unresolved**, write a **Reviewer note** saying why and click **Save decision**; until there is a note, the button is greyed and says *Enter a reason first.*
 4. The next open proposal is selected. Go on until every proposal is decided.
 5. Then read the whole text for findings the tool missed. Mark text that has no proposal and add the finding as in step 5. It appears under **Your own findings**, next to the proposals.
 
@@ -2404,6 +2404,8 @@ What for: start work on a text that is not planned yet.
 4. Choose the annotation: **Off (not annotated)**, **Annotate from proposals** or **Annotate from scratch**.
 5. Click **Save**. The message has an **Undo** button.
 
+If the translation is not accepted and you chose an annotation without **Translation review**, saving asks for the acceptance first: *This translation was reviewed outside Ontotator — accept it as it is*. Enter a **Reason** and save again. How the acceptance is recorded (your name, the reason and the time) is behind the (?) next to **Reason**.
+
 ### Select texts
 
 What for: plan or assign many texts at once.
@@ -2910,9 +2912,9 @@ What for: annotate a translation that was reviewed outside Ontotator. The row's 
 1. In the row, click **Assign review or accept…**.
 2. Choose one:
    - Click **Turn translation review on**, then assign a review.
-   - Tick **This translation was reviewed outside Ontotator — accept it as it is**, enter a **Reason** and click **Accept and annotate**.
+   - Tick **This translation was reviewed outside Ontotator — accept it as it is**, enter a **Reason** and click **Accept and annotate**. Without a reason, **Accept and annotate** is greyed and says *Enter a reason.* when you point at it, focus it or press it.
 
-Ontotator records the acceptance with your name, the reason and the time. It accepts the newest version of every translation of the text, parallel translations included. To accept only one of them, use [Accept one translation version](#accept-one-translation-version). To have an accepted translation reviewed after all, click **Assign a new review…** in the **Translation** part of the text card.
+Ontotator records the acceptance with your name, the reason and the time; the (?) next to **Reason** says so. It accepts the newest version of every translation of the text, parallel translations included. To accept only one of them, use [Accept one translation version](#accept-one-translation-version). To have an accepted translation reviewed after all, click **Assign a new review…** in the **Translation** part of the text card.
 
 ### Accept one translation version
 
@@ -2920,8 +2922,8 @@ What for: accept exactly one version, for example an imported correction that wa
 
 1. Open the text card and click **Translation**.
 2. At the version, click **Other ways…** › **Accept this version…** (a button of its own when it is the only other way). It is offered at the newest version of a translation that is neither reviewed nor accepted.
-3. Enter a **Reason**, for example *Checked against the DeepL output*. The dialog says how the acceptance will read: *It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.* Do not use this to decide a query: under **Resolve…**, **Accept the reviewer’s text as v2…** and **Accept v1 as it is…** record your decision on the query and tell the reviewer ([Resolve a rejected or queried translation](#resolve-a-rejected-or-queried-translation)).
-4. Click the button that names the version, for example *Accept v2*.
+3. Enter a **Reason**, for example *Checked against the DeepL output*. The (?) next to **Reason** says how the acceptance will read: *It is recorded as “Accepted: reviewed outside Ontotator”, with your name, the reason and the time: no translation review in Ontotator stands behind this version. Say in the reason how it was checked.* Do not use this to decide a query: under **Resolve…**, **Accept the reviewer’s text as v2…** and **Accept v1 as it is…** record your decision on the query and tell the reviewer ([Resolve a rejected or queried translation](#resolve-a-rejected-or-queried-translation)).
+4. Click the button that names the version, for example *Accept v2*. Without a reason it is greyed and says *Enter a reason.* when you point at it, focus it or press it.
 
 The version then reads like other acceptances, for example *Accepted: reviewed outside Ontotator, Project lead (ann-0002), 14 Nov, 19:40, Checked against the DeepL output*. While a translation review of the version is open, the acceptance is refused: withdraw the review with **Remove…** first.
 

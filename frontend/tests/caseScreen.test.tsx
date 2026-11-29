@@ -563,8 +563,12 @@ describe("CaseScreen integration", () => {
     const view = structuredClone(sampleView);
     Object.assign(view, { enforce_spanless_rules: true, allow_spanless_findings: false });
     render(<CaseScreen view={view} workspaceId="ws" onClose={vi.fn()} />);
-    expect((screen.getByRole("button", { name: "Add finding without a text span" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("This project requires a text span for findings.")).toBeDefined();
+    // Issue 556: greyed with the rule as its tooltip and description, not as a line under the header.
+    const add = screen.getByRole("button", { name: "Add finding without a text span" });
+    expect(add.getAttribute("aria-disabled")).toBe("true");
+    expect(add.getAttribute("title")).toBe("This project requires a text span for findings.");
+    expect(document.getElementById(add.getAttribute("aria-describedby")!)?.textContent).toBe("This project requires a text span for findings.");
+    expect(document.querySelector("#findings-column .field-hint")).toBeNull();
   });
 
   it("keeps an unsaved annotation note across selection and saves it through the mutation queue", async () => {

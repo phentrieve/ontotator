@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Time } from "../../app/Time";
 import { Button, IconCheck, InlineConfirm, InlineMessage, Kbd, Textarea } from "../../ui";
+import { HelpButton, HelpText, useHelp } from "../../ui/Help";
 import { SESSION_ENDED_MESSAGE } from "../autosave";
 import type { CarriedState } from "./checkState";
 import { CarriedStateBadge } from "./CarriedRowExtras";
@@ -188,6 +189,7 @@ export function CarriedSection({
 }: CarriedSectionProps): JSX.Element {
   const [busy, setBusy] = useState<null | "check" | "note" | "dismiss">(null);
   const [noteOpen, setNoteOpen] = useState(false);
+  const checkHelp = useHelp();
   const noteId = `${useId()}-note`;
   const collapsed = useRef<HTMLParagraphElement>(null);
   const previous = useRef(state.variant);
@@ -292,11 +294,13 @@ export function CarriedSection({
           >
             Mark as checked
           </Button>
+          {/* Issue 556: that a later change needs a new check is behind a (?), not a line under the actions. */}
+          <HelpButton help={checkHelp} topic="Later changes" />
           {showOriginal}
         </div>
       )}
+      {state.unchecked && <HelpText help={checkHelp}><p>Any later change to this finding needs a new check.</p></HelpText>}
       {!state.unchecked && <div className="carried-actions">{showOriginal}</div>}
-      {state.unchecked && <p className="carried-hint">Any later change to this finding needs a new check.</p>}
       {/* After the actions so "Mark as checked" stays the first Tab stop in the section. */}
       {hasFullNote && (
         <div className="carried-note">

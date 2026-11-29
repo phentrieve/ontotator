@@ -4,7 +4,6 @@ import { CaseScreen, type WorkspaceView } from "../src/app/CaseScreen";
 import { AppShell } from "../src/ui/AppShell";
 import { DETAILS_STRIP_WIDTH, detailsCollapsedKey, detailsRailLimits, detailsWidthKey } from "../src/editor/detailsRail";
 import { DismissibleHint, HINTS_READ_KEY, showHintsAgain } from "../src/editor/DismissibleHint";
-import { READ_ONLY_REASON } from "../src/editor/AnnotationPanel";
 import { SubmitControl } from "../src/editor/SubmitControl";
 
 // Issues 539 and 540: more room for the text and the tree. Invented test data only.
@@ -228,20 +227,29 @@ describe("hints that can be hidden once read (issue 540)", () => {
   });
 });
 
-describe("read-only work says why it is locked (issue 542, U1-05)", () => {
-  it("drops the note hint under Remove and names the lock on the greyed-out controls", () => {
+describe("read-only work shows no edit controls; a kept last mention says why (issues 542, 556)", () => {
+  it("gives the rule as the greyed Remove's reason, and hides the edit controls of read-only work", () => {
     windowOf(1440);
     const view = makeView([snapshot("a1", "HP:1")], { enforce_spanless_rules: true } as Partial<WorkspaceView>);
     const editable = render(<CaseScreen view={view} workspaceId="ws" onClose={vi.fn()} />);
     fireEvent.click(editable.container.querySelector<HTMLElement>('[data-list-key="annotation:a1"]')!);
-    expect(screen.getByText("Enter a reason in the note before removing the last mention.")).toBeDefined();
+    const remove = screen.getByRole("button", { name: "Remove" });
+    // Issue 556: the reason is the button's tooltip and description, not a line under the mentions.
+    expect(remove.getAttribute("aria-disabled")).toBe("true");
+    expect(remove.getAttribute("title")).toBe("Enter a reason in the note before removing the last mention.");
+    expect(document.getElementById(remove.getAttribute("aria-describedby")!)?.textContent).toBe("Enter a reason in the note before removing the last mention.");
+    expect(editable.container.querySelector(".detail-pane .field-hint")).toBeNull();
+    fireEvent.click(remove);
+    expect(screen.queryByRole("group", { name: "Confirm mention removal" })).toBeNull();
     editable.unmount();
 
     const { container } = render(<CaseScreen view={view} workspaceId="ws" onClose={vi.fn()} readOnly />);
     fireEvent.click(container.querySelector<HTMLElement>('[data-list-key="annotation:a1"]')!);
     expect(screen.queryByText("Enter a reason in the note before removing the last mention.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Add mention" }).getAttribute("title")).toBe(READ_ONLY_REASON);
-    expect(screen.getByRole("button", { name: "Remove" }).getAttribute("title")).toBe(READ_ONLY_REASON);
+    expect(screen.queryByRole("button", { name: "Add mention" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add segment" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete finding" })).toBeNull();
     expect((screen.getByLabelText("Note") as HTMLTextAreaElement).readOnly).toBe(true);
   });
 });

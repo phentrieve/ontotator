@@ -9,6 +9,8 @@
  *   one edit action, Accept this version… and Upload a corrected text… sit under "Other ways…".
  * - Translation dialogs (Translation reviews, Ask a reviewer to correct…, Upload a corrected text…, Correct it myself):
  *   no line under the fields or next to the buttons; a greyed primary says why as its description and tooltip.
+ * - Editor, findings panel and details column: a greyed "Add finding without a text span", "Remove" (last mention) and
+ *   "Save decision" (unresolved without a reason) say why as their description and tooltip, not as a line under them.
  * Keyboard: focus on the primary action, the menu by arrow keys, Escape back. At 1440 px (deviceScaleFactor 2), at
  * 390 px and in the dark theme: no console errors, no horizontal page scroll, no axe violations in the dialogs.
  */
@@ -17,7 +19,7 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { documentsReady, editTranslation, openTextCard, otherVersionAction, rowAction, showSegment, textNamePattern, textVersionItems } from "./documentsHelpers";
-import { loginThroughForm } from "./helpers";
+import { authenticatedRequest, loginAs, loginThroughForm, openCase, selectText } from "./helpers";
 import { leadScenario, type LeadScenario } from "./leadWorkflowHelpers";
 
 test.setTimeout(180_000);
@@ -305,3 +307,76 @@ test("translation dialogs: no line under the fields or next to the buttons; grey
   }
   expect(errors).toEqual([]);
 });
+
+/** The editor's own fixture project (tests/browser_server.py FIXTURE_SPECS). */
+const EDITOR_PROJECT = "browser-fixture-panels-design";
+const editorHints = ".field-hint:not(.field-hint-error), .form-hint, .action-reason";
+
+for (const [width, scheme] of [[1440, "light"], [390, "dark"]] as const) {
+  test(`editor, ${width} px ${scheme}: greyed actions in the findings panel and the details say why on demand`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
+    await page.emulateMedia({ colorScheme: scheme });
+    const errors = consoleErrors(page);
+    const phone = width < 700;
+    const pane = (name: "Findings" | "Details") => phone ? page.getByRole("button", { name, exact: true }).first().click() : Promise.resolve();
+
+    // A project that requires a text span: the finding's only mention cannot be removed.
+    await loginAs(page, `panels-annotator-${width}`, [EDITOR_PROJECT]);
+    const rule = await authenticatedRequest(page, `/api/v1/projects/${EDITOR_PROJECT}/settings`, "PATCH", { allow_spanless_findings: false });
+    expect(rule.ok(), await rule.text()).toBeTruthy();
+    try {
+      await page.goto(`/#/?project=${EDITOR_PROJECT}`);
+      await openCase(page, { projectKey: EDITOR_PROJECT });
+      await selectText(page, 0, 9);
+      await pane("Details");
+      await page.locator(".candidate-card").filter({ hasText: "HP:0001252" }).first().click();
+      const details = page.locator("#details-column");
+      await expect(details.getByRole("heading", { name: "Mentions (1)" })).toBeVisible();
+      const remove = details.getByRole("button", { name: "Remove", exact: true });
+      await expect(remove).toHaveAttribute("aria-disabled", "true");
+      await expect(remove).toHaveAccessibleDescription("This project requires a text span for findings.");
+      await expect(details.locator(editorHints)).toHaveCount(0);
+      // Focus shows the reason in place; a press opens no confirmation.
+      await remove.focus();
+      await expect(details.locator(".ui-reason-tip[data-shown]")).toHaveText("This project requires a text span for findings.");
+      await shot(page, `editor-remove-${width}-${scheme}`);
+      await remove.click({ force: true });
+      await expect(details.getByRole("group", { name: "Confirm mention removal" })).toHaveCount(0);
+
+      await pane("Findings");
+      const findings = page.locator("#findings-column");
+      const add = findings.getByRole("button", { name: "Add finding without a text span", exact: true });
+      await expect(add).toHaveAttribute("aria-disabled", "true");
+      await expect(add).toHaveAccessibleDescription("This project requires a text span for findings.");
+      await expect(findings.getByText("This project requires a text span for findings.", { exact: true })).toBeHidden();
+      await add.focus();
+      await expect(findings.locator(".ui-reason-tip[data-shown]")).toBeVisible();
+      await shot(page, `editor-add-spanless-${width}-${scheme}`);
+    } finally {
+      const restored = await authenticatedRequest(page, `/api/v1/projects/${EDITOR_PROJECT}/settings`, "PATCH", { allow_spanless_findings: true });
+      expect(restored.ok()).toBeTruthy();
+    }
+
+    // Proposals: Unresolved without a reason. One line before "Save decision"; what is missing is its reason.
+    await page.goto("about:blank");
+    await page.context().clearCookies();
+    await loginAs(page, `panels-reviewer-${width}`, [EDITOR_PROJECT], { proposals: true });
+    await page.goto(`/#/?project=${EDITOR_PROJECT}`);
+    await openCase(page, { projectKey: EDITOR_PROJECT });
+    await pane("Findings");
+    await page.locator('.sidebar [data-list-key^="target:"]').first().click();
+    await pane("Details");
+    const details = page.locator("#details-column");
+    await details.getByRole("button", { name: /Unresolved/ }).click();
+    await expect(details.getByText("Unresolved decision not saved yet.", { exact: true })).toBeVisible();
+    const save = details.getByRole("button", { name: "Save decision", exact: true });
+    await expect(save).toHaveAccessibleDescription("Enter a reason first.");
+    await expect(details.locator(editorHints)).toHaveCount(0);
+    await save.focus();
+    await expect(details.locator(".ui-reason-tip[data-shown]")).toHaveText("Enter a reason first.");
+    await shot(page, `editor-save-decision-${width}-${scheme}`);
+    await details.getByRole("textbox", { name: "Reviewer note" }).fill("Needs a second look");
+    await expect(save).not.toHaveAttribute("aria-disabled", "true");
+    expect(errors).toEqual([]);
+  });
+}

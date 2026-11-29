@@ -2,6 +2,7 @@ import { IconButton } from "../ui/IconButton";
 import { Textarea } from "../ui/Textarea";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
+import { ReasonButton } from "../ui/Help";
 import React, { useEffect, useId, useRef, useState } from "react";
 import { ProposalSource } from "./ProposalSource";
 import { AiBadge } from "./AiBadge";
@@ -23,9 +24,6 @@ import { prefillQuery } from "./termSearch";
 import { CopyTextButton } from "./CopyTextButton";
 import { DismissibleHint } from "./DismissibleHint";
 import { useTermIdDisplay } from "./termIds";
-
-/** Why a greyed-out control of a read-only finding does nothing (issue 542, U1-05). */
-export const READ_ONLY_REASON = "Read-only: this work cannot be changed here.";
 
 export type AxesValues = Record<string, string | null>;
 export type Axes = AxesValues;
@@ -439,15 +437,16 @@ export const AnnotationPanel: React.FC<AnnotationPanelProps> = ({
       <div className="detail-section">
         <div className="mentions-header">
           <h3>Mentions ({linkedEvidence.length})</h3>
-          <Button
+          {/* Read-only work shows no edit controls (issue 556, rule "Panels and actions" 4: hide what is not possible). */}
+          {!readOnly && <Button
             type="button" data-repair="add-mention"
             variant="secondary" size="sm"
-            disabled={readOnly} onClick={() => onSetIntent("new_mention")}
+            onClick={() => onSetIntent("new_mention")}
             aria-pressed={isAttachingMention}
-            title={readOnly ? READ_ONLY_REASON : "Mark text to add another mention for this term"}
+            title="Mark text to add another mention for this term"
           >
             {isAttachingMention ? "Select text…" : "Add mention"}
-          </Button>
+          </Button>}
         </div>
 
         {linkedEvidence.length === 0 ? (
@@ -498,28 +497,31 @@ export const AnnotationPanel: React.FC<AnnotationPanelProps> = ({
                   ) : (
                   <div className="mention-card__actions">
                     {snippet && <CopyTextButton text={quoteOf(documentText, segments, " ")} onAnnounce={onCopyAnnounce} />}
-                    {onMoveMention && linkedEvidence.length > 1 && <IconButton
-                      variant="quiet" size="sm" label="Move to a new finding" icon={<IconMoveOut />}
-                      disabled={readOnly} onClick={() => { if (!readOnly) onMoveMention(ev.mention.evidence_id); }}
-                      title={readOnly ? READ_ONLY_REASON : "Move to a new finding: this mention gets its own finding with the same term and values, which you can then change"}
-                    />}
-                    <IconButton
-                      variant="quiet" size="sm" label="Add segment" icon={<IconPlus />}
-                      disabled={readOnly} onClick={() => {
-                        if (readOnly) return;
-                        onSelectEvidence(ev.mention.evidence_id);
-                        onSetIntent("extend_mention");
-                      }}
-                      title={readOnly ? READ_ONLY_REASON : "Add segment: another piece of text for this mention"}
-                    />
-                    <Button
-                      type="button"
-                      variant="danger" size="sm"
-                      disabled={readOnly || (linkedEvidence.length === 1 && !!detachLastBlockedReason)} onClick={() => setConfirmDetachId(ev.mention.evidence_id)}
-                      title={readOnly ? READ_ONLY_REASON : "Detach this mention from the finding"}
-                    >
-                      Remove
-                    </Button>
+                    {!readOnly && <>
+                      {onMoveMention && linkedEvidence.length > 1 && <IconButton
+                        variant="quiet" size="sm" label="Move to a new finding" icon={<IconMoveOut />}
+                        onClick={() => onMoveMention(ev.mention.evidence_id)}
+                        title="Move to a new finding: this mention gets its own finding with the same term and values, which you can then change"
+                      />}
+                      <IconButton
+                        variant="quiet" size="sm" label="Add segment" icon={<IconPlus />}
+                        onClick={() => {
+                          onSelectEvidence(ev.mention.evidence_id);
+                          onSetIntent("extend_mention");
+                        }}
+                        title="Add segment: another piece of text for this mention"
+                      />
+                      {/* The last mention may be kept by a project rule: greyed, with the rule as its reason (issue 556). */}
+                      <ReasonButton
+                        type="button"
+                        variant="danger" size="sm"
+                        reason={linkedEvidence.length === 1 ? detachLastBlockedReason ?? null : null}
+                        onClick={() => { if (!(linkedEvidence.length === 1 && detachLastBlockedReason)) setConfirmDetachId(ev.mention.evidence_id); }}
+                        title="Detach this mention from the finding"
+                      >
+                        Remove
+                      </ReasonButton>
+                    </>}
                   </div>
                   )}
                 </div>
@@ -527,21 +529,20 @@ export const AnnotationPanel: React.FC<AnnotationPanelProps> = ({
             })}
           </div>
         )}
-        {/* Inside the section, so the hint keeps the pane's inset (#21). */}
-        {/* Read-only, nothing can be removed: the hint would suggest a way that does not exist (issue 542, U1-05). */}
-        {detachLastBlockedReason && !readOnly && <p className="field-hint">{detachLastBlockedReason}</p>}
       </div>
 
       {/* 4. Note: after the mentions, in the order the sections are used while annotating (issue 540). */}
       <div className="detail-section">
         <Textarea id={`annotation-note-${ann.annotation_id}`} label={noteRequired ? "Reason for no text span" : "Note"}
-          data-repair="annotation-note" hint={noteHint} required={noteRequired} value={noteValue ?? ann.note ?? ""} readOnly={readOnly}
+          data-repair="annotation-note" required={noteRequired} value={noteValue ?? ann.note ?? ""} readOnly={readOnly}
           error={noteRequired && !(noteValue ?? ann.note ?? "").trim() ? "A reason is required for a finding without a text span." : undefined}
+          // Issue 556: the rule of an older draft is behind a (?) of the field, not a line under it.
+          help={noteHint ? { topic: noteRequired ? "Reason for no text span" : "Note", content: <p>{noteHint}</p> } : undefined}
           onChange={event => onChangeNote?.(event.target.value)} onBlur={onSaveNote} />
       </div>
 
-      {/* 5. Delete finding */}
-      <div className="detail-section delete-section">
+      {/* 5. Delete finding; not in read-only work. */}
+      {!readOnly && <div className="detail-section delete-section">
         {confirmDelete ? (
           <div role="group" aria-label="Confirm deletion" className="delete-confirm">
             <span className="delete-confirm__question">{deleteConfirmMessage}</span>
@@ -549,7 +550,7 @@ export const AnnotationPanel: React.FC<AnnotationPanelProps> = ({
               <Button
                 type="button"
                 variant="danger"
-                disabled={readOnly} onClick={() => { if (readOnly) return; setConfirmDelete(false); onDeleteAnnotation(ann.annotation_id); }}
+                onClick={() => { setConfirmDelete(false); onDeleteAnnotation(ann.annotation_id); }}
               >
                 Yes, delete
               </Button>
@@ -562,13 +563,13 @@ export const AnnotationPanel: React.FC<AnnotationPanelProps> = ({
           <Button
             type="button"
             variant="danger" className="delete-finding"
-            disabled={readOnly} onClick={() => setConfirmDelete(true)}
+            onClick={() => setConfirmDelete(true)}
           >
             <IconTrash />
             Delete finding
           </Button>
         )}
-      </div>
+      </div>}
     </div>
   );
 };
