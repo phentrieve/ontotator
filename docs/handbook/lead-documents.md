@@ -308,6 +308,8 @@ What for: start work on a text that is not planned yet.
 4. Choose the annotation: **Off (not annotated)**, **Annotate from proposals** or **Annotate from scratch**.
 5. Click **Save**. The message has an **Undo** button.
 
+If the translation is not accepted and you chose an annotation without **Translation review**, saving asks for the acceptance first: *This translation was reviewed outside Ontotator — accept it as it is*. Enter a **Reason** and save again. How the acceptance is recorded (your name, the reason and the time) is behind the (?) next to **Reason**.
+
 ### Select texts
 
 What for: plan or assign many texts at once.
