@@ -1316,3 +1316,71 @@ def test_a_lead_pause_travels_with_the_archive(
         ).one()
         assert pause.paused_by == annotator and held is True
         assert conn.execute(select(TextSettingRow.paused)).scalars().all() == [True]
+
+
+def test_who_had_seen_the_proposals_round_trips(
+    servers: tuple[TestClient, TestClient], tmp_path: Path
+) -> None:
+    """Issue 602: the recorded proposal reads and each submission's fact
+    (seen before, first time) travel with the archive, by pseudonym."""
+    from ontotator.storage.overview_tables import ProposalReadRow
+    from ontotator.storage.proposal_reads import record_read
+
+    source, target = servers
+    app: Any = source.app
+    scenario = new_project(app, "arch")
+    english = import_texts(scenario, [native_unit(CASE, "en", TEXT, case_id=CASE)])[
+        (CASE, "en", 1)
+    ]
+    add_user(scenario, "lead", ["lead"])
+    names = list(FINDINGS)[:2]
+    for name in names:
+        add_user(scenario, name, ["annotator"])
+    with _db(source).transaction() as conn:
+        pid = conn.execute(
+            select(ProjectRow.id).where(ProjectRow.project_key == scenario.key)
+        ).scalar_one()
+        record_read(
+            conn, pid, english, "read_only", pseudonym=_pseudonym(scenario, names[0])
+        )
+    for name in names:
+        _annotate(scenario, name, english, FINDINGS[name])
+    data = _export(source, scenario.key, tmp_path)
+
+    result = project_archive.import_archive(_db(target), OPERATOR, data)
+
+    assert result["verification"]["ok"], result["verification"]
+
+    def facts(client: TestClient) -> tuple[Any, ...]:
+        with _db(client).snapshot() as conn:
+            reads = conn.execute(
+                select(
+                    UserRow.pseudonym,
+                    ProposalReadRow.document_id,
+                    ProposalReadRow.via,
+                    ProposalReadRow.first_read_at,
+                )
+                .join(UserRow, UserRow.id == ProposalReadRow.user_id)
+                .join(ProjectRow, ProjectRow.id == ProposalReadRow.project_id)
+                .where(ProjectRow.project_key == scenario.key)
+            ).all()
+            seen = conn.execute(
+                select(
+                    SubmissionRow.annotator_id,
+                    SubmissionRow.proposals_seen_before,
+                    SubmissionRow.proposals_seen_at,
+                )
+                .join(ProjectRow, ProjectRow.id == SubmissionRow.project_id)
+                .where(ProjectRow.project_key == scenario.key)
+                .order_by(SubmissionRow.annotator_id)
+            ).all()
+        return tuple(reads), tuple(seen)
+
+    reads, seen = facts(target)
+    assert (reads, seen) == facts(source)
+    first = _pseudonym(scenario, names[0])
+    assert [(r.pseudonym, r.via) for r in reads] == [(first, "read_only")]
+    assert {s.annotator_id: s.proposals_seen_before for s in seen} == {
+        first: True,
+        _pseudonym(scenario, names[1]): False,
+    }

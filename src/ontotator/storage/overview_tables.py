@@ -168,3 +168,32 @@ class DraftSnapshotRow(Base):
     # The annotations with their evidence; the domain validates the shape.
     payload: Mapped[dict[str, Any]]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ProposalReadRow(Base):
+    """The first time a person was given a text version's tool proposals (issue 602).
+
+    Append-only, one row per person and version; a later read adds nothing.
+    ``via`` is where it happened: ``proposal_check`` (annotating from
+    proposals), ``consolidation`` or ``read_only`` (a version view or a
+    proposal set). A submission records from these rows whether its author
+    had seen the proposals of any version of the text before
+    (``submissions.proposals_seen_before``).
+    """
+
+    __tablename__ = "proposal_reads"
+    __table_args__ = (
+        _document_fk("document_id"),
+        CheckConstraint(
+            "via IN ('proposal_check', 'consolidation', 'read_only')", name="via"
+        ),
+    )
+    project_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey(f"{SCHEMA}.projects.id"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey(f"{SCHEMA}.users.id"), primary_key=True
+    )
+    document_id: Mapped[str] = mapped_column(primary_key=True)
+    via: Mapped[str]
+    first_read_at: Mapped[datetime] = mapped_column(server_default=func.now())

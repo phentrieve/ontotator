@@ -307,6 +307,7 @@ def build(
     consolidator: Literal["lead", "adj"] = "lead",
     open_people: int = 0,
     limit: int | None = None,
+    seen: bool = False,
 ) -> dict[str, Any]:
     from t1_builders import native_unit
 
@@ -336,6 +337,19 @@ def build(
                 .where(ProjectRow.project_key == scenario.key)
                 .values(annotations_per_text=limit)
             )
+    if seen:
+        # Issue 602: ann-0001 had been given the text's tool proposals before.
+        from ontotator.storage.proposal_reads import record_read_by_key
+
+        record_read_by_key(
+            scenario.db,
+            scenario.key,
+            document_id,
+            "read_only",
+            user_id=scenario.app.state.accounts.get_by_username(
+                scenario.users["ann-0001"]
+            ).id,
+        )
     sources = [
         _annotate(scenario, name, document_id, items)
         for name, items in findings.items()
@@ -391,9 +405,12 @@ def register_consolidation_scenario_route(app: FastAPI) -> None:
         consolidator: Literal["lead", "adj"] = Query("lead"),
         open_people: int = Query(0, ge=0, le=58),
         limit: int | None = Query(None, ge=1, le=120),
+        seen: bool = Query(False),
     ) -> dict[str, Any]:
         if scenario == "modifiers":
             return build_modifiers(app, started, standalone)
-        return build(app, started, people, blind, consolidator, open_people, limit)
+        return build(
+            app, started, people, blind, consolidator, open_people, limit, seen
+        )
 
     app.router.routes.insert(0, app.router.routes.pop())

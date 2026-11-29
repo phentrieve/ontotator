@@ -68,6 +68,10 @@ class SubmissionHistorySummary(BaseModel):
     # The project's own name of that version ("3.1"), if it has one.
     guideline_label: str | None = None
     guideline_withdrawn: bool = False
+    # Issue 602: the author had been given the tool proposals of the text
+    # before this submission (and when first); null is unknown (older work).
+    proposals_seen_before: bool | None = None
+    proposals_seen_at: datetime | None = None
 
 
 class SubmissionHistoryDetail(BaseModel):
@@ -212,6 +216,8 @@ def _history(
                 else None,
                 guideline_withdrawn=row["guideline_version"] is not None
                 and facts[row["guideline_version"]].withdrawn,
+                proposals_seen_before=row["proposals_seen_before"],
+                proposals_seen_at=row["proposals_seen_at"],
             )
             for row in rows
         ]

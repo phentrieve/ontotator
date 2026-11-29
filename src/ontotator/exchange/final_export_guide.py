@@ -35,6 +35,10 @@ INDEX_COLUMNS = (
     "source_text_line",
     "warning_codes",
     "guideline_version",
+    # Issue 602: "true" when the author had been given the text's tool
+    # proposals before the submission, "false" when not, empty when unknown.
+    "proposals_seen_before",
+    "proposals_seen_at",
 )
 _ROW_ORDER = {
     "selected": 0,
@@ -82,6 +86,16 @@ def submission_kind(
     return "annotation"
 
 
+def proposals_seen(payload: Mapping[str, Any], sid: str) -> tuple[str, str]:
+    """``proposals_seen_before`` and ``proposals_seen_at`` of a submission as
+    the tables write them: "true" or "false" and the time; both empty when
+    unknown (older work, or a snapshot frozen before issue 602)."""
+    fact = payload.get("submission_proposals_seen", {}).get(sid)
+    if fact is None:
+        return "", ""
+    return ("true" if fact["seen"] else "false"), fact["at"] or ""
+
+
 def _warning_codes(payload: Mapping[str, Any]) -> dict[tuple[str, str], list[str]]:
     codes: dict[tuple[str, str], set[str]] = {}
     for warning in payload["state"]["warnings"]:
@@ -122,6 +136,7 @@ def build_index_csv(
     ) -> dict[str, str]:
         sub = submissions[sid]
         variant = documents[document_id]["variant"] or {}
+        seen, seen_at = proposals_seen(payload, sid)
         return {
             "row_type": row_type,
             "case_id": case_id,
@@ -140,6 +155,8 @@ def build_index_csv(
             "source_text_line": str(lines[document_id]),
             "warning_codes": codes_for(case_id, language),
             "guideline_version": str(guideline_versions.get(sid, "")),
+            "proposals_seen_before": seen,
+            "proposals_seen_at": seen_at,
         }
 
     selected_index = {sid: index for index, sid in enumerate(selected_order)}
@@ -494,7 +511,8 @@ def build_readme(
             "so only F1 values are given, no kappa. modifier_agreement is the "
             "share of matched findings with the same modifiers. mode_a and mode_b "
             'are "scratch" (annotation from scratch) or "proposals" (annotation '
-            "from proposals).",
+            "from proposals); proposals_seen_a and proposals_seen_b are "
+            "proposals_seen_before of index.csv.",
             "- ",
             "  ",
         ),
@@ -518,10 +536,14 @@ def build_readme(
         ),
         *_wrap(
             'agreement-summary.csv has two rows per value of "modes": "all" '
-            '(every pair), "scratch-scratch", "proposals-proposals" and "mixed". '
+            '(every pair), "scratch-scratch", "scratch-scratch-seen", '
+            '"proposals-proposals" and "mixed". '
             "Two people annotating from proposals start from the same proposals, "
             "so their agreement runs higher; compare the mode rows when a project "
-            'mixes both. "macro_mean" averages each value over the pairs of a '
+            'mixes both. "scratch-scratch-seen" holds the pairs from scratch in '
+            "which at least one of the two had seen the tool proposals before "
+            '(proposals_seen "true"); they are not in "scratch-scratch". '
+            '"macro_mean" averages each value over the pairs of a '
             "text, then over the texts; its count columns are empty on purpose, "
             'since a mean of counts means nothing. "pooled" computes each value '
             "from the counts summed over the pairs and lists those sums. Without "
@@ -616,6 +638,18 @@ def build_readme(
             "version was recorded, guideline_ref is null and guideline_version is "
             "empty. The guideline texts are not part of "
             "this archive; read them in Ontotator.",
+            "- ",
+            "  ",
+        ),
+        *_wrap(
+            'proposals_seen_before in index.csv is "true" when the author had '
+            "been given the tool proposals of any version of the text before the "
+            "submission (a proposal check, a consolidation or a read-only view), "
+            'with the first time in proposals_seen_at; "false" when not. It is '
+            "empty when unknown: Ontotator began to record such reads later, so "
+            "older submissions have it empty, never false. An annotation from "
+            'scratch with "true" is no blinded annotation; its annotation set in '
+            'the bundle then has "blind": false.',
             "- ",
             "  ",
         ),

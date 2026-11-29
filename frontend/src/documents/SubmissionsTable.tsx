@@ -77,6 +77,18 @@ export function rowSubmissionLabel(row: RowSubmissionView, language: string, par
   }, options);
 }
 
+/**
+ * "Had seen the tool proposals before (first 12 Oct, 09:14)" under an annotation from scratch whose author had been
+ * given the text's tool proposals before submitting (issue 602). Nothing when they had not, or when that is unknown
+ * (work submitted before such reads were recorded).
+ */
+export function proposalsSeenNote(row: Pick<RowSubmissionView, "mode" | "proposals_seen_before" | "proposals_seen_at">, now?: Date): ReactNode {
+  if (row.mode !== "independent" || row.proposals_seen_before !== true || !row.proposals_seen_at) return null;
+  return <span className="cell-secondary submission-proposals-seen">
+    Had seen the tool proposals before (first <Time iso={row.proposals_seen_at} now={now} />)
+  </span>;
+}
+
 function roundSuffixes(row: RowSubmissionView, rows: readonly RowSubmissionView[]): string[] {
   const suffixes: string[] = [];
   if (row.round_id != null && rows.filter(other => other.round_id === row.round_id).length > 1) {
@@ -140,6 +152,8 @@ export function SubmissionsTable({
   const guidelineLabel = (row: RowSubmissionView) => <span className="cell-secondary submission-guideline">
     {submissionGuidelineLabel(row.guideline_version, row.guideline_withdrawn, guidelineCurrent, row.guideline_label)}
   </span>;
+  // Issue 602: an annotation from scratch whose author had been given the text's tool proposals before.
+  const seenNote = (row: RowSubmissionView) => proposalsSeenNote(row, now);
   const roundCellContent = (row: RowSubmissionView) => viewLink(row, [roundName(row), ...roundSuffixes(row, rows)].join(", "));
 
   const columns: Column<RowSubmissionView>[] = [
@@ -148,7 +162,7 @@ export function SubmissionsTable({
     { id: "kind", header: "Kind", cell: row => kindLabels[row.kind] },
     ...(showVersion ? [{ id: "version", header: "Version", cell: (row: RowSubmissionView) => versionCell(row) }] : []),
     { id: "by", header: "By", cell: row => personLabel(row.author_label, row.is_me, row.author) },
-    { id: "submitted", header: "Submitted", cell: row => <><Time iso={row.recorded_at} now={now} seconds={needsSeconds(row)} />{guidelineLabel(row)}</> },
+    { id: "submitted", header: "Submitted", cell: row => <><Time iso={row.recorded_at} now={now} seconds={needsSeconds(row)} />{guidelineLabel(row)}{seenNote(row)}</> },
     { id: "findings", header: "Findings", align: "end", cell: row => row.finding_count },
     ...(actions ? [{ id: "actions", header: "Actions", cell: (row: RowSubmissionView) => <div className="submission-actions">{actions(row, { labelId: labelId(row), label: labelOf(row), isFinal: isFinal(row) })}</div> }] : []),
   ];
@@ -177,6 +191,7 @@ export function SubmissionsTable({
                 <div className="submissions-list-line">
                   <span className="submissions-list-findings">{plural(row.finding_count, "finding")}</span>
                   {guidelineLabel(row)}
+                  {seenNote(row)}
                   {actions && <div className="submission-actions">{actions(row, { labelId: labelId(row), label: labelOf(row), isFinal: isFinal(row) })}</div>}
                 </div>
                 {confirm != null && <div className="submissions-list-confirm">{confirm}</div>}

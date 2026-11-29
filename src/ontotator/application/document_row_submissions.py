@@ -385,6 +385,8 @@ def _submissions(conn: Connection, pid: int, documents: list[str]) -> list[Any]:
                 SubmissionRow.recorded_at,
                 SubmissionRow.mode,
                 SubmissionRow.guideline_version,
+                SubmissionRow.proposals_seen_before,
+                SubmissionRow.proposals_seen_at,
                 func.coalesce(
                     func.jsonb_array_length(SubmissionRow.payload["snapshots"]), 0
                 ).label("findings"),
@@ -934,6 +936,8 @@ def build_submissions(
                 and facts[row.guideline_version].withdrawn,
                 "kept_automatically": kept.get(row.submission_id, 0),
                 "moved_by_typo_fix": row.submission_id in moved,
+                "proposals_seen_before": row.proposals_seen_before,
+                "proposals_seen_at": row.proposals_seen_at,
             }
         )
 

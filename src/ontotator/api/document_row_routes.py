@@ -678,6 +678,10 @@ class RowSubmissionView(_View):
     # Issue 543: the system's copy of the person's submission, made when a
     # typo fix moved it to this version (not a second annotation).
     moved_by_typo_fix: bool = Field(default_factory=bool)
+    # Issue 602: the author had been given the tool proposals of the text
+    # before this submission (and when first); null is unknown (older work).
+    proposals_seen_before: bool | None = None
+    proposals_seen_at: datetime | None = None
 
 
 class RowRoundView(_View):
