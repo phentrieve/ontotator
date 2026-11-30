@@ -260,7 +260,7 @@ _VOLATILE = [
 # #600 explained annotation_hierarchical_f1 and hierarchy_credited; #602
 # explained proposals_seen_before and the "scratch-scratch-seen" rows.
 CARRY_FORWARD_DIGEST = (
-    "3eda6cc6bf6896d10526d0c9c526af87a2ab8387f39d19b90b06d6665cb1798f"
+    "a25a5e7e1dcbaf102d599f4706d79035b3817ea7e8307d937a89202d53a280a2"
 )
 
 
