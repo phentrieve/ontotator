@@ -44,6 +44,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Assigning annotators after a lead changed a text's annotation mode (**Change mode…**) no longer fails with `ANNOTATIONS_PER_TEXT_REACHED` (#684). The revoked tasks whose submitted work the change discarded held their slots of **Annotations per text**, so the **Assign** dialog said *Limit reached* on a text with nobody assigned. They now free their slots, as the handbook says; restoring the change takes the slots back.
 - Three browser tests that failed now and then in CI under load.
   - Ontology tree: a tree that loads late no longer pulls the keyboard focus into itself after a click or key press elsewhere in the meantime (such as folding and expanding the details column). Without one, it still takes the focus as before.
   - Upload texts: right after a check, **Switch to Plain text** and **Discard** no longer wait for the list of unfinished uploads to refresh; a click in that moment was lost.

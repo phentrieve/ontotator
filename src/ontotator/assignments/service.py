@@ -65,6 +65,7 @@ from ontotator.domain.variants import VariantInfo
 from ontotator.domain.workspace import WorkspaceMode
 from ontotator.projects.assignments import revoke_assignments
 from ontotator.storage.database import Database
+from ontotator.storage.live_submissions import live_submission_ref
 from ontotator.storage.plan_tables import DiscardedVariantRow, EditorialCorrectionRow
 from ontotator.storage.repository import _lock_id
 from ontotator.storage.tables import (
@@ -577,9 +578,11 @@ def held_annotations(
     conn: Connection, project_id: int, document_ids: Iterable[str]
 ) -> Counter[str]:
     """Annotate assignments that fill a version's "annotations per text" slots:
-    not revoked, or revoked with submitted work (that submission is an
-    annotation of the version). The one count for ``_assign_locked`` and the
-    batch planner."""
+    not revoked, or revoked with submitted work that still counts (that
+    submission is an annotation of the version). A submission an annotation
+    mode change discarded frees its slot, as ``annotation_modes._work`` reads
+    it; a restore takes the slot back. The one count for ``_assign_locked``
+    and the batch planner."""
     wanted = list(document_ids)
     if not wanted:
         return Counter()
@@ -592,7 +595,12 @@ def held_annotations(
                     AssignmentRow.document_id.in_(wanted),
                     AssignmentRow.task == "annotate",
                     AssignmentRow.revoked_at.is_(None)
-                    | AssignmentRow.last_submission_id.is_not(None),
+                    | and_(
+                        AssignmentRow.last_submission_id.is_not(None),
+                        live_submission_ref(
+                            AssignmentRow.project_id, AssignmentRow.last_submission_id
+                        ),
+                    ),
                 )
                 .group_by(AssignmentRow.document_id)
             )

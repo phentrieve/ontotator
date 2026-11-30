@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from proposal_check_support import BASE, assign, client, proposal_env
+from proposal_check_support import BASE, assign, client, proposal_env, refused_code
 from sqlalchemy import func, select, update
 from work_plan_support import revision_of
 
@@ -426,3 +426,51 @@ def test_the_list_filters_by_case_and_language_or_covers_the_project(tmp_path):
         listed = env.lead.get(CHANGES, params=params).json()
         assert [c["change_id"] for c in listed["changes"]] == found, params
     assert client(env, "anno").get(CHANGES).status_code == 403
+
+
+def _one_annotator_submitted(tmp_path: Any) -> Any:
+    """c1-en from proposals with one annotation per text: anno submitted."""
+    env = proposal_env(tmp_path, per_text=1)
+    env.first = assign(env, env.c1, "anno")["id"]
+    submit(env, env.first, "sub-anno")
+    return env
+
+
+def _batch_preview(env: Any) -> dict[str, Any]:
+    response = env.lead.post(
+        f"{BASE}/assignments/batch/preview",
+        json={
+            "task": "annotate",
+            "language": "en",
+            "case_ids": ["c1"],
+            "mode": "one",
+            "usernames": ["tom"],
+        },
+    )
+    assert response.status_code == 200, response.text
+    return dict(response.json())
+
+
+def test_discarded_work_frees_its_annotation_slot(tmp_path):
+    """The handbook: after a change "the texts have no annotators: assign them
+    again". A revoked assignment whose submission the change discarded holds
+    no slot of "annotations per text"; the limit still counts new work."""
+    env = _one_annotator_submitted(tmp_path)
+    assert refused_code(env, env.c1, "tom") == "ANNOTATIONS_PER_TEXT_REACHED"
+    assert change(env).status_code == 200
+    preview = _batch_preview(env)
+    assert [t["case_id"] for t in preview["targets"]] == ["c1"]
+    assert preview["skipped"] == []
+    # The text card agrees: nobody holds the text.
+    stage = rows(env)[("c1", "en")]["stages"]["annotation"]
+    assert (stage["state"], stage["detail"]["people"]) == ("unassigned", [])
+    assert assign(env, env.c1, "tom")["annotation_mode"] == "scratch"
+    assert refused_code(env, env.c1, "anno2") == "ANNOTATIONS_PER_TEXT_REACHED"
+
+
+def test_a_restore_takes_the_slot_back(tmp_path):
+    env = _one_annotator_submitted(tmp_path)
+    change_id = change(env).json()["change"]["change_id"]
+    assert restore(env, change_id).status_code == 200
+    assert refused_code(env, env.c1, "tom") == "ANNOTATIONS_PER_TEXT_REACHED"
+    assert _batch_preview(env)["targets"] == []
