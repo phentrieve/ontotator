@@ -646,7 +646,7 @@ def build_readme(
             "been given the tool proposals of any version of the text before the "
             "submission (a proposal check, a consolidation or a read-only view), "
             'with the first time in proposals_seen_at; "false" when not. It is '
-            "empty when unknown: Ontotator began to record such reads later, so "
+            "empty when unknown: Ontotator records such reads since 0.17.0, so "
             "older submissions have it empty, never false. An annotation from "
             'scratch with "true" is no blinded annotation; its annotation set in '
             'the bundle then has "blind": false.',
