@@ -535,6 +535,7 @@ def create_app(config: AppConfig | None = None, *, expose_docs: bool = True) -> 
                     "VERSION_NOT_ACCEPTABLE": 409,
                     "VERSION_UPLOAD_NOT_AVAILABLE": 409,
                     "EDITORIAL_CORRECTION_NOT_AVAILABLE": 409,
+                    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE": 409,
                     "QUERY_DECISION_NOT_AVAILABLE": 409,
                     "CORRECTION_REASON_NOT_AVAILABLE": 409,
                     "QUESTION_ANSWER_NOT_AVAILABLE": 409,
@@ -650,6 +651,11 @@ def create_app(config: AppConfig | None = None, *, expose_docs: bool = True) -> 
     from ontotator.api.work_time_routes import router as work_time_router
 
     app.include_router(work_time_router)
+    from ontotator.api.annotation_editorial_correction_routes import (
+        router as annotation_editorial_correction_router,
+    )
+
+    app.include_router(annotation_editorial_correction_router)
     app.include_router(submission_history_router)
     app.include_router(variant_router)
     app.include_router(typography_router)

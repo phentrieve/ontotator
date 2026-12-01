@@ -1056,3 +1056,167 @@ async def test_change_annotation_modes_dry_run_confirm_and_stale_token(
     fake.on("POST", bulk, refusal(409, "PREVIEW_STALE", {"preview": preview(PT_B)}))
     stale = await call(mcp_client, "change_annotation_modes", confirmed)
     assert stale["stale"] is True and stale["preview_token"] == PT_B
+
+
+async def test_correct_submitted_annotations_dry_run_confirm_and_content_gating(
+    fake: FakeApi, mcp_client: Client, settings: Any
+) -> None:
+    """Issue 688: dry run + preview_token confirm, stale retry, refusal, and
+    strict content gating (no passage text without ONTOTATOR_MCP_READ_CONTENT=1)."""
+    from dataclasses import replace
+
+    import httpx
+
+    from ontotator_mcp.server import build_server
+
+    route = f"{P}/documents/{{doc}}/submissions/{{submission_id}}/editorial-correction"
+    change = build(
+        "AnnotationCorrectionDiffView",
+        annotation_id="ann-1",
+        term_id="HP:0002315",
+        kind="span_and_modifier_changed",
+        before_segments=[{"start": 0, "end": 15}],
+        after_segments=[{"start": 7, "end": 15}],
+        before_text="severe headache",
+        after_text="headache",
+        modifiers=[
+            build(
+                "AnnotationCorrectionModifierDiffView",
+                term_id="HP:0012828",
+                before_segments=[],
+                after_segments=[{"start": 0, "end": 6}],
+                before_text=None,
+                after_text="severe",
+            )
+        ],
+    )
+    preview = build(
+        "AnnotationEditorialCorrectionPreview",
+        document_id="d",
+        submission_id="s1",
+        available=True,
+        reason=None,
+        preview_token=PT_A,
+        changes=[change],
+    )
+    result = build(
+        "AnnotationEditorialCorrectionResult",
+        document_id="d",
+        previous_submission_id="s1",
+        submission_id="s2",
+        changes=[change],
+        final_selection_followed=True,
+    )
+    fake.on("POST", f"{route}/preview", preview)
+    fake.on("POST", route, result)
+    args = {
+        "project": "p",
+        "document_id": "d",
+        "submission_id": "s1",
+        "operations": [
+            {
+                "op": "set_span",
+                "annotation_id": "ann-1",
+                "segments": [{"start": 7, "end": 15}],
+            },
+            {
+                "op": "link_modifier",
+                "annotation_id": "ann-1",
+                "term_id": "HP:0012828",
+                "segments": [{"start": 0, "end": 6}],
+            },
+        ],
+        "reason": "Exclude modifier from term span and link modifier",
+    }
+
+    # Default MCP (read_content=False): passage text must be stripped on dry run AND confirm.
+    dry = await call(mcp_client, "correct_submitted_annotations", args)
+    assert dry["applied"] is False
+    assert dry["plan"]["preview_token"] == PT_A
+    assert "before_text" not in dry["plan"]["changes"][0]
+    assert "after_text" not in dry["plan"]["changes"][0]
+    assert "after_text" not in dry["plan"]["changes"][0]["modifiers"][0]
+    assert "ONTOTATOR_MCP_READ_CONTENT=1" in dry["plan"]["content_note"]
+    assert "severe headache" not in str(dry)
+
+    # Confirm requires preview_token from dry run.
+    with pytest.raises(ToolFailed, match="preview_token"):
+        await call(
+            mcp_client, "correct_submitted_annotations", args | {"confirm": True}
+        )
+
+    confirmed = await call(
+        mcp_client,
+        "correct_submitted_annotations",
+        args | {"confirm": True, "preview_token": PT_A},
+    )
+    assert confirmed["applied"] is True
+    assert confirmed["result"]["submission_id"] == "s2"
+    assert "before_text" not in confirmed["result"]["changes"][0]
+    assert "after_text" not in confirmed["result"]["changes"][0]
+    assert "severe headache" not in str(confirmed)
+
+    # Stale preview returns fresh plan, also content-gated.
+    fake.on(
+        "POST",
+        route,
+        refusal(
+            409,
+            "PREVIEW_STALE",
+            {
+                "preview": build(
+                    "AnnotationEditorialCorrectionPreview",
+                    preview_token=PT_B,
+                    changes=[change],
+                )
+            },
+        ),
+    )
+    stale = await call(
+        mcp_client,
+        "correct_submitted_annotations",
+        args | {"confirm": True, "preview_token": PT_A},
+    )
+    assert stale["applied"] is False and stale["stale"] is True
+    assert stale["plan"]["preview_token"] == PT_B
+    assert "before_text" not in stale["plan"]["changes"][0]
+
+    # Refusal passes reason and hint.
+    fake.on(
+        "POST",
+        route,
+        refusal(
+            409,
+            "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE",
+            {"reason": "consolidation_open"},
+        ),
+    )
+    with pytest.raises(ToolFailed, match="consolidation_open"):
+        await call(
+            mcp_client,
+            "correct_submitted_annotations",
+            args | {"confirm": True, "preview_token": PT_A},
+        )
+
+    # With ONTOTATOR_MCP_READ_CONTENT=1: passage text IS included.
+    fake.on("POST", route, result)
+    content_server = build_server(
+        replace(settings, read_content=True), transport=httpx.MockTransport(fake)
+    )
+    async with Client(content_server) as content_client:
+        dry_with_text = await call(
+            content_client, "correct_submitted_annotations", args
+        )
+        assert dry_with_text["plan"]["changes"][0]["before_text"] == "severe headache"
+        assert dry_with_text["plan"]["changes"][0]["after_text"] == "headache"
+        assert (
+            dry_with_text["plan"]["changes"][0]["modifiers"][0]["after_text"]
+            == "severe"
+        )
+        assert "content_note" not in dry_with_text["plan"]
+        done_with_text = await call(
+            content_client,
+            "correct_submitted_annotations",
+            args | {"confirm": True, "preview_token": PT_A},
+        )
+        assert done_with_text["result"]["changes"][0]["after_text"] == "headache"

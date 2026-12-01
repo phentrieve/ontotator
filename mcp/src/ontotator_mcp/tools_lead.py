@@ -24,7 +24,7 @@ from ontotator_mcp.errors import (
     check_preview_token,
     stale_note,
 )
-from ontotator_mcp.models import Replacement, TextRef
+from ontotator_mcp.models import AnnotationCorrectionOp, Replacement, TextRef
 from ontotator_mcp.tooling import NOT_A_CASE_ID, people, register, tool_message
 from ontotator_mcp.tools_people import assignment_summary
 from ontotator_mcp.tools_setup import _cut, unknown_texts
@@ -1027,6 +1027,155 @@ def register_lead(
         if result.get("tasks_staying"):
             result["next_step"] = _STAYING_NEXT_STEP
         return {"applied": True, "result": result}
+
+    def _gate_annotation_correction(body: dict[str, Any]) -> dict[str, Any]:
+        """Strip passage snippets unless ONTOTATOR_MCP_READ_CONTENT=1."""
+        if read_content:
+            return body
+        cleaned = dict(body)
+        if isinstance(cleaned.get("changes"), list):
+            changes_out: list[dict[str, Any]] = []
+            for change in cleaned["changes"]:
+                if not isinstance(change, dict):
+                    continue
+                item = {
+                    k: v
+                    for k, v in change.items()
+                    if k not in ("before_text", "after_text")
+                }
+                if isinstance(item.get("modifiers"), list):
+                    item["modifiers"] = [
+                        {
+                            mk: mv
+                            for mk, mv in mod.items()
+                            if mk not in ("before_text", "after_text")
+                        }
+                        if isinstance(mod, dict)
+                        else mod
+                        for mod in item["modifiers"]
+                    ]
+                changes_out.append(item)
+            cleaned["changes"] = changes_out
+        cleaned["content_note"] = (
+            "Passage text is omitted without ONTOTATOR_MCP_READ_CONTENT=1;"
+            " only offsets, IDs and counts are shown."
+        )
+        return cleaned
+
+    @register(server, scopes="project-admin", effect="changes")
+    async def correct_submitted_annotations(
+        project: Project,
+        document_id: DocumentId,
+        submission_id: Annotated[
+            str,
+            Field(
+                min_length=1,
+                description=(
+                    "Submitted annotation ID (from get_text_detail or"
+                    " list_annotation_versions); must be the latest live"
+                    " submission of its submitted task."
+                ),
+            ),
+        ],
+        operations: Annotated[
+            list[AnnotationCorrectionOp],
+            Field(
+                min_length=1,
+                description=(
+                    "Formal operations applied in sequence: set_span (update"
+                    " mention segments; copy-on-write if shared), link_modifier"
+                    " (set segments for an existing modifier) or"
+                    " remove_duplicate (remove an exact duplicate while keeping"
+                    " its twin)."
+                ),
+            ),
+        ],
+        reason: Annotated[
+            str,
+            Field(
+                min_length=1,
+                description=(
+                    "Why the submission is corrected (audited and shown to the"
+                    " annotator in their task history)."
+                ),
+            ),
+        ],
+        allow_partial_words: Annotated[
+            bool,
+            Field(
+                description=(
+                    "Allow segments that start or end inside a word (default false)."
+                )
+            ),
+        ] = False,
+        preview_token: Annotated[
+            str | None,
+            Field(
+                description=(
+                    "With confirm: the preview_token returned by the dry run,"
+                    " ensuring the submission and operations match."
+                )
+            ),
+        ] = None,
+        confirm: Confirm = False,
+    ) -> dict[str, Any]:
+        """Make a formal editorial correction to a submitted annotation, after a dry run.
+
+        For small formal fixes only (trimming or fixing a span boundary, linking
+        an existing modifier to its text, or removing an exact duplicate) when
+        the task is submitted and no open consolidation consumes the submission.
+        Changing terms, axis values or adding findings belongs in a reopened
+        task (reopen_task). Confirming stores a new immutable submission version
+        and records the correction with its reason for the annotator; the
+        original submission stays readable and continues to be used by agreement
+        statistics, while an active final selection follows the corrected
+        submission with an acknowledgeable SELECTED_ANNOTATION_CORRECTED cause.
+        Passage snippets (before_text/after_text) are included only when the MCP
+        server runs with ONTOTATOR_MCP_READ_CONTENT=1.
+        """
+        base = project_path(
+            project,
+            "documents",
+            seg(document_id),
+            "submissions",
+            seg(submission_id),
+            "editorial-correction",
+        )
+        ops = [item.model_dump(exclude_none=True) for item in operations]
+        if not confirm:
+            plan: dict[str, Any] = await api.post(
+                f"{base}/preview",
+                {
+                    "operations": ops,
+                    "allow_partial_words": allow_partial_words,
+                },
+            )
+            return {"applied": False, "plan": _gate_annotation_correction(plan)}
+        token = check_preview_token(preview_token)
+        try:
+            result: dict[str, Any] = await api.post(
+                base,
+                {
+                    "operations": ops,
+                    "reason": reason,
+                    "preview_token": token,
+                    "allow_partial_words": allow_partial_words,
+                },
+            )
+        except OntotatorError as exc:
+            if (
+                exc.code == "PREVIEW_STALE"
+                and isinstance(exc.details, dict)
+                and isinstance(exc.details.get("preview"), dict)
+            ):
+                return {
+                    "applied": False,
+                    "stale": True,
+                    "note": stale_note("The submission"),
+                    "plan": _gate_annotation_correction(exc.details["preview"]),
+                }
+            raise
+        return {"applied": True, "result": _gate_annotation_correction(result)}
 
     @register(server, scopes=("read", "project-admin"), effect="destructive")
     async def discard_translation(

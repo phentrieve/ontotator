@@ -90,3 +90,5 @@ async def test_the_sentence_comes_back_with_the_opt_in(
     assert {"get_text_version", "get_submission", "list_translation_reviews"} <= leaking
     # Issue 553: a question's quoted passage and proposed wording.
     assert {"get_problem_report", "list_problem_reports"} <= leaking
+    # Issue 688: formal editorial correction passage snippets only with opt-in.
+    assert "correct_submitted_annotations" in leaking

@@ -238,6 +238,12 @@ export function MyTasks({ project, status, projects, onNavigate, username }: MyT
       }}><StatusBadge tone="info">Answer to your report</StatusBadge></a> : <StatusBadge tone="info">Answer to your report</StatusBadge>)}
       {/* Issue 472: a submitted translation review says what the reviewer decided, not only "Submitted". */}
       {task.status === "submitted" && task.review_decision && <p className="cell-secondary">{reviewDecisionText(task.review_decision)}</p>}
+      {/* Issue 688: formal editorial correction made by a lead to this submitted annotation. */}
+      {task.status === "submitted" && task.editorial_corrected_at && (
+        <p className="cell-secondary task-lead-reason">
+          {`Editorial correction by ${task.editorial_corrected_by_label || "the lead"} on ${fullTimestamp(task.editorial_corrected_at)}${task.editorial_correction_reason ? `: ${task.editorial_correction_reason}` : "."}`}
+        </p>
+      )}
       {/* The lead decided an old query, or (issue 597) answered a question the owner has not read in the task yet. */}
       {(task.query_answered_at || task.question_answered) && <StatusBadge tone="info">Answer from the lead</StatusBadge>}
       {task.held && pauseMarks(task).map(mark => <Fragment key={mark.cause}><StatusBadge tone="warning">{mark.badge}</StatusBadge><p className="task-hold-reason" title={mark.reason}>{mark.reason}</p></Fragment>)}

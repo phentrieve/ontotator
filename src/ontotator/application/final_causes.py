@@ -41,6 +41,7 @@ ACKNOWLEDGEABLE_CODES = frozenset(
         "SELECTED_ROUND_SUPERSEDED",
         "SELECTED_RESULT_REVISED",
         "SELECTED_TEXT_CORRECTED",
+        "SELECTED_ANNOTATION_CORRECTED",
         "SELECTED_NEWER_RESULT",
         "PLAN_RESTORED",
     }
@@ -313,9 +314,33 @@ def derive_final_state(
                 ),
             }
         )
+    from ontotator.application.annotation_editorial_corrections import (
+        submission_editorial_corrections,
+        superseded_by_editorial_correction,
+    )
+
     decisions = latest_review_decisions(conn, pid) if rows else {}
+    editorial_corrected = submission_editorial_corrections(conn, pid) if rows else {}
+    editorial_superseded = (
+        superseded_by_editorial_correction(conn, pid) if rows else set()
+    )
     for row in rows:
         acknowledged = set(row["acknowledged_cause_ids"])
+        if row["submission_id"] in editorial_corrected:
+            cause_id = f"SELECTED_ANNOTATION_CORRECTED:{row['submission_id']}"
+            if cause_id not in acknowledged:
+                causes.append(
+                    {
+                        "code": "SELECTED_ANNOTATION_CORRECTED",
+                        "cause_id": cause_id,
+                        "cause_revision": 1,
+                        "case_id": row["case_id"],
+                        "language": row["language"],
+                        "document_id": row["document_id"],
+                        "reason": "A lead made an editorial correction to the selected annotation. Review and confirm the final result.",
+                        "destination": destination(row["case_id"], row["document_id"]),
+                    }
+                )
         restored_revision = restored.get(RowKey(row["case_id"], row["language"]))
         if restored_revision is not None:
             # Annotate returned on this row while a final result existed (D13).
@@ -428,7 +453,10 @@ def derive_final_state(
             .order_by(SubmissionRow.recorded_at, SubmissionRow.submission_id)
         ).all()
         for item in newer:
-            if item.submission_id in revised_subjects:
+            if (
+                item.submission_id in revised_subjects
+                or item.submission_id in editorial_superseded
+            ):
                 continue
             cause_id = f"SELECTED_NEWER_RESULT:{item.submission_id}"
             if cause_id in acknowledged:

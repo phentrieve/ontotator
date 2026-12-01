@@ -205,6 +205,54 @@ class EditorialCorrectionRow(Base):
     corrected_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class SubmissionEditorialCorrectionRow(Base):
+    """A submitted annotation version made by a lead's editorial correction (issue 688).
+
+    Append-only, one row per corrected submission: names the new submission,
+    the previous submission it corrects, the document, the lead, when and
+    why, and the normalized formal operations applied. The original
+    submission stays readable and continues to be used by agreement
+    statistics.
+    """
+
+    __tablename__ = "submission_editorial_corrections"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["project_id", "submission_id"],
+            [f"{SCHEMA}.submissions.project_id", f"{SCHEMA}.submissions.submission_id"],
+        ),
+        ForeignKeyConstraint(
+            ["project_id", "previous_submission_id"],
+            [f"{SCHEMA}.submissions.project_id", f"{SCHEMA}.submissions.submission_id"],
+        ),
+        ForeignKeyConstraint(*_DOCUMENT_FK),
+        UniqueConstraint("project_id", "submission_id"),
+        UniqueConstraint("project_id", "previous_submission_id"),
+        CheckConstraint("btrim(reason) <> ''", name="reason_required"),
+        CheckConstraint(
+            "submission_id <> previous_submission_id", name="distinct_submissions"
+        ),
+        Index(
+            "ix_submission_editorial_corrections_project_document",
+            "project_id",
+            "document_id",
+        ),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey(f"{SCHEMA}.projects.id")
+    )
+    submission_id: Mapped[str]
+    previous_submission_id: Mapped[str]
+    document_id: Mapped[str]
+    reason: Mapped[str]
+    operations: Mapped[list[Any]]
+    corrected_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey(f"{SCHEMA}.users.id")
+    )
+    corrected_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class QueryDecisionRow(Base):
     """A lead's decision on a translation review submitted as a query (issue 483).
 

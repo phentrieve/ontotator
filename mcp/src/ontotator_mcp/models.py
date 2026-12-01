@@ -109,3 +109,61 @@ class Replacement(_Model):
         description="The passage as it stands; it must occur exactly once in the text.",
     )
     new: str = Field(description="What replaces it (empty: the passage is removed).")
+
+
+class TextSegment(_Model):
+    """Zero-based Unicode code point interval [start, end)."""
+
+    start: int = Field(
+        ge=0, description="Start offset (inclusive, Unicode code points)."
+    )
+    end: int = Field(gt=0, description="End offset (exclusive, Unicode code points).")
+
+
+class SetSpanOp(_Model):
+    """Replace the text segments of one annotation's mention."""
+
+    op: Literal["set_span"]
+    annotation_id: str = Field(
+        min_length=1, description="Annotation ID in the submission."
+    )
+    segments: list[TextSegment] = Field(
+        min_length=1, description="New ordered, non-overlapping text segments."
+    )
+    evidence_id: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Mention ID to edit when the annotation has multiple mentions.",
+    )
+
+
+class LinkModifierOp(_Model):
+    """Set text segments for an existing modifier of an annotation."""
+
+    op: Literal["link_modifier"]
+    annotation_id: str = Field(
+        min_length=1, description="Annotation ID in the submission."
+    )
+    term_id: str = Field(
+        min_length=1, description="CURIE of an existing modifier on the annotation."
+    )
+    segments: list[TextSegment] = Field(
+        min_length=1,
+        description="Text segments for the modifier, outside the term's mention span.",
+    )
+
+
+class RemoveDuplicateOp(_Model):
+    """Remove an annotation that is an exact duplicate of another remaining annotation."""
+
+    op: Literal["remove_duplicate"]
+    annotation_id: str = Field(
+        min_length=1,
+        description="Annotation ID of the duplicate finding to remove.",
+    )
+
+
+AnnotationCorrectionOp = Annotated[
+    SetSpanOp | LinkModifierOp | RemoveDuplicateOp,
+    Field(discriminator="op"),
+]

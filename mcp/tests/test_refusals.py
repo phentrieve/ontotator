@@ -107,6 +107,8 @@ async def test_hints_and_reasons_name_tools_that_exist(mcp_client: Client) -> No
         "preview_token",
         "proposed_text",
         "take_proposed_text",
+        "submission_id",
+        "allow_partial_words",
     }
     unknown = {
         word

@@ -131,6 +131,8 @@ CONTENT_FIELDS = frozenset(
         "new_context",
         "old_text",
         "new_text",
+        "before_text",
+        "after_text",
         "previous_text",
         "old_source_text",
         "new_source_text",

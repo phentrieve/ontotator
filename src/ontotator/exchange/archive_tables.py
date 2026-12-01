@@ -130,6 +130,8 @@ ARCHIVED: tuple[ArchivedTable, ...] = (
     ArchivedTable("translation_version_uploads"),
     # Editorial corrections of translation versions (issue 453).
     ArchivedTable("translation_editorial_corrections"),
+    # Editorial corrections of submitted annotations (issue 688).
+    ArchivedTable("submission_editorial_corrections"),
     # A lead's decisions on queried translation reviews (issue 483).
     ArchivedTable("translation_query_decisions"),
     # A lead's additions to the reason of a correction request (issue 483).

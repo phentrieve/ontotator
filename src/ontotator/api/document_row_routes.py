@@ -658,6 +658,17 @@ class DocumentsSummaryView(_View):
     needs_decision: int
 
 
+class RowSubmissionEditorialCorrectionView(_View):
+    """Lead formal editorial correction on a submission (issue 688)."""
+
+    previous_submission_id: str
+    reason: str
+    corrected_at: datetime
+    corrected_by: MemberRefView | None = None
+    corrected_by_label: str | None = None
+    operations_count: int
+
+
 class RowSubmissionView(_View):
     submission_id: str
     document_id: str
@@ -689,6 +700,8 @@ class RowSubmissionView(_View):
     # before this submission (and when first); null is unknown (older work).
     proposals_seen_before: bool | None = None
     proposals_seen_at: datetime | None = None
+    # Issue 688: set when a lead made a formal editorial correction to this submission.
+    editorial_correction: RowSubmissionEditorialCorrectionView | None = None
 
 
 class RowRoundView(_View):
@@ -767,6 +780,7 @@ class RowChangeView(_View):
         "correction_reason_added",
         "question_asked",
         "question_answered",
+        "annotation_corrected",
     ]
     at: datetime
     task: str | None = None

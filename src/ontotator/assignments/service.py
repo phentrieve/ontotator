@@ -314,6 +314,12 @@ class TaskSummary:
     # A submitted translation review: the reviewer's decision, so My tasks
     # says more than "Submitted" (issue 472); None for other tasks.
     review_decision: ReviewDecisionCode | None = None
+    # Issue 688: set when a lead made a formal editorial correction to this
+    # task's latest submitted annotation.
+    editorial_corrected_at: datetime | None = None
+    editorial_correction_reason: str | None = None
+    editorial_corrected_by_label: str | None = None
+    editorial_correction_operations_count: int | None = None
     # R-26: a lead answered one of the owner's reports on this task since the
     # owner last opened it.
     report_answered: bool = False
@@ -2014,6 +2020,54 @@ class AssignmentService:
                     }
             saved = _last_saves(conn, user_id, [r["assignment_id"] for r in rows])
             first_assigned = _first_assigned(conn, rows)
+            # Issue 688: formal editorial corrections on submitted annotation tasks.
+            from ontotator.storage.plan_tables import (
+                SubmissionEditorialCorrectionRow,
+            )
+
+            submitted_ids = [
+                r["assignment_id"]
+                for r in rows
+                if r["status"] == "submitted" and r["task"] in ("annotate", "review")
+            ]
+            editorial_by_task: dict[int, dict[str, Any]] = {}
+            if submitted_ids:
+                for corr_row in conn.execute(
+                    select(
+                        AssignmentRow.id.label("assignment_id"),
+                        SubmissionEditorialCorrectionRow.corrected_at,
+                        SubmissionEditorialCorrectionRow.reason,
+                        SubmissionEditorialCorrectionRow.operations,
+                        UserRow.display_name,
+                        UserRow.pseudonym,
+                    )
+                    .join(
+                        SubmissionEditorialCorrectionRow,
+                        (
+                            SubmissionEditorialCorrectionRow.project_id
+                            == AssignmentRow.project_id
+                        )
+                        & (
+                            SubmissionEditorialCorrectionRow.submission_id
+                            == AssignmentRow.last_submission_id
+                        ),
+                    )
+                    .outerjoin(
+                        UserRow,
+                        UserRow.id == SubmissionEditorialCorrectionRow.corrected_by,
+                    )
+                    .where(AssignmentRow.id.in_(submitted_ids))
+                ).mappings():
+                    label = (corr_row["display_name"] or "").strip() or corr_row[
+                        "pseudonym"
+                    ]
+                    ops = corr_row["operations"] or []
+                    editorial_by_task[int(corr_row["assignment_id"])] = {
+                        "editorial_corrected_at": corr_row["corrected_at"],
+                        "editorial_correction_reason": corr_row["reason"],
+                        "editorial_corrected_by_label": label,
+                        "editorial_correction_operations_count": len(ops),
+                    }
             result = []
             for row in rows:
                 source = target = None
@@ -2081,6 +2135,7 @@ class AssignmentService:
                         second_review_additions=additions.get(row["assignment_id"]),
                         query_answered_at=query_answers.get(row["assignment_id"]),
                         review_decision=review_decisions.get(row["assignment_id"]),
+                        **editorial_by_task.get(row["assignment_id"], {}),
                     )
                 )
             return result

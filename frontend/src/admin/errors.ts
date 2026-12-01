@@ -258,6 +258,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   WORK_PLAN_INVALID: "Annotation needs an accepted translation.",
   NOT_IN_WORK_PLAN: "This language version is not planned for this task.",
   EDITORIAL_CORRECTION_NOT_AVAILABLE: "This typo fix cannot be saved. Reload the row to see its current state.",
+  ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE: "This submitted annotation cannot be editorially corrected right now.",
   QUERY_DECISION_NOT_AVAILABLE: "This query can no longer be decided here. Reload the row to see its current state.",
   QUESTION_ANSWER_NOT_AVAILABLE: "This question cannot be answered this way. Reload to see its current state.",
   QUESTION_PARTS_INVALID: "The question could not be sent. Check the quoted passage and the proposed wording.",
