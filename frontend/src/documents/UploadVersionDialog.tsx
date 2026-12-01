@@ -175,18 +175,32 @@ export function UploadVersionDialog({ row, version, projectKey, onUploaded, onCl
   const failure = refused ? <InlineMessage tone="warning">{refused}</InlineMessage> : error !== undefined && <ErrorNotice error={error} />;
   const close = busy ? undefined : onClose;
 
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const inputRadio = useRef<HTMLInputElement>(null);
+  const step = loadError !== undefined || blocked !== null ? "blocked" : checked !== null ? "review" : "input";
+  const prevStep = useRef(step);
+  // Issue 683: keep focus inside the dialog when the async preview switches to the blocked/error state or between steps.
+  useEffect(() => {
+    if (prevStep.current === step) return;
+    prevStep.current = step;
+    if (step === "blocked") closeButton.current?.focus();
+    else if (step === "review") saveButton.current?.focus();
+    else inputRadio.current?.focus();
+  }, [step]);
+
   if (loadError !== undefined || blocked !== null) {
-    return <Dialog open size="sm" title={title} onClose={onClose} returnFocus={returnFocus} footer={<Button onClick={onClose}>Close</Button>}>
+    return <Dialog open size="sm" title={title} onClose={onClose} returnFocus={returnFocus} initialFocus={closeButton} footer={<Button ref={closeButton} onClick={onClose}>Close</Button>}>
       {loadError !== undefined ? <ErrorNotice error={loadError} /> : <InlineMessage tone="warning">{blocked}</InlineMessage>}
     </Dialog>;
   }
 
   if (checked !== null) {
     const count = parts ? changedPassages(parts) : null;
-    return <Dialog open size="lg" title={title} onClose={close} returnFocus={returnFocus}
+    return <Dialog open size="lg" title={title} onClose={close} returnFocus={returnFocus} initialFocus={saveButton}
       footer={<>
         <Button disabled={busy} onClick={() => { setChecked(null); setError(undefined); }}>Back</Button>
-        <Button variant="primary" loading={busy} onClick={() => { void save(); }}>{`Save as v${next}`}</Button>
+        <Button ref={saveButton} variant="primary" loading={busy} onClick={() => { void save(); }}>{`Save as v${next}`}</Button>
       </>}>
       <div className="upload-version">
         <p className="upload-version-changes"><strong>{`Changes to ${short}`}</strong>{count !== null && ` · ${count} ${count === 1 ? "passage" : "passages"} changed`}</p>
@@ -214,7 +228,7 @@ export function UploadVersionDialog({ row, version, projectKey, onUploaded, onCl
       <span role="radiogroup" aria-label="Where the text comes from" className="segmented upload-version-input">
         {([["paste", "Paste text"], ["file", "Choose file"]] as const).map(([value, label]) =>
           <label key={value} className="segment" data-checked={input === value || undefined}>
-            <input type="radio" name={`${id}-input`} value={value} checked={input === value} disabled={busy} onChange={() => { setInput(value); setError(undefined); }} />
+            <input ref={value === "paste" ? inputRadio : undefined} type="radio" name={`${id}-input`} value={value} checked={input === value} disabled={busy} onChange={() => { setInput(value); setError(undefined); }} />
             {label}
           </label>)}
       </span>

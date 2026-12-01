@@ -4,7 +4,7 @@ import { labelFor, taskLabels } from "../app/labels";
 import type { ProjectDocumentsQuery, Route } from "../app/router";
 import { personLabel as identityLabel, type PersonRef } from "../app/identity";
 import { formatTime } from "../app/submissionLabels";
-import { Button, MenuButton, StatusBadge, type MenuItem, type StatusTone } from "../ui";
+import { Button, MenuButton, ReasonButton, StatusBadge, type MenuItem, type StatusTone } from "../ui";
 import { TranslationCorrectionAction } from "../variants/TranslationCorrectionAction";
 import { originLabels } from "../admin/variantMetadata";
 import { pausedWord, statusBadgeText, versionName } from "./labels";
@@ -47,6 +47,15 @@ export function acceptableVersion(row: Pick<DocumentRowView, "plan_row">, versio
   return version.is_newest_in_chain && version.translation_status != null && !["accepted", "reviewed"].includes(version.translation_status)
     && !isDiscarded(row, version);
 }
+
+/** Issue 683: an open translation review on any version of `version`'s chain (same rule as `work_plans._acceptable_version`). */
+export function hasOpenChainReview(row: Pick<DocumentRowView, "versions" | "work">, version: Pick<DocumentVersionView, "chain_id">): boolean {
+  const chainIds = new Set(row.versions.filter(entry => entry.chain_id === version.chain_id).map(entry => entry.document_id));
+  return row.work.some(item => item.task === "translation_review" && item.status !== "submitted" && chainIds.has(item.document_id));
+}
+
+/** Why "Accept this version…" is unavailable while a translation review is open on the chain. */
+export const ACCEPT_REVIEW_OPEN_REASON = "A translation review of this version is open. Withdraw it with Remove… in the reviewer’s row of the Translation part before you accept the version.";
 
 /** Issue 341 b: the newest accepted translation version the lead may correct, not discarded. */
 export function correctableVersion(row: Pick<DocumentRowView, "plan_row">, version: DocumentVersionView): boolean {
@@ -253,9 +262,16 @@ export const TextVersions = forwardRef<HTMLUListElement, TextVersionsProps>(func
         const upload = !!tools.onUploadVersion && uploadableVersion(row, version);
         // Issue 555: one edit action; the consequence is chosen inside. Without a choice it names the one way it takes.
         const edit = correct && typos && !!tools.onEditTranslation;
-        const other: (MenuItem & { aria: string })[] = [];
+        const other: (MenuItem & { aria: string; reason?: string | null })[] = [];
         if (tools.onAcceptVersion && acceptableVersion(row, version)) {
-          other.push({ id: "accept", ...VERSION_ACTIONS.accept, aria: `Accept ${fullName}…`, onSelect: () => tools.onAcceptVersion?.(row, version) });
+          const blocked = hasOpenChainReview(row, version) ? ACCEPT_REVIEW_OPEN_REASON : null;
+          other.push({
+            id: "accept",
+            ...VERSION_ACTIONS.accept,
+            ...(blocked ? { disabled: true, description: blocked, reason: blocked } : {}),
+            aria: `Accept ${fullName}…`,
+            onSelect: () => { if (!blocked) tools.onAcceptVersion?.(row, version); },
+          });
         }
         if (ask && tools.onRequestCorrection) other.push({ id: "ask", ...VERSION_ACTIONS.ask, aria: `Ask a reviewer to correct ${fullName}…`, onSelect: () => tools.onRequestCorrection?.(row, variant) });
         if (upload) other.push({ id: "upload", ...VERSION_ACTIONS.upload, aria: `Upload a corrected text for ${fullName}…`, onSelect: () => tools.onUploadVersion?.(row, version) });
@@ -271,9 +287,11 @@ export const TextVersions = forwardRef<HTMLUListElement, TextVersionsProps>(func
             </>}
           {/* A single other way stays a button; two or more go under "Other ways…" (rule of issue 556). */}
           {other.length === 1
-            ? <Button size="sm" aria-label={other[0].aria} onClick={other[0].onSelect}>{other[0].label}</Button>
+            ? (other[0].reason
+              ? <ReasonButton size="sm" aria-label={other[0].aria} reason={other[0].reason} onClick={() => undefined}>{other[0].label}</ReasonButton>
+              : <Button size="sm" aria-label={other[0].aria} onClick={other[0].onSelect}>{other[0].label}</Button>)
             : other.length > 1 && <MenuButton label={`Other ways to change ${fullName}`} buttonLabel="Other ways…"
-              items={other.map(({ aria: _aria, ...item }) => item)} />}
+              items={other.map(({ aria: _aria, reason: _reason, ...item }) => item)} />}
           {version.translation_status != null && tools.onShowTranslationReviews && <Button size="sm" aria-label={`Translation reviews for ${name}`} onClick={() => tools.onShowTranslationReviews?.(version.document_id, row)}>Translation reviews</Button>}
         </>;
       }

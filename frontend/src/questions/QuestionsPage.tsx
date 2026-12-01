@@ -12,6 +12,7 @@ import { tabId, Tabs } from "../ui/Tabs";
 import { AnswerQuestionDialog } from "./AnswerQuestionDialog";
 import { ANSWER_LABEL, ANSWERED_TOOK, openCount, QUESTIONS_PAGE_TITLE, resumedNote, taskNoun, TOOK_AT_ANSWER } from "./labels";
 import { NOTIFICATIONS_CHANGED } from "../notifications/notificationsEvents";
+import { notifyDocumentsChanged } from "../documents/documentsEvents";
 import { notifyQuestionsChanged, QUESTIONS_CHANGED } from "./questionsEvents";
 import "./questions.css";
 
@@ -122,8 +123,9 @@ export function QuestionsPage({ projectKey, question: targetId, onNavigate }: {
     {answering && <AnswerQuestionDialog question={answering} onClose={() => setAnswering(null)} onAnswered={done => {
       setAnswering(null);
       setQuestions(list => (list ?? []).map(q => q.report_id === done.report_id ? done : q));
-      // Issue 590: "Questions (n)" in the sidebar follows the Open tab.
+      // Issue 590: "Questions (n)" in the sidebar follows the Open tab; issue 683: answering a pausing question also updates "Documents (n)".
       notifyQuestionsChanged();
+      notifyDocumentsChanged();
       setNotice(done.took_proposed_text ? ANSWERED_TOOK : "Answer sent.");
     }} />}
     </div>

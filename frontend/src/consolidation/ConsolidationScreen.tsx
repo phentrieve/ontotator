@@ -57,7 +57,7 @@ export interface ConsolidationScreenProps {
    * Issue 597: the consolidator's task. Offers "Ask the lead…" in the header, quoting the selected text or the selected
    * group's passage, and lists the questions with the lead's answers beside the groups.
    */
-  askLead?: Pick<AssignmentView, "id" | "workflow_revision" | "active_round_id"> | null;
+  askLead?: (Pick<AssignmentView, "id" | "workflow_revision" | "active_round_id"> & { held?: boolean }) | null;
   /** A save was refused because the task is paused (it was paused while this screen was open): the caller reloads the task's state. */
   onTaskHeld?: () => void;
   /** The task's one-time guidelines notice, shown under the header (inside the screen's padding, as in CaseScreen). */
@@ -423,7 +423,7 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
         onNextOpen={() => { const next = nextOpenAfter(groups, selected); if (next) select(next, true); }} /></div>}
     </header>
     {props.notice}
-    {props.askLead && <TaskQuestionNotice state={questions} onShow={revealQuestions} />}
+    {props.askLead && <TaskQuestionNotice state={questions} held={!!props.askLead.held} onShow={revealQuestions} />}
     {view.consolidation_reason && <InlineMessage tone="info" live={false}><p className="cons-lead-reason">{consolidationReasonText(view.consolidation_reason)}</p></InlineMessage>}
     {view.annotators_hidden && <p className="field-hint cons-hidden-names">{HIDDEN_NAMES}</p>}
     {reason && !submitted && <InlineMessage tone="info">{reason}</InlineMessage>}

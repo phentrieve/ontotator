@@ -1948,4 +1948,31 @@ describe("text card (U3)", () => {
     await textCard("case-0201 de");
     await waitFor(() => expect(live().textContent).toBe("Showing case-0201 de"));
   });
+
+  it("issue 683: narrow viewport shows 'Show texts not in plan (N)', hides out-of-plan texts by default and excludes them from Select all", async () => {
+    window.localStorage.clear();
+    vi.stubGlobal("matchMedia", (media: string) => ({ matches: media === "(max-width: 699px)", media, addEventListener: () => {}, removeEventListener: () => {} }));
+    const planned = planRow("case-2", "de", stepOf("assign_annotation"));
+    const view = page([
+      group("case-1", [notInPlanRow("case-1", "en", { is_source: true }), notInPlanRow("case-1", "fr")]),
+      group("case-2", [planned]),
+    ]);
+    mockRows({ ...view, bar: { ...view.bar, shown: 3, all: 3, facets: { plan: { not_in_plan: 2, not_decided: 0, annotate: 1 } } } });
+    vi.spyOn(api, "documentRowKeys").mockResolvedValue({ keys: [{ case_id: "case-2", language: "de" }], cases: 1, total: 1, truncated: false });
+    renderPage();
+    const toggle = await screen.findByRole("checkbox", { name: "Show texts not in plan (2)" }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(screen.queryByRole("article", { name: "case-1 en" })).toBeNull();
+    expect(screen.queryByRole("article", { name: "case-1 fr" })).toBeNull();
+    expect(screen.getByRole("article", { name: "case-2 de" })).toBeTruthy();
+    expect(within(filterTools()).getByText("1 of 3")).toBeTruthy();
+    const selectAll = screen.getByRole("checkbox", { name: "Select the only filtered text" });
+    fireEvent.click(selectAll);
+    await waitFor(() => expect(api.documentRowKeys).toHaveBeenCalledWith("p", { filters: {}, active_only: true, sort: "case" }));
+    fireEvent.click(toggle);
+    expect(screen.getByRole("article", { name: "case-1 en" })).toBeTruthy();
+    expect(screen.getByRole("article", { name: "case-1 fr" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Select all 3 filtered texts" })).toBeTruthy();
+    window.localStorage.clear();
+  });
 });

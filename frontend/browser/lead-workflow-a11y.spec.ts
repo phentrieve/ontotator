@@ -43,7 +43,7 @@ const bar = (page: Page) => page.getByRole("region", { name: "Selection", exact:
 const toast = (page: Page) => page.locator(".ui-toast");
 const live = (page: Page) => page.locator(".documents-page > p[role=\"status\"]");
 /** The narrow case card's checkbox (cards keep their case header; the table has none). */
-const caseBox = (page: Page, caseId: string) => page.getByRole("checkbox", { name: `Select ${caseId} (3 texts)`, exact: true });
+const caseBox = (page: Page, caseId: string) => page.getByRole("checkbox", { name: `Select ${caseId} (2 texts)`, exact: true });
 const chip = (page: Page, flag: "Translation review" | "Annotate", caseId: string, language: string) =>
   page.getByRole("button", { name: textNamePattern(`${flag}, `, caseId, language) });
 /** The selection bar's actions (U4). */
@@ -194,7 +194,7 @@ test("390 px cards and floating selection bar", async ({ page }) => {
   expect(await overflow(page)).toMatchObject({ scrollWidth: 390, outside: [] });
 
   await caseBox(page, "case-0106").check();
-  await expect(bar(page).getByText("3 texts in 1 case selected", { exact: true })).toBeVisible();
+  await expect(bar(page).getByText("2 texts in 1 case selected", { exact: true })).toBeVisible();
   const box = (await bar(page).boundingBox())!;
   expect(await bar(page).evaluate(element => getComputedStyle(element).position)).toBe("fixed");
   // Floats at the bottom of the viewport.

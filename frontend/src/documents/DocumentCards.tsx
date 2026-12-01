@@ -45,6 +45,10 @@ export interface DocumentCardsProps {
   empty?: ReactNode;
   /** Case and text checkboxes (VD4); the page owns the selection. */
   selection?: TableSelection;
+  /** True while texts not in plan are shown as muted cards (issue 683: off by default, matching DocumentsTable). */
+  showNotInPlan?: boolean;
+  /** "Add to plan…" of a text outside the plan. */
+  onAddToPlan?: (row: DocumentRowView) => void;
 }
 
 interface DocumentCardProps extends Omit<DocumentCardsProps, "page" | "busy" | "empty" | "selection" | "activeKey"> {
@@ -118,7 +122,7 @@ function WaitingOnLine({ row }: { row: DocumentRowView }): JSX.Element {
   return <span className="documents-waiting-on">Waiting on: {value}</span>;
 }
 
-function DocumentCard({ row, group, projectKey, query, active: current, onOpenPanel, stageActions, me, renderRowNotice, rowBadge, onAction, onNavigate, select, translations = true }: DocumentCardProps): JSX.Element {
+function DocumentCard({ row, group, projectKey, query, active: current, onOpenPanel, stageActions, me, renderRowNotice, rowBadge, onAction, onNavigate, onAddToPlan, select, translations = true }: DocumentCardProps): JSX.Element {
   const headingId = documentsRowId(row.case_id, row.language, "header");
   const name = rowName(row);
   const badge = rowBadge?.(row);
@@ -150,7 +154,7 @@ function DocumentCard({ row, group, projectKey, query, active: current, onOpenPa
         <WaitingOnLine row={row} />
         <span className="document-card-activity"><LastActivityCell iso={row.last_activity_at} /></span>
       </div>
-      <RowActionCell row={row} onAction={onAction} onNavigate={onNavigate} block />
+      <RowActionCell row={row} onAction={onAction} onNavigate={onNavigate} onAddToPlan={onAddToPlan} block />
       <div className="document-card-line document-card-actions">
         <RowOpenLinks row={row} projectKey={projectKey} query={query} onNavigate={onNavigate} />
         {onOpenPanel && <button type="button" id={documentsRowId(row.case_id, row.language, "details")} className="documents-details-button target-min"
@@ -161,25 +165,28 @@ function DocumentCard({ row, group, projectKey, query, active: current, onOpenPa
   );
 }
 
-export function DocumentCards({ page, busy, empty, query, selection, activeKey = null, onOpenPanel, ...rest }: DocumentCardsProps): JSX.Element {
-  const order = useMemo(() => page.groups.flatMap(group => group.rows.map(rowKeyOf)), [page.groups]);
-  if (page.groups.length === 0) return <div className="document-cards-empty">{empty}</div>;
+export function DocumentCards({ page, busy, empty, query, selection, activeKey = null, onOpenPanel, showNotInPlan = false, onAddToPlan, ...rest }: DocumentCardsProps): JSX.Element {
+  const groups = useMemo(() => page.groups
+    .map(group => ({ group, rows: showNotInPlan ? group.rows : group.rows.filter(isActiveRow) }))
+    .filter(entry => entry.rows.length > 0), [page.groups, showNotInPlan]);
+  const order = useMemo(() => groups.flatMap(entry => entry.rows.map(rowKeyOf)), [groups]);
+  if (groups.length === 0) return <div className="document-cards-empty">{empty}</div>;
   return (
     <ul className="document-cards" aria-label="Documents" aria-busy={busy || undefined}>
-      {page.groups.map(group => {
-        const keys = group.rows.map(rowKeyOf);
+      {groups.map(({ group, rows }) => {
+        const keys = rows.map(rowKeyOf);
         const state = selection?.caseState(keys) ?? "none";
         return (
           <li key={group.case_id} className="document-case-card">
             <div className="document-case-card-head">
-              {selection && <input type="checkbox" className="document-case-card-select checkbox-target" aria-label={`Select ${group.case_id} (${group.rows.length === 1 ? "1 text" : `${group.rows.length} texts`})`}
+              {selection && <input type="checkbox" className="document-case-card-select checkbox-target" aria-label={`Select ${group.case_id} (${rows.length === 1 ? "1 text" : `${rows.length} texts`})`}
                 ref={element => { if (element) element.indeterminate = state === "some"; }}
                 checked={state === "all"} onChange={() => undefined}
                 onClick={event => selection.selectCase(keys, selectModeOf(event), order)} />}
               <h3 id={documentsGroupId(group.case_id)} tabIndex={-1} className="document-case-card-title">{caseHeaderText(group)}</h3>
             </div>
-            {group.rows.map(row => (
-              <DocumentCard key={rowKeyOf(row)} {...rest} onOpenPanel={onOpenPanel} row={row} group={group} query={query} active={rowKeyOf(row) === activeKey}
+            {rows.map(row => (
+              <DocumentCard key={rowKeyOf(row)} {...rest} onOpenPanel={onOpenPanel} onAddToPlan={onAddToPlan} row={row} group={group} query={query} active={rowKeyOf(row) === activeKey}
                 select={selection ? { checked: selection.keys.has(rowKeyOf(row)), onSelect: mode => selection.select(rowKeyOf(row), mode, order) } : undefined} />
             ))}
           </li>

@@ -8,6 +8,8 @@ import { AnswerQuestionDialog } from "../../src/questions/AnswerQuestionDialog";
 import { AskLeadDialog } from "../../src/questions/AskLeadDialog";
 import { QuestionItem, TaskQuestionList } from "../../src/questions/TaskQuestionList";
 import { QuestionsPage } from "../../src/questions/QuestionsPage";
+import { DOCUMENTS_CHANGED } from "../../src/documents/documentsEvents";
+import { QUESTIONS_CHANGED } from "../../src/questions/questionsEvents";
 import type { TaskQuestions } from "../../src/questions/useTaskQuestions";
 import { askConsequence, ASK_NAMES_PROBLEM, PROBLEM_NAMES_ASK, questionStatus } from "../../src/questions/labels";
 import { ProblemReportForm } from "../../src/tasks/ProblemReportForm";
@@ -256,4 +258,27 @@ it("without an entry of its own the list shows nothing until a question is asked
   expect(screen.getByRole("heading", { name: "Questions to the lead" })).toBeTruthy();
   expect(screen.getByText("No, it is not negated.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Ask the lead…" })).toBeNull();
+});
+
+it("notifies both Questions and Documents when answering a question on QuestionsPage (issue 683)", async () => {
+  const paused = question({ report_id: "q-pause", reason: "Need help?", pauses: true, assignment_id: 4, holds: [hold()] });
+  const answered = question({ ...paused, state: "resolved", answer: "Use the full form.", answered_at: "2026-11-20T10:15:00Z", holds: [hold({ active: false })] });
+  vi.spyOn(api, "listQuestions").mockResolvedValue([paused]);
+  vi.spyOn(api, "actOnProblemReport").mockResolvedValue(answered);
+  const questionsListener = vi.fn();
+  const documentsListener = vi.fn();
+  window.addEventListener(QUESTIONS_CHANGED, questionsListener);
+  window.addEventListener(DOCUMENTS_CHANGED, documentsListener);
+  try {
+    render(<QuestionsPage projectKey="p" onNavigate={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Answer…" }));
+    fireEvent.change(screen.getByRole("textbox", { name: /Your answer/ }), { target: { value: "Use the full form." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+    await waitFor(() => expect(api.actOnProblemReport).toHaveBeenCalled());
+    expect(questionsListener).toHaveBeenCalledTimes(1);
+    expect(documentsListener).toHaveBeenCalledTimes(1);
+  } finally {
+    window.removeEventListener(QUESTIONS_CHANGED, questionsListener);
+    window.removeEventListener(DOCUMENTS_CHANGED, documentsListener);
+  }
 });

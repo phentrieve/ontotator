@@ -160,9 +160,17 @@ export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, hea
   const noQualification = unqualified || failure?.kind === "qualification";
   const blocked = unconfirmed || unavailable !== null || noQualification;
 
-  // Rule 6 of docs/design.md › Panels and actions: in its own dialog, focus starts on the primary action.
+  // Rule 6 of docs/design.md › Panels and actions: in its own dialog, focus starts on the primary action — unless it is
+  // blocked, in which case focus moves to the missing-languages checkbox or Cancel so a greyed Open does not trap focus
+  // or pop open its tooltip on arrival (issue 683).
   const primary = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const languageCheck = useRef<HTMLInputElement>(null);
   useEffect(() => { (inDialog ? primary : heading).current?.focus(); }, [inDialog]);
+  useEffect(() => {
+    if (!inDialog || !blocked || document.activeElement !== primary.current) return;
+    (unconfirmed ? languageCheck.current : cancel.current)?.focus();
+  }, [inDialog, blocked, unconfirmed]);
   // Issue 341 b: the consequences for the work on an accepted version (or its rejected correction), before saving.
   // Issue 629: loaded for every correction, for the missing languages; its failure is shown only where the
   // consequences depend on it (an accepted version or its correction), else start reports what is wrong.
@@ -201,7 +209,7 @@ export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, hea
     </InlineMessage>}
     {unavailable && <InlineMessage tone="warning"><span id={`${id}-unavailable`}>{unavailable}</span></InlineMessage>}
     {previewError !== undefined && <ErrorNotice error={previewError} />}
-    {missing !== null && <Checkbox id={`${id}-language`} label={`Correct despite missing ${missing.join(", ")} in your profile`}
+    {missing !== null && <Checkbox ref={languageCheck} id={`${id}-language`} label={`Correct despite missing ${missing.join(", ")} in your profile`}
       checked={confirmLanguage} onChange={event => setConfirmLanguage(event.target.checked)} />}
     {noQualification && <InlineMessage tone="warning">
       <span id={`${id}-qualification`}>A translation review records your qualification. Your profile has none yet.</span>{" "}
@@ -210,7 +218,7 @@ export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, hea
     {failure?.kind === "not_available" && <InlineMessage tone="warning">{failure.text}</InlineMessage>}
     {failure?.kind === "error" && <ErrorNotice error={failure.error} />}
     <div className="documents-resolve-actions">
-      <Button size="sm" onClick={onCancel}>Cancel</Button>
+      <Button ref={cancel} size="sm" onClick={onCancel}>Cancel</Button>
       {/* Rule 4 of docs/design.md › Panels and actions: a greyed Open names its reason as description and tooltip, not as a
           line. A missing qualification or a refusal is already said in the notice above; the button points to it. */}
       <ReasonButton ref={primary} size="sm" variant="primary" loading={busy} aria-disabled={blocked || busy ? true : undefined}

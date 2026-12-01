@@ -1255,3 +1255,46 @@ def test_own_review_output_grants_only_current_exact_metadata(case_env, change):
             stale.get_variant("proj", created_id)
     else:
         assert stale.get_variant("proj", created_id).document_id == created_id
+
+
+def test_submitted_review_previous_reviews_excludes_newer_reviews(case_env):
+    """Issue 683: opening an earlier submitted review lists only older reviews, never newer ones."""
+    env = case_env
+
+    def submit_review(client, user: str, decision: str, rationale: str | None = None):
+        row = assigned(env, username=user, document=CORRECTED)
+        client.patch("/api/v1/me/profile", json={"qualification": "Clinical reviewer"})
+        url = f"/api/v1/translation-reviews/{row['id']}"
+        opened = client.get(url).json()
+        form: dict[str, object] = {
+            "decision": decision,
+            "clinical_change": decision == "rejected",
+        }
+        if decision == "rejected":
+            form["categories"] = ["omission"]
+        if rationale is not None:
+            form["rationale"] = rationale
+        saved = client.put(
+            url + "/draft",
+            json={"expected_revision": 0, "text": opened["text"], "form": form},
+        )
+        assert saved.status_code == 200, saved.text
+        submitted = client.post(url + "/submit", json={"expected_revision": 1})
+        assert submitted.status_code == 200, submitted.text
+        return url, submitted.json()["id"]
+
+    # Three reviews on the same version; a lead reviewer (VIEW_ALL_DOCUMENTS) opens the middle one.
+    lead_rev = logged_in(
+        env.app, "lead_rev", projects={"proj": ["lead", "annotator"]}, assignments=[]
+    )
+    bob = logged_in(env.app, "bob", projects={"proj": ["annotator"]}, assignments=[])
+    _, first_id = submit_review(env.alice, "alice", "rejected", "First review")
+    middle_url, middle_id = submit_review(
+        lead_rev, "lead_rev", "rejected", "Second review"
+    )
+    _, newer_id = submit_review(bob, "bob", "accepted_unchanged")
+
+    reopened = lead_rev.get(middle_url).json()
+    assert reopened["submitted_record"]["id"] == middle_id
+    assert [r["id"] for r in reopened["previous_reviews"]] == [first_id]
+    assert newer_id not in [r["id"] for r in reopened["previous_reviews"]]

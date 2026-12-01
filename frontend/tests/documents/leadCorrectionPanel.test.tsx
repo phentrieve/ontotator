@@ -206,3 +206,16 @@ it("a rejected correction of an accepted version: the next correction is reviewe
   // Rule 2 (issue 591): the step repeats the label that opened it.
   expect(screen.getByRole("heading", { name: "Correct it myself (reviewed again), case-0101 de" })).toBeTruthy();
 });
+
+it("issue 683: in a dialog, blocked Open moves initial focus to the language checkbox or Cancel", async () => {
+  vi.spyOn(api, "getLeadCorrectionPreview").mockResolvedValueOnce(preview({ missing_languages: ["es"] }));
+  render(<LeadCorrectionPanel row={acceptedRow()} projectKey="p" documentId="case-0101-de" inDialog onNavigate={vi.fn()} onCancel={vi.fn()} />);
+  const checkbox = await screen.findByRole("checkbox", { name: "Correct despite missing es in your profile" });
+  await waitFor(() => expect(document.activeElement).toBe(checkbox));
+  cleanup();
+
+  vi.spyOn(api, "getLeadCorrectionPreview").mockResolvedValueOnce(preview({ available: false, reason: "review_open" }));
+  render(<LeadCorrectionPanel row={acceptedRow()} projectKey="p" documentId="case-0101-de" inDialog onNavigate={vi.fn()} onCancel={vi.fn()} />);
+  await screen.findByText(/A translation review of this version is open/);
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" })));
+});

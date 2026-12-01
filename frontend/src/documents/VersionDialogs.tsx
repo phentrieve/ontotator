@@ -16,6 +16,7 @@ import { ErrorNotice } from "../admin/ErrorNotice";
 import { Button, Dialog, InlineMessage, Textarea } from "../ui";
 import { ReasonButton } from "../ui/Help";
 import { LeadCorrectionPanel } from "./LeadCorrectionPanel";
+import { ACCEPT_REVIEW_OPEN_REASON, hasOpenChainReview } from "./TextVersions";
 import { versionName } from "./labels";
 
 /** "de v2", or "{chain name} v2" with parallel roots. */
@@ -90,7 +91,7 @@ const NOT_ACCEPTABLE: Readonly<Record<string, string>> = {
   accepted: "This version is already accepted. Reload the row to see its current state.",
   reviewed: "This version was reviewed in Ontotator. Reload the row to see its current state.",
   discarded: "This translation was discarded. Reload the row to see its current state.",
-  review_open: "A translation review of this version is open. Withdraw it with Remove… in the reviewer’s row of the Translation part before you accept the version.",
+  review_open: ACCEPT_REVIEW_OPEN_REASON,
 };
 
 function refusalText(error: unknown): string | null {
@@ -125,6 +126,13 @@ export function AcceptVersionDialog({ row, version, projectKey, onAccepted, onCl
   const missing = !reason.trim();
   /** Focus at open: the Reason field, not its (?) before it. */
   const reasonField = useRef<HTMLTextAreaElement>(null);
+
+  if (hasOpenChainReview(row, version)) {
+    return <Dialog open size="sm" title={`Accept ${label}`} onClose={onClose} returnFocus={returnFocus}
+      footer={<Button onClick={onClose}>Close</Button>}>
+      <InlineMessage tone="warning">{NOT_ACCEPTABLE.review_open}</InlineMessage>
+    </Dialog>;
+  }
 
   const accept = async () => {
     if (writing.current || missing) return;

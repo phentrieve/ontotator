@@ -380,6 +380,7 @@ WORK_KEYS = {
     "round_state",
     "lead_correction",
     "moved_to_version",
+    "moved_at",
     "assigned_at",
     "assigned_by",
     "annotation_mode",
@@ -608,3 +609,65 @@ def test_final_kind_is_unknown_when_the_selected_submission_fact_is_missing(
     final = build_row(facts, CASE, "de")["final"]
     assert final["submission_id"] == "german"
     assert final["kind"] is None and final["author_label"] is None
+
+
+def test_task_on_hold_note_carries_question_report_details(case_env):
+    """Issue 683: a pause from a translation-review question exposes kind, created_at and reporter."""
+    env = case_env
+    work = assigned(env, document=CORRECTED)
+    created = env.alice.post(
+        f"/api/v1/assignments/{work['id']}/problem-reports",
+        json={
+            "request_id": "question-pause-1",
+            "expected_workflow_revision": work["workflow_revision"],
+            "reason": "Is the short form meant?",
+            "kind": "question",
+            "pause": True,
+        },
+    )
+    assert created.status_code == 200, created.text
+    report_id = created.json()["report_id"]
+    de = de_row(env)
+    (hold,) = [n for n in de["notes"] if n["code"] == "TASK_ON_HOLD"]
+    assert hold["report_id"] == report_id
+    assert hold["assignment_id"] == work["id"]
+    assert hold["report"] is not None
+    assert hold["report"]["report_id"] == report_id
+    assert hold["report"]["kind"] == "question"
+    assert hold["report"]["created_at"] is not None
+    assert hold["report"]["reporter"]["pseudonym"] == alice_label(env)
+
+
+def test_moved_work_exposes_moved_at_from_resolution(case_env):
+    """Issue 683: text-version moves carry decided_at as moved_at for History ordering."""
+    from datetime import UTC, datetime
+
+    from ontotator.application.document_rows import ResolutionFact
+
+    env = case_env
+    work = assigned(env, document=TARGET)
+    moved_at = datetime(2026, 11, 20, 15, 45, tzinfo=UTC)
+    facts = facts_of(env)
+    revoked = [
+        replace(a, revoked=True) if a.assignment_id == work["id"] else a
+        for a in facts.assignments
+    ]
+    facts = replace(
+        facts,
+        assignments=revoked,
+        resolutions=[
+            *facts.resolutions,
+            ResolutionFact(
+                assignment_id=work["id"],
+                submission_id=None,
+                resolution="moved",
+                from_document_id=TARGET,
+                to_document_id=CORRECTED,
+                decided_at=moved_at,
+            ),
+        ],
+    )
+    de = build_row(facts, CASE, "de")
+    (moved,) = [w for w in de["moved_work"] if w["assignment_id"] == work["id"]]
+    assert moved["moved_to_version"] == 2
+    assert moved["moved_at"] == moved_at
