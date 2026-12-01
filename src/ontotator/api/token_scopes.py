@@ -250,6 +250,7 @@ ROUTE_SCOPES: Mapping[tuple[str, str], RouteScope] = {
     ("PUT", f"{P}/final-selections"): "project-admin",
     ("POST", f"{P}/final-selections/withdraw"): "project-admin",
     ("POST", f"{P}/final-selections/accept-agreeing"): "project-admin",
+    ("POST", f"{P}/final-selections/accept-single"): "project-admin",
     ("POST", f"{P}/final-selections/bulk-change"): "project-admin",
     ("POST", f"{P}/final-selections/bulk-change/undo"): "project-admin",
     # Agreement behind the final results (issue 353): leads, like the export.

@@ -166,6 +166,8 @@ export type BulkUndoView = components["schemas"]["BulkUndoView"];
 export type BulkUndoResult = components["schemas"]["BulkUndoResult"];
 export type AcceptAgreeingRequest = Defaulted<components["schemas"]["AcceptAgreeingRequest"], "preview">;
 export type AcceptAgreeingView = components["schemas"]["AcceptAgreeingView"];
+export type AcceptSingleRequest = Defaulted<components["schemas"]["AcceptSingleRequest"], "preview" | "summary_only">;
+export type AcceptSingleView = components["schemas"]["AcceptSingleView"];
 export type BulkChangeFinalRequest = Defaulted<components["schemas"]["BulkChangeFinalRequest"], "rule">;
 export type BulkChangeFinalView = components["schemas"]["BulkChangeFinalView"];
 export type BulkChangeFinalUndoView = components["schemas"]["BulkChangeFinalUndoView"];
@@ -560,6 +562,8 @@ export class ApiClient {
   async bulkStartRound(key: string, body: BulkStartRoundRequest, signal?: AbortSignal): Promise<BulkTaskActionView> { return this.request(`/api/v1/projects/${encodeURIComponent(key)}/bulk-task-actions/start-round`, { method: "POST", body: JSON.stringify(body), signal }); }
   /** Accept every agreeing text without a final result, of the project or of the selected `rows`: preview, or apply with the preview's token (lead only, issues 354, 336). */
   async acceptAgreeing(key: string, body: AcceptAgreeingRequest, signal?: AbortSignal): Promise<AcceptAgreeingView> { return this.request(`/api/v1/projects/${encodeURIComponent(key)}/final-selections/accept-agreeing`, { method: "POST", body: JSON.stringify(body), signal }); }
+  /** Accept the only submission of texts without a final result: preview, or apply with the preview's token (lead only, issue 687). */
+  async acceptSingle(key: string, body: AcceptSingleRequest, signal?: AbortSignal): Promise<AcceptSingleView> { return this.request(`/api/v1/projects/${encodeURIComponent(key)}/final-selections/accept-single`, { method: "POST", body: JSON.stringify(body), signal }); }
   /** Bulk Change final… of the selected texts by a rule (newest submission): preview, or apply with the preview's token (lead only, issue 336). */
   async bulkChangeFinal(key: string, body: BulkChangeFinalRequest, signal?: AbortSignal): Promise<BulkChangeFinalView> { return this.request(`/api/v1/projects/${encodeURIComponent(key)}/final-selections/bulk-change`, { method: "POST", body: JSON.stringify(body), signal }); }
   /** Undoes a bulk Change final… by the `undo.id` of its apply: every text gets its earlier final result back, or none (409 `BULK_UNDO_STALE` with the preview in `details`). */

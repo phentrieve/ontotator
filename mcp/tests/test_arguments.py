@@ -140,6 +140,10 @@ async def test_every_tool_with_confirm_names_its_selection(
             {"report_id": "r1", "action": "resume", "assignment_ids": [3, 4]},
             "assignment_ids [3, 4], report_id 'r1'",
         ),
+        (
+            {"project": "p", "case_ids": None, "annotators": ["anno"]},
+            "all texts of project 'p', annotators ['anno']",
+        ),
         ({"project": "p", "undo_id": 7, "confirm": True}, "project 'p', undo_id 7"),
     ],
 )
@@ -184,6 +188,12 @@ BULK_TOOLS: list[tuple[str, str, str, dict[str, Any]]] = [
         {"reason": "Check"},
     ),
     ("release_texts", f"{P}/text-pauses/release", "TextPauseActionView", {}),
+    (
+        "accept_single_submissions",
+        f"{P}/final-selections/accept-single",
+        "AcceptSingleView",
+        {},
+    ),
     (
         "change_final_results",
         f"{P}/final-selections/bulk-change",

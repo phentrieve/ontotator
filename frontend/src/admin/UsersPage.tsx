@@ -122,6 +122,8 @@ const VIA_LABELS: Readonly<Record<string, string>> = {
   bulk_change_mode: "More actions › Change mode…",
   bulk_change_final: "More actions › Change final…",
   bulk_change_final_undo: "Undo of Change final…",
+  bulk_accept_single: "More actions › Accept single submissions…",
+  bulk_accept_single_undo: "Undo of Accept single submissions…",
   accept_agreeing: "More actions › Accept agreeing results…",
 };
 /**

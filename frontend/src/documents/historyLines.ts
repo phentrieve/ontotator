@@ -229,7 +229,12 @@ export function historyLines(row: DocumentRowView, submissions: readonly RowSubm
         push("final", `Final: ${changeText(`changed from ${resultName(change.from_result)} to ${resultName(change.to_result)}${byText(change.by)}`, when)}`);
         break;
       case "final_restored":
-        push("final", `Final: ${changeText(`change undone${byText(change.by)}, ${resultName(change.to_result)} is final again`, when)}`);
+        push("final", `Final: ${changeText(
+          change.to_result
+            ? `change undone${byText(change.by)}, ${resultName(change.to_result)} is final again`
+            : `acceptance undone${byText(change.by)}, no final result again`,
+          when,
+        )}`);
         break;
       // Issue 464, review 2 F6: every pause and its release stay, also after the release.
       case "text_paused":

@@ -4,7 +4,7 @@ import { ErrorNotice } from "../admin/ErrorNotice";
 import { plural } from "../app/labels";
 import { Button, Checkbox, Dialog, InlineMessage } from "../ui";
 import { GroupLine } from "./BulkTaskDialog";
-import { finalApplyLabel, finalConsequences, finalCount, finalGroups, finalSummaryLabel, finalSummaryText, FINAL_TITLES, type FinalAction, type FinalPreview } from "./bulkFinalModel";
+import { finalApplyLabel, finalConsequences, finalCount, finalGroups, finalSummaryLabel, finalSummaryText, FINAL_TITLES, singleAuthors, singleGuidelinesText, SINGLE_UNREVIEWED_WARNING, type FinalAction, type FinalPreview } from "./bulkFinalModel";
 
 export interface BulkFinalDialogProps {
   projectKey: string;
@@ -45,9 +45,9 @@ export function BulkFinalDialog({ projectKey, action, rows, onClose, onApplied }
   const rowsKey = JSON.stringify(rows);
   const send = async (body: { preview: true } | { preview_token: string }, signal?: AbortSignal): Promise<FinalPreview> => {
     const request = { rows: [...rows], ...body };
-    return action === "accept"
-      ? { action, data: await api.acceptAgreeing(projectKey, request, signal) }
-      : { action, data: await api.bulkChangeFinal(projectKey, { ...request, rule: "newest_submission" }, signal) };
+    if (action === "accept") return { action, data: await api.acceptAgreeing(projectKey, request, signal) };
+    if (action === "accept_single") return { action, data: await api.acceptSingle(projectKey, request, signal) };
+    return { action, data: await api.bulkChangeFinal(projectKey, { ...request, rule: "newest_submission" }, signal) };
   };
 
   useEffect(() => {
@@ -100,12 +100,19 @@ export function BulkFinalDialog({ projectKey, action, rows, onClose, onApplied }
       {notice && <InlineMessage tone="info">{notice}</InlineMessage>}
       {!confirming && (action === "accept"
         ? <p className="bulk-rule"><strong>Rule:</strong> a text without a final result gets one when at least two annotations are submitted, nothing else is open on it and all findings agree in full.</p>
-        : <p className="bulk-rule"><strong>Rule:</strong> a text&apos;s final result is replaced by its newest submission on the current version when that was submitted after the final result was chosen and is a consolidation, the only submission, or an annotation that agrees in full with the others.</p>)}
+        : action === "accept_single"
+          ? <p className="bulk-rule"><strong>Rule:</strong> a text without a final result gets its only submission on the current version when annotation is planned, no problem report is open, no work is open or paused, and it is not a consolidation.</p>
+          : <p className="bulk-rule"><strong>Rule:</strong> a text&apos;s final result is replaced by its newest submission on the current version when that was submitted after the final result was chosen and is a consolidation, the only submission, or an annotation that agrees in full with the others.</p>)}
+      {!confirming && preview?.action === "accept_single" && count > 0 && <InlineMessage tone="warning">{SINGLE_UNREVIEWED_WARNING}</InlineMessage>}
       {!preview && previewError === undefined && <p className="field-hint">{CHECKING}</p>}
       {previewError !== undefined && <><ErrorNotice error={previewError} /><Button size="sm" onClick={() => setReload(value => value + 1)}>Retry</Button></>}
       {preview && groups.length > 0 && <ul className="bulk-groups" aria-label="Preview">
         {groups.filter(group => !confirming || group.tone === "change").map(group => <GroupLine key={group.id} group={group} id={`${ids}-${group.id}`} />)}
       </ul>}
+      {!confirming && preview?.action === "accept_single" && count > 0 && <div className="bulk-single-breakdown">
+        {(preview.data.by_annotator?.length ?? 0) > 0 && <p className="field-hint"><strong>By annotator:</strong> {singleAuthors(preview.data.by_annotator ?? [])}</p>}
+        {(preview.data.by_guideline_version?.length ?? 0) > 0 && <p className="field-hint"><strong>By guideline version:</strong> {singleGuidelinesText(preview.data)}</p>}
+      </div>}
       {preview && <p className="work-plan-summary" aria-live="polite"><strong>{finalSummaryLabel(action)}</strong> {finalSummaryText(preview, rows.length)}</p>}
       {confirming && preview && <div className="work-plan-confirm">
         <div className="work-plan-warning">

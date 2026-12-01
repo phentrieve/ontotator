@@ -128,6 +128,11 @@ def _arguments(folder: Path) -> dict[str, dict[str, Any]]:
             "confirm": True,
             "preview_token": PT_A,
         },
+        "accept_single_submissions": {
+            "project": "p",
+            "confirm": True,
+            "preview_token": PT_A,
+        },
         "change_final_results": {
             "project": "p",
             "texts": [{"case_id": "c", "language": "en"}],

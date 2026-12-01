@@ -44,11 +44,13 @@ from ontotator.storage.final_tables import (
     FinalSelectionEventRow,
     FinalSelectionRow,
 )
+from ontotator.storage.guidelines import guideline_facts
 from ontotator.storage.live_submissions import live_submission
 from ontotator.storage.proposal_reads import stored_facts
 from ontotator.storage.tables import (
     DocumentRow,
     JobRow,
+    ProjectMembershipRow,
     ProjectRow,
     SubmissionRow,
     TranslationReviewRow,
@@ -141,6 +143,23 @@ CHANGE_SKIPS = {
     "own_result": "The newest submission is your own; in this project another"
     " lead must choose it.",
     "differ": "The submissions differ: compare or consolidate first.",
+}
+
+
+# Why bulk Accept single submissions… leaves a text out (#687), with the words
+# the dialog and the MCP tool show.
+SINGLE_SKIPS = {
+    "has_final": "Already has a final result: use Change final… to replace it.",
+    "not_in_plan": "Annotation is off for this text in the work plan.",
+    "open_report": "An open problem report is on this text; decide it first.",
+    "open_work": "Other work on the text is still open or paused.",
+    "nothing_submitted": "Nothing is submitted on the current version of the text.",
+    "consolidation": "The text has a consolidation; accept it on Documents.",
+    "several_submissions": "More than one submission on the current version: use"
+    " Accept agreeing results… or compare them on Documents.",
+    "own_result": "The only submission is your own; in this project another"
+    " lead must choose it.",
+    "other_annotator": "The only submission is by another annotator.",
 }
 
 
@@ -825,6 +844,374 @@ class FinalResultService:
             }
             undo = final_change_undo.record_applied(
                 conn, self.actor, key, pid, found["changes"], previous, results
+            )
+            return found | {"applied": True, "undo": undo}
+
+    def _resolve_annotators(
+        self, conn: Connection, pid: int, annotators: list[str]
+    ) -> tuple[set[str], list[str]]:
+        """Resolve requested usernames or pseudonyms to submission pseudonyms
+        within this project, returning ``(allowed_pseudonyms, unknown)``."""
+        wanted = list(dict.fromkeys(annotators))
+        by_username: dict[str, str] = {}
+        member_pseudonyms: set[str] = set()
+        for username, pseudonym in conn.execute(
+            select(UserRow.username, UserRow.pseudonym)
+            .join(ProjectMembershipRow, ProjectMembershipRow.user_id == UserRow.id)
+            .where(ProjectMembershipRow.project_id == pid)
+            .distinct()
+        ).tuples():
+            by_username[username] = pseudonym
+            member_pseudonyms.add(pseudonym)
+        submission_pseudonyms = set(
+            conn.execute(
+                select(SubmissionRow.annotator_id)
+                .where(
+                    SubmissionRow.project_id == pid,
+                    SubmissionRow.annotator_id.in_(wanted),
+                    live_submission(),
+                )
+                .distinct()
+            ).scalars()
+        )
+        allowed: set[str] = set()
+        unknown: list[str] = []
+        for name in wanted:
+            if name in by_username:
+                allowed.add(by_username[name])
+            elif name in member_pseudonyms or name in submission_pseudonyms:
+                allowed.add(name)
+            else:
+                unknown.append(name)
+        return allowed, unknown
+
+    def _single(
+        self,
+        conn: Connection,
+        key: str,
+        pid: int,
+        *,
+        case_ids: list[str] | None,
+        rows: list[RowKey] | None,
+        annotators: list[str] | None,
+        summary_only: bool,
+    ) -> dict[str, Any]:
+        """Which texts ``accept_single`` would make final now (#687).
+
+        A text qualifies when it has no final result, has annotation planned,
+        has no open problem report, has no open or held task (nor a lead
+        pause), has exactly one eligible submission on its current version
+        which is not a consolidation and not forbidden as the caller's own
+        result, and matches ``annotators`` when given. The number of
+        statements does not grow with the number of texts.
+        """
+        assert self.actor.user_id is not None
+        facts = load_facts(conn, self.repo, key, pid, self.actor.user_id, scope="panel")
+        ctx = page_context(facts)
+        unknown_rows: list[dict[str, str]] = []
+        unknown_case_ids: list[str] = []
+        if rows is not None:
+            unique_rows = list(dict.fromkeys(rows))
+            found = [
+                (row.case_id, row.language)
+                for row in unique_rows
+                if (row.case_id, row.language) in ctx.by_row
+            ]
+            unknown_rows = [
+                {"case_id": row.case_id, "language": row.language}
+                for row in unique_rows
+                if (row.case_id, row.language) not in ctx.by_row
+            ]
+        elif case_ids is not None:
+            wanted_cases = set(case_ids)
+            unknown_case_ids = sorted(
+                wanted_cases - {case_id for case_id, _ in ctx.by_row}
+            )
+            found = [
+                (case_id, language)
+                for case_id, language in sorted(ctx.by_row)
+                if case_id in wanted_cases
+            ]
+        else:
+            found = sorted(ctx.by_row)
+
+        allowed_pseudonyms: set[str] | None = None
+        unknown_annotators: list[str] = []
+        if annotators is not None:
+            allowed_pseudonyms, unknown_annotators = self._resolve_annotators(
+                conn, pid, annotators
+            )
+
+        skipped: list[dict[str, Any]] = []
+        candidates: list[tuple[tuple[str, str], document_row_panel.Candidate]] = []
+        for case_id, language in found:
+            row = build_row(facts, case_id, language, ctx=ctx)
+            ref = {"case_id": case_id, "language": language}
+            if row["final"] is not None:
+                skipped.append(ref | {"reason": "has_final"})
+            elif not row["plan_row"]["annotate"]:
+                skipped.append(ref | {"reason": "not_in_plan"})
+            elif any(r["state"] == "open" for r in row["problem_reports"]):
+                skipped.append(ref | {"reason": "open_report"})
+            elif row["lead_pause"] is not None or any(
+                (item["status"] != "submitted" or item["held"])
+                and item.get("moved_to_version") is None
+                for item in row["work"]
+            ):
+                skipped.append(ref | {"reason": "open_work"})
+            else:
+                comp = row_comparison(ctx, case_id, language)
+                if not comp.eligible:
+                    skipped.append(ref | {"reason": "nothing_submitted"})
+                elif any(c.consolidation_round is not None for c in comp.eligible):
+                    skipped.append(ref | {"reason": "consolidation"})
+                elif len(comp.eligible) > 1:
+                    skipped.append(ref | {"reason": "several_submissions"})
+                else:
+                    candidates.append(((case_id, language), comp.eligible[0]))
+
+        sub_ids = sorted(c.submission_id for _, c in candidates)
+        sub_info: dict[str, tuple[str, int | None, int | None]] = (
+            {
+                row.submission_id: (
+                    row.annotator_id,
+                    row.guideline_version,
+                    row.user_id,
+                )
+                for row in conn.execute(
+                    select(
+                        SubmissionRow.submission_id,
+                        SubmissionRow.annotator_id,
+                        SubmissionRow.guideline_version,
+                        UserRow.id.label("user_id"),
+                    )
+                    .outerjoin(UserRow, UserRow.pseudonym == SubmissionRow.annotator_id)
+                    .where(
+                        SubmissionRow.project_id == pid,
+                        SubmissionRow.submission_id.in_(sub_ids),
+                    )
+                )
+            }
+            if sub_ids
+            else {}
+        )
+
+        accepted: list[dict[str, Any]] = []
+        for (case_id, language), candidate in candidates:
+            ref = {"case_id": case_id, "language": language}
+            author, guideline_version, author_id = sub_info[candidate.submission_id]
+            if facts.adjudicator_not_annotator and author == facts.viewer_pseudonym:
+                skipped.append(ref | {"reason": "own_result"})
+            elif allowed_pseudonyms is not None and author not in allowed_pseudonyms:
+                skipped.append(ref | {"reason": "other_annotator"})
+            else:
+                versions = {
+                    v.document_id: v.version for v in ctx.by_row[(case_id, language)]
+                }
+                accepted.append(
+                    ref
+                    | {
+                        "document_id": candidate.document_id,
+                        "submission_id": candidate.submission_id,
+                        "version": versions[candidate.document_id],
+                        "annotator_id": author,
+                        "author_id": author_id,
+                        "guideline_version": guideline_version,
+                    }
+                )
+
+        order = {text: index for index, text in enumerate(found)}
+        skipped.sort(key=lambda item: order[(item["case_id"], item["language"])])
+        digest = state_digest(
+            {
+                "action": "accept_single",
+                "scope": (
+                    {"rows": [list(text) for text in found]}
+                    if rows is not None
+                    else {"case_ids": sorted(set(case_ids))}
+                    if case_ids is not None
+                    else {"all": True}
+                ),
+                "annotators": None if annotators is None else sorted(set(annotators)),
+                "accepted": [
+                    [
+                        item["case_id"],
+                        item["language"],
+                        item["document_id"],
+                        item["submission_id"],
+                    ]
+                    for item in accepted
+                ],
+                "skipped": [
+                    [item["case_id"], item["language"], item["reason"]]
+                    for item in skipped
+                ],
+            }
+        )
+        result: dict[str, Any] = {
+            "project": key,
+            "texts": len(found),
+            "unknown_rows": unknown_rows,
+            "unknown_case_ids": unknown_case_ids,
+            "unknown_annotators": unknown_annotators,
+            "accept_count": len(accepted),
+            "skipped_count": len(skipped),
+            "skipped_by_reason": dict(
+                sorted(Counter(item["reason"] for item in skipped).items())
+            ),
+            "by_annotator": [],
+            "by_guideline_version": [],
+            "current_guideline_version": None,
+            "current_guideline_label": None,
+            "accepted": [],
+            "skipped": [],
+            "preview_token": f"sha256:{digest}",
+        }
+        if summary_only:
+            return result
+
+        g_facts = guideline_facts(conn, pid)
+        latest_g = max(g_facts, default=None)
+        current_g = (
+            None if latest_g is None or g_facts[latest_g].withdrawn else latest_g
+        )
+        current_g_label = g_facts[current_g].label if current_g is not None else None
+        people = person_refs(
+            conn,
+            {item["author_id"] for item in accepted if item["author_id"] is not None},
+            viewer_id=self.actor.user_id,
+            viewer_is_lead=True,
+            logins_of_project=pid,
+        )
+        annotator_counts: Counter[str] = Counter()
+        annotator_people: dict[str, dict[str, Any] | None] = {}
+        guideline_counts: Counter[int | None] = Counter()
+        for item in accepted:
+            author = item.pop("annotator_id")
+            person = people.get(item.pop("author_id"))
+            person_dump = None if person is None else person.model_dump()
+            gv = item["guideline_version"]
+            fact = g_facts.get(gv) if gv is not None else None
+            item["person"] = person_dump
+            item["guideline_label"] = fact.label if fact is not None else None
+            item["guideline_withdrawn"] = bool(fact is not None and fact.withdrawn)
+            item["guideline_outdated"] = current_g is not None and (
+                gv is None or gv != current_g
+            )
+            annotator_counts[author] += 1
+            annotator_people.setdefault(author, person_dump)
+            guideline_counts[gv] += 1
+
+        by_annotator = [
+            {
+                "person": annotator_people[author],
+                "annotator_id": author,
+                "count": count,
+            }
+            for author, count in sorted(
+                annotator_counts.items(),
+                key=lambda pair: (
+                    -pair[1],
+                    (
+                        (annotator_people[pair[0]] or {}).get("display_name") or pair[0]
+                    ).casefold(),
+                    pair[0],
+                ),
+            )
+        ]
+        by_guideline_version = []
+        for gv, count in sorted(
+            guideline_counts.items(),
+            key=lambda pair: (pair[0] is None, -(pair[0] or 0)),
+        ):
+            fact = g_facts.get(gv) if gv is not None else None
+            by_guideline_version.append(
+                {
+                    "version": gv,
+                    "label": fact.label if fact is not None else None,
+                    "withdrawn": bool(fact is not None and fact.withdrawn),
+                    "outdated": current_g is not None
+                    and (gv is None or gv != current_g),
+                    "count": count,
+                }
+            )
+        for item in skipped:
+            item["message"] = SINGLE_SKIPS[item["reason"]]
+        return result | {
+            "by_annotator": by_annotator,
+            "by_guideline_version": by_guideline_version,
+            "current_guideline_version": current_g,
+            "current_guideline_label": current_g_label,
+            "accepted": accepted,
+            "skipped": skipped,
+        }
+
+    def accept_single(
+        self,
+        key: str,
+        *,
+        preview: bool,
+        preview_token: str | None,
+        case_ids: list[str] | None = None,
+        rows: list[RowKey] | None = None,
+        annotators: list[str] | None = None,
+        summary_only: bool = False,
+    ) -> dict[str, Any]:
+        """Preview, or apply all or nothing, accepting the only submission of
+        each qualifying text without a final result (#687).
+
+        Apply recomputes the preview under the exclusive project lock; a
+        token that no longer matches is refused with ``PREVIEW_STALE`` and
+        the fresh preview. Each text is selected and audited like the single
+        PUT (``via``: "bulk_accept_single"). An applied action with at least
+        one accepted text returns ``undo`` (``final_change_undo``).
+        """
+        if self.actor.user_id is None:
+            raise AccessDenied(
+                "NOT_ALLOWED", "Only a signed-in lead can choose final results."
+            )
+        with self.db.transaction() as conn:
+            pid = self._authorize(conn, key, exclusive=not preview)
+            found = self._single(
+                conn,
+                key,
+                pid,
+                case_ids=case_ids,
+                rows=rows,
+                annotators=annotators,
+                summary_only=preview and summary_only,
+            )
+            if preview:
+                return found | {"applied": False, "undo": None}
+            if preview_token != found["preview_token"]:
+                raise DomainError(
+                    "PREVIEW_STALE",
+                    {"preview": found | {"applied": False, "undo": None}},
+                )
+            bulk = self._bulk(conn, pid, final_change_undo.VIA_ACCEPT_SINGLE)
+            texts = [(item["case_id"], item["language"]) for item in found["accepted"]]
+            results = {
+                text: self._select(
+                    conn,
+                    key,
+                    pid,
+                    item["document_id"],
+                    item["submission_id"],
+                    0,
+                    [],
+                    bulk=bulk,
+                )
+                for text, item in zip(texts, found["accepted"], strict=True)
+            }
+            undo = final_change_undo.record_applied(
+                conn,
+                self.actor,
+                key,
+                pid,
+                found["accepted"],
+                {},
+                results,
+                rule="accept_single",
             )
             return found | {"applied": True, "undo": undo}
 

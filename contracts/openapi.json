@@ -4866,6 +4866,61 @@
         "x-ontotator-project-token": true
       }
     },
+    "/api/v1/projects/{key}/final-selections/accept-single": {
+      "post": {
+        "tags": [
+          "final-results"
+        ],
+        "summary": "Accept Single",
+        "description": "Accept the only submission of texts without a final result (#687).\n\n``preview: true`` lists the qualifying texts, a breakdown by annotator\nand guideline version, every skipped text with the reason it is left out\n(``has_final``, ``not_in_plan``, ``open_report``, ``open_work``,\n``nothing_submitted``, ``consolidation``, ``several_submissions``,\n``own_result``, ``other_annotator``) and a ``preview_token``. Applying\nsends that token: all listed texts become final, or none (409\n``PREVIEW_STALE`` with a fresh ``preview`` in the details when anything\nchanged). Each text is audited like a single selection\n(``via: bulk_accept_single``). An applied action returns ``undo``;\n``final-selections/bulk-change/undo`` takes its ``id`` and removes the\nfinal results again while nothing else changed on the texts.",
+        "operationId": "accept_single_api_v1_projects__key__final_selections_accept_single_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptSingleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptSingleView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-ontotator-scope": "project-admin",
+        "x-ontotator-project-token": true
+      }
+    },
     "/api/v1/projects/{key}/final-selections/bulk-change": {
       "post": {
         "tags": [
@@ -12578,6 +12633,210 @@
           "reason"
         ],
         "title": "AcceptExternalReview"
+      },
+      "AcceptSingleRequest": {
+        "properties": {
+          "preview": {
+            "type": "boolean",
+            "title": "Preview"
+          },
+          "summary_only": {
+            "type": "boolean",
+            "title": "Summary Only"
+          },
+          "preview_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Token"
+          },
+          "case_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Ids"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RowRefView"
+                },
+                "type": "array",
+                "maxItems": 200000,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "annotators": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 500,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annotators"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AcceptSingleRequest",
+        "description": "Preview (``preview``) or apply (``preview_token``) accepting the only\nsubmission of texts without a final result (#687)."
+      },
+      "AcceptSingleView": {
+        "properties": {
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "texts": {
+            "type": "integer",
+            "title": "Texts"
+          },
+          "unknown_rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowRefView"
+            },
+            "type": "array",
+            "title": "Unknown Rows"
+          },
+          "unknown_case_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Case Ids"
+          },
+          "unknown_annotators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Annotators"
+          },
+          "accept_count": {
+            "type": "integer",
+            "title": "Accept Count"
+          },
+          "skipped_count": {
+            "type": "integer",
+            "title": "Skipped Count"
+          },
+          "skipped_by_reason": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Skipped By Reason"
+          },
+          "by_annotator": {
+            "items": {
+              "$ref": "#/components/schemas/SingleAnnotatorCount"
+            },
+            "type": "array",
+            "title": "By Annotator"
+          },
+          "by_guideline_version": {
+            "items": {
+              "$ref": "#/components/schemas/SingleGuidelineCount"
+            },
+            "type": "array",
+            "title": "By Guideline Version"
+          },
+          "current_guideline_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Guideline Version"
+          },
+          "current_guideline_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Guideline Label"
+          },
+          "accepted": {
+            "items": {
+              "$ref": "#/components/schemas/SingleSubmissionText"
+            },
+            "type": "array",
+            "title": "Accepted"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SingleSubmissionSkip"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "preview_token": {
+            "type": "string",
+            "title": "Preview Token"
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkUndoView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "applied",
+          "texts",
+          "accept_count",
+          "skipped_count",
+          "skipped_by_reason",
+          "accepted",
+          "skipped",
+          "preview_token"
+        ],
+        "title": "AcceptSingleView"
       },
       "AcceptVersionPreview": {
         "properties": {
@@ -22111,11 +22370,25 @@
             "title": "Language"
           },
           "document_id": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Document Id"
           },
           "submission_id": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Submission Id"
           },
           "version": {
@@ -22159,8 +22432,15 @@
             ]
           },
           "selected_at": {
-            "type": "string",
-            "format": "date-time",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Selected At"
           }
         },
@@ -22168,11 +22448,8 @@
         "required": [
           "case_id",
           "language",
-          "document_id",
-          "submission_id",
           "from_document_id",
-          "from_submission_id",
-          "selected_at"
+          "from_submission_id"
         ],
         "title": "FinalRestore"
       },
@@ -32885,6 +33162,193 @@
         ],
         "title": "SessionState",
         "description": "Who this browser is logged in as, if anyone, for the login page."
+      },
+      "SingleAnnotatorCount": {
+        "properties": {
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberRefView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "annotator_id": {
+            "type": "string",
+            "title": "Annotator Id"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "annotator_id",
+          "count"
+        ],
+        "title": "SingleAnnotatorCount"
+      },
+      "SingleGuidelineCount": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "withdrawn": {
+            "type": "boolean",
+            "title": "Withdrawn",
+            "default": false
+          },
+          "outdated": {
+            "type": "boolean",
+            "title": "Outdated",
+            "default": false
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "SingleGuidelineCount"
+      },
+      "SingleSubmissionSkip": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "has_final",
+              "not_in_plan",
+              "open_report",
+              "open_work",
+              "nothing_submitted",
+              "consolidation",
+              "several_submissions",
+              "own_result",
+              "other_annotator"
+            ],
+            "title": "Reason"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "language",
+          "reason",
+          "message"
+        ],
+        "title": "SingleSubmissionSkip"
+      },
+      "SingleSubmissionText": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "submission_id": {
+            "type": "string",
+            "title": "Submission Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberRefView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "guideline_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guideline Version"
+          },
+          "guideline_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guideline Label"
+          },
+          "guideline_withdrawn": {
+            "type": "boolean",
+            "title": "Guideline Withdrawn",
+            "default": false
+          },
+          "guideline_outdated": {
+            "type": "boolean",
+            "title": "Guideline Outdated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "language",
+          "document_id",
+          "submission_id",
+          "version"
+        ],
+        "title": "SingleSubmissionText"
       },
       "SourceObligationView": {
         "properties": {

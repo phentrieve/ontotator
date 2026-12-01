@@ -225,6 +225,158 @@ def register_results(server: MCPServer, api: OntotatorClient) -> None:
             }
         return summary(applied, True)
 
+    @register(server, scopes="project-admin", effect="changes")
+    async def accept_single_submissions(
+        project: Project,
+        texts: Annotated[
+            list[TextRef] | None,
+            Field(
+                min_length=1,
+                max_length=10000,
+                description=(
+                    "Only these texts, each {'case_id': ..., 'language': ...}:"
+                    " at most 10000 per call, of at most 2000 cases. Not"
+                    " together with case_ids; None with case_ids None: all."
+                ),
+            ),
+        ] = None,
+        case_ids: Annotated[
+            list[str] | None,
+            Field(
+                max_length=10000,
+                description=(
+                    "Only these cases; not together with texts. None with"
+                    " texts None: every text of the project."
+                ),
+            ),
+        ] = None,
+        annotators: Annotated[
+            list[str] | None,
+            Field(
+                min_length=1,
+                max_length=500,
+                description=(
+                    "Only accept submissions authored by these people (login"
+                    " names or pseudonyms); others are skipped with"
+                    " 'other_annotator'."
+                ),
+            ),
+        ] = None,
+        confirm: Annotated[
+            bool,
+            Field(description="False: dry run. True: accept the listed texts."),
+        ] = False,
+        preview_token: Annotated[
+            str | None,
+            Field(
+                max_length=80,
+                description=(
+                    "With confirm: the preview_token of the dry run, so exactly"
+                    " the texts it listed are accepted."
+                ),
+            ),
+        ] = None,
+    ) -> dict[str, Any]:
+        """Accept the only submission of texts without a final result, after a dry run.
+
+        For single-annotation workflows (e.g. annotations_per_text = 1): each
+        qualifying text has no final result, has annotation planned, has no
+        open problem report and no open or paused work, and has exactly one
+        eligible submission on its current version (not a consolidation, and
+        not your own when the project forbids choosing your own result).
+        These submissions are unreviewed (no second annotator or
+        consolidation checked them): the dry run reports counts by annotator
+        (by_annotator) and by guideline version (by_guideline_version, with
+        withdrawn/outdated flags) so you can decide knowingly, plus every
+        skipped text with its reason and a preview_token. Confirm with that
+        token: all listed texts become final, or none when anything changed
+        since (then the answer is a fresh dry run, ``stale``). The confirmed
+        answer carries ``undo`` (id and expires_at): undo_change_final_results
+        takes that id and removes those final results again for 60 minutes,
+        while nothing else changed on the texts.
+        """
+        if texts is not None and case_ids is not None:
+            raise OntotatorError("Send texts or case_ids, not both.")
+        path = project_path(project, "final-selections", "accept-single")
+        body: dict[str, Any] = {}
+        if texts is not None:
+            body["rows"] = [text.model_dump() for text in texts]
+        elif case_ids is not None:
+            body["case_ids"] = case_ids
+        if annotators is not None:
+            body["annotators"] = annotators
+
+        def summary(found: dict[str, Any], applied: bool) -> dict[str, Any]:
+            accepted = [
+                {
+                    "case_id": item.get("case_id"),
+                    "language": item.get("language"),
+                    "document_id": item.get("document_id"),
+                    "submission_id": item.get("submission_id"),
+                    "version": item.get("version"),
+                    "person": person(item.get("person")),
+                    "guideline_version": item.get("guideline_version"),
+                    "guideline_label": item.get("guideline_label"),
+                    "guideline_withdrawn": item.get("guideline_withdrawn", False),
+                    "guideline_outdated": item.get("guideline_outdated", False),
+                }
+                for item in found.get("accepted", [])
+            ]
+            skipped = [
+                {key: item[key] for key in ("case_id", "language", "reason")}
+                | {"message": tool_message(item)}
+                for item in found.get("skipped", [])
+            ]
+            by_annotator = [
+                {
+                    "person": person(item.get("person")),
+                    "annotator_id": item.get("annotator_id"),
+                    "count": item.get("count", 0),
+                }
+                for item in found.get("by_annotator", [])
+            ]
+            return {
+                "applied": applied,
+                "texts": found.get("texts", 0),
+                "accepted" if applied else "would_accept": accepted[:MAX_LISTED],
+                "accept_count": found.get("accept_count", len(accepted)),
+                "by_annotator": by_annotator,
+                "by_guideline_version": found.get("by_guideline_version", []),
+                "current_guideline_version": found.get("current_guideline_version"),
+                "current_guideline_label": found.get("current_guideline_label"),
+                "skipped": skipped[:MAX_LISTED],
+                "skipped_count": found.get("skipped_count", len(skipped)),
+                "skipped_by_reason": found.get("skipped_by_reason", {}),
+                **unknown_texts(found),
+                "unknown_case_ids": found.get("unknown_case_ids", []),
+                "unknown_annotators": found.get("unknown_annotators", []),
+                "unreviewed_note": (
+                    "Each submission is the text's only annotation; no second"
+                    " annotator or consolidation checked it."
+                ),
+                "preview_token": found.get("preview_token"),
+            } | ({"undo": found["undo"]} if applied and found.get("undo") else {})
+
+        if not confirm:
+            preview: dict[str, Any] = await api.post(path, body | {"preview": True})
+            return summary(preview, False)
+        check_preview_token(preview_token)
+        try:
+            applied: dict[str, Any] = await api.post(
+                path, body | {"preview_token": preview_token}
+            )
+        except OntotatorError as exc:
+            fresh = (
+                exc.details.get("preview") if isinstance(exc.details, dict) else None
+            )
+            if exc.code != "PREVIEW_STALE" or not isinstance(fresh, dict):
+                raise
+            return summary(fresh, False) | {
+                "stale": True,
+                "note": stale_note("Texts", "accepted"),
+            }
+        return summary(applied, True)
+
     @register(server, scopes="project-admin", effect="destructive")
     async def change_final_results(
         project: Project,
@@ -334,19 +486,22 @@ def register_results(server: MCPServer, api: OntotatorClient) -> None:
             Field(
                 ge=1,
                 description=(
-                    "``undo.id`` of the confirmed change_final_results or"
-                    " set_final_result answer."
+                    "``undo.id`` of the confirmed change_final_results,"
+                    " accept_single_submissions or set_final_result answer."
                 ),
             ),
         ],
         confirm: Annotated[
             bool,
             Field(
-                description=("False: dry run. True: restore the earlier final results.")
+                description=(
+                    "False: dry run. True: restore the earlier final results"
+                    " (or take back accepted single submissions)."
+                )
             ),
         ] = False,
     ) -> dict[str, Any]:
-        """Undo a change_final_results, after a dry run.
+        """Undo a change_final_results or accept_single_submissions, after a dry run.
 
         The server kept the final result each text had; this names only that
         record. It works once, with the token of the lead who made the

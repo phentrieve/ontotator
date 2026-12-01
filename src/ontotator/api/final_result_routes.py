@@ -218,6 +218,113 @@ class BulkChangeFinalView(BaseModel):
     undo: BulkUndoView | None = None
 
 
+class AcceptSingleRequest(BaseModel):
+    """Preview (``preview``) or apply (``preview_token``) accepting the only
+    submission of texts without a final result (#687)."""
+
+    model_config = ConfigDict(extra="forbid")
+    preview: bool = Field(default_factory=lambda: False)
+    # With ``preview``: only the counts and the token, no lists.
+    summary_only: bool = Field(default_factory=lambda: False)
+    # The token of the preview being applied; required unless ``preview``.
+    preview_token: str | None = Field(default=None, max_length=80)
+    # Only these cases; None: every text of the project.
+    case_ids: list[str] | None = Field(default=None, max_length=10000)
+    # Only these texts (the Documents selection); not together with ``case_ids``.
+    rows: list[RowRefView] | None = Field(
+        default=None, min_length=1, max_length=MAX_SELECTED_ROWS
+    )
+    # Only submissions authored by these people (login names or pseudonyms).
+    annotators: list[str] | None = Field(default=None, min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def _token_to_apply(self) -> Self:
+        if not self.preview and self.preview_token is None:
+            raise ValueError("Send preview: true, or the preview_token to apply.")
+        if self.rows is not None:
+            if self.case_ids is not None:
+                raise ValueError("send case_ids or rows, not both")
+            require_one_selection([], self.rows)
+        return self
+
+
+class SingleSubmissionText(BaseModel):
+    case_id: str
+    language: str
+    # The only eligible submission on the current version, which becomes final.
+    document_id: str
+    submission_id: str
+    version: int
+    person: MemberRefView | None = None
+    guideline_version: int | None = None
+    guideline_label: str | None = None
+    guideline_withdrawn: bool = False
+    guideline_outdated: bool = False
+
+
+class SingleSubmissionSkip(BaseModel):
+    case_id: str
+    language: str
+    reason: Literal[
+        "has_final",
+        "not_in_plan",
+        "open_report",
+        "open_work",
+        "nothing_submitted",
+        "consolidation",
+        "several_submissions",
+        "own_result",
+        "other_annotator",
+    ]
+    message: str
+
+
+class SingleAnnotatorCount(BaseModel):
+    person: MemberRefView | None = None
+    annotator_id: str
+    count: int
+
+
+class SingleGuidelineCount(BaseModel):
+    # None when the submission was made without a published guideline version.
+    version: int | None = None
+    label: str | None = None
+    withdrawn: bool = False
+    outdated: bool = False
+    count: int
+
+
+class AcceptSingleView(BaseModel):
+    project: str
+    # False: a preview; True: every listed text has become final.
+    applied: bool
+    # Texts in scope found in the project.
+    texts: int
+    # Requested ``rows`` the project does not have, as they were sent.
+    unknown_rows: list[RowRefView] = Field(default_factory=list)
+    # Requested ``case_ids`` the project does not have.
+    unknown_case_ids: list[str] = Field(default_factory=list)
+    # Requested ``annotators`` that match no project member or author.
+    unknown_annotators: list[str] = Field(default_factory=list)
+    # Counts of the lists below; the lists are empty with ``summary_only``.
+    accept_count: int
+    skipped_count: int
+    # reason -> number of skipped texts (also with ``summary_only``).
+    skipped_by_reason: dict[str, int]
+    # Breakdown of qualifying texts by annotator and by guideline version.
+    by_annotator: list[SingleAnnotatorCount] = Field(default_factory=list)
+    by_guideline_version: list[SingleGuidelineCount] = Field(default_factory=list)
+    current_guideline_version: int | None = None
+    current_guideline_label: str | None = None
+    accepted: list[SingleSubmissionText]
+    skipped: list[SingleSubmissionSkip]
+    preview_token: str
+    # After apply with accepted texts: send its ``id`` to
+    # ``final-selections/bulk-change/undo``. None for a preview or when
+    # nothing was accepted.
+    undo: BulkUndoView | None = None
+
+
 class BulkChangeFinalUndoRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # ``undo.id`` of the apply.
@@ -229,17 +336,18 @@ class BulkChangeFinalUndoRequest(BaseModel):
 class FinalRestore(BaseModel):
     case_id: str
     language: str
-    # The final result the text gets back, as it was before the action.
-    document_id: str
-    submission_id: str
+    # The final result the text gets back, as it was before the action;
+    # None when the text had no final result before (undo of accept-single).
+    document_id: str | None = None
+    submission_id: str | None = None
     version: int | None = None
     # The final result the action chose (the text's final result now).
     from_document_id: str
     from_submission_id: str
     from_version: int | None = None
-    # Who had chosen the earlier final result, and when.
+    # Who had chosen the earlier final result, and when (None when none).
     selected_by: MemberRefView | None = None
-    selected_at: datetime
+    selected_at: datetime | None = None
 
 
 class FinalRestoreBlock(BaseModel):
@@ -484,6 +592,37 @@ def accept_agreeing(
         rows=None
         if body.rows is None
         else [RowKey(row.case_id, row.language) for row in body.rows],
+    )
+
+
+@router.post("/final-selections/accept-single", response_model=AcceptSingleView)
+def accept_single(
+    key: str, body: AcceptSingleRequest, principal: PrincipalDep, request: Request
+) -> dict[str, Any]:
+    """Accept the only submission of texts without a final result (#687).
+
+    ``preview: true`` lists the qualifying texts, a breakdown by annotator
+    and guideline version, every skipped text with the reason it is left out
+    (``has_final``, ``not_in_plan``, ``open_report``, ``open_work``,
+    ``nothing_submitted``, ``consolidation``, ``several_submissions``,
+    ``own_result``, ``other_annotator``) and a ``preview_token``. Applying
+    sends that token: all listed texts become final, or none (409
+    ``PREVIEW_STALE`` with a fresh ``preview`` in the details when anything
+    changed). Each text is audited like a single selection
+    (``via: bulk_accept_single``). An applied action returns ``undo``;
+    ``final-selections/bulk-change/undo`` takes its ``id`` and removes the
+    final results again while nothing else changed on the texts.
+    """
+    return _service(request, principal).accept_single(
+        key,
+        preview=body.preview,
+        preview_token=body.preview_token,
+        case_ids=body.case_ids,
+        rows=None
+        if body.rows is None
+        else [RowKey(row.case_id, row.language) for row in body.rows],
+        annotators=body.annotators,
+        summary_only=body.summary_only,
     )
 
 

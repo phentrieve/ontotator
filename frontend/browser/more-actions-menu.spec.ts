@@ -78,7 +78,7 @@ for (const [width, height] of SIZES) {
     // Keyboard: every entry gets the focus in turn and is then visible inside the window.
     const items = menu.getByRole("menuitem");
     const count = await items.count();
-    expect(count).toBe(8);
+    expect(count).toBe(9);
     for (let index = 0; index < count; index += 1) {
       await expect(items.nth(index)).toBeFocused();
       await expect(items.nth(index)).toBeInViewport({ ratio: 1 });

@@ -1616,6 +1616,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{key}/final-selections/accept-single": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Single
+         * @description Accept the only submission of texts without a final result (#687).
+         *
+         *     ``preview: true`` lists the qualifying texts, a breakdown by annotator
+         *     and guideline version, every skipped text with the reason it is left out
+         *     (``has_final``, ``not_in_plan``, ``open_report``, ``open_work``,
+         *     ``nothing_submitted``, ``consolidation``, ``several_submissions``,
+         *     ``own_result``, ``other_annotator``) and a ``preview_token``. Applying
+         *     sends that token: all listed texts become final, or none (409
+         *     ``PREVIEW_STALE`` with a fresh ``preview`` in the details when anything
+         *     changed). Each text is audited like a single selection
+         *     (``via: bulk_accept_single``). An applied action returns ``undo``;
+         *     ``final-selections/bulk-change/undo`` takes its ``id`` and removes the
+         *     final results again while nothing else changed on the texts.
+         */
+        post: operations["accept_single_api_v1_projects__key__final_selections_accept_single_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{key}/final-selections/bulk-change": {
         parameters: {
             query?: never;
@@ -4018,6 +4050,63 @@ export interface components {
         AcceptExternalReview: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * AcceptSingleRequest
+         * @description Preview (``preview``) or apply (``preview_token``) accepting the only
+         *     submission of texts without a final result (#687).
+         */
+        AcceptSingleRequest: {
+            /** Preview */
+            preview?: boolean;
+            /** Summary Only */
+            summary_only?: boolean;
+            /** Preview Token */
+            preview_token?: string | null;
+            /** Case Ids */
+            case_ids?: string[] | null;
+            /** Rows */
+            rows?: components["schemas"]["RowRefView"][] | null;
+            /** Annotators */
+            annotators?: string[] | null;
+        };
+        /** AcceptSingleView */
+        AcceptSingleView: {
+            /** Project */
+            project: string;
+            /** Applied */
+            applied: boolean;
+            /** Texts */
+            texts: number;
+            /** Unknown Rows */
+            unknown_rows?: components["schemas"]["RowRefView"][];
+            /** Unknown Case Ids */
+            unknown_case_ids?: string[];
+            /** Unknown Annotators */
+            unknown_annotators?: string[];
+            /** Accept Count */
+            accept_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /** Skipped By Reason */
+            skipped_by_reason: {
+                [key: string]: number;
+            };
+            /** By Annotator */
+            by_annotator?: components["schemas"]["SingleAnnotatorCount"][];
+            /** By Guideline Version */
+            by_guideline_version?: components["schemas"]["SingleGuidelineCount"][];
+            /** Current Guideline Version */
+            current_guideline_version?: number | null;
+            /** Current Guideline Label */
+            current_guideline_label?: string | null;
+            /** Accepted */
+            accepted: components["schemas"]["SingleSubmissionText"][];
+            /** Skipped */
+            skipped: components["schemas"]["SingleSubmissionSkip"][];
+            /** Preview Token */
+            preview_token: string;
+            undo?: components["schemas"]["BulkUndoView"] | null;
         };
         /**
          * AcceptVersionPreview
@@ -7427,9 +7516,9 @@ export interface components {
             /** Language */
             language: string;
             /** Document Id */
-            document_id: string;
+            document_id?: string | null;
             /** Submission Id */
-            submission_id: string;
+            submission_id?: string | null;
             /** Version */
             version?: number | null;
             /** From Document Id */
@@ -7439,11 +7528,8 @@ export interface components {
             /** From Version */
             from_version?: number | null;
             selected_by?: components["schemas"]["MemberRefView"] | null;
-            /**
-             * Selected At
-             * Format: date-time
-             */
-            selected_at: string;
+            /** Selected At */
+            selected_at?: string | null;
         };
         /** FinalRestoreBlock */
         FinalRestoreBlock: {
@@ -11410,6 +11496,75 @@ export interface components {
             user: components["schemas"]["CurrentUser"] | null;
             /** Demo Logins */
             demo_logins: boolean;
+        };
+        /** SingleAnnotatorCount */
+        SingleAnnotatorCount: {
+            person?: components["schemas"]["MemberRefView"] | null;
+            /** Annotator Id */
+            annotator_id: string;
+            /** Count */
+            count: number;
+        };
+        /** SingleGuidelineCount */
+        SingleGuidelineCount: {
+            /** Version */
+            version?: number | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Withdrawn
+             * @default false
+             */
+            withdrawn: boolean;
+            /**
+             * Outdated
+             * @default false
+             */
+            outdated: boolean;
+            /** Count */
+            count: number;
+        };
+        /** SingleSubmissionSkip */
+        SingleSubmissionSkip: {
+            /** Case Id */
+            case_id: string;
+            /** Language */
+            language: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "has_final" | "not_in_plan" | "open_report" | "open_work" | "nothing_submitted" | "consolidation" | "several_submissions" | "own_result" | "other_annotator";
+            /** Message */
+            message: string;
+        };
+        /** SingleSubmissionText */
+        SingleSubmissionText: {
+            /** Case Id */
+            case_id: string;
+            /** Language */
+            language: string;
+            /** Document Id */
+            document_id: string;
+            /** Submission Id */
+            submission_id: string;
+            /** Version */
+            version: number;
+            person?: components["schemas"]["MemberRefView"] | null;
+            /** Guideline Version */
+            guideline_version?: number | null;
+            /** Guideline Label */
+            guideline_label?: string | null;
+            /**
+             * Guideline Withdrawn
+             * @default false
+             */
+            guideline_withdrawn: boolean;
+            /**
+             * Guideline Outdated
+             * @default false
+             */
+            guideline_outdated: boolean;
         };
         /** SourceObligationView */
         SourceObligationView: {
@@ -16512,6 +16667,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AcceptAgreeingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_single_api_v1_projects__key__final_selections_accept_single_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptSingleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptSingleView"];
                 };
             };
             /** @description Validation Error */

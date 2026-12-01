@@ -104,7 +104,7 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
 
     // The menu: both entries, "Release texts…" unavailable with its reason.
     const menu = await openMenu(page);
-    await expect(menu.getByRole("menuitem")).toHaveText(["Reopen…", "Withdraw open tasks…", /^Accept agreeing results…/, /^Change final…/, /^Start a round…/, /^Change mode…/, "Pause texts…", /^Release texts…/]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Reopen…", "Withdraw open tasks…", /^Accept agreeing results…/, /^Accept single submissions…/, /^Change final…/, /^Start a round…/, /^Change mode…/, "Pause texts…", /^Release texts…/]);
     const releaseEntry = menu.getByRole("menuitem", { name: /^Release texts…/ });
     await expect(releaseEntry).toHaveAttribute("aria-disabled", "true");
     await expect(releaseEntry).toContainText("None of the selected texts is paused by a lead.");

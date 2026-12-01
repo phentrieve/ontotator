@@ -81,8 +81,21 @@ TOOL_MESSAGES: dict[str, str] = {
     ),
     "not_locked": ("No annotation work yet: set the mode with update_work_plan."),
     "no_final": (
-        "No final result yet: use accept_agreeing_texts, or choose one with"
-        " set_final_result."
+        "No final result yet: use accept_agreeing_texts,"
+        " accept_single_submissions, or choose one with set_final_result."
+    ),
+    "has_final": (
+        "Already has a final result: use change_final_results or"
+        " set_final_result to replace it."
+    ),
+    "open_report": (
+        "An open problem report is on this text; decide it first"
+        " (list_problem_reports, act_on_problem_report)."
+    ),
+    "consolidation": ("The text has a consolidation; accept it with set_final_result."),
+    "several_submissions": (
+        "More than one submission on the current version: use"
+        " accept_agreeing_texts, set_final_result or start_consolidation."
     ),
 }
 
@@ -232,6 +245,7 @@ TARGET_ARGUMENTS = (
     "undo_id",
     "username",
     "usernames",
+    "annotators",
     "from_username",
     "to_usernames",
 )

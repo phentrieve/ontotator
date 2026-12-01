@@ -49,6 +49,7 @@ beforeEach(() => {
   vi.spyOn(api, "bulkChangeMode").mockResolvedValue({ mode: "scratch", applied: false, texts: 0, change_count: 0, skipped_count: 0, skipped_by_reason: {}, submission_count: 0, assignment_count: 0, changes: [], skipped: [], preview_token: "sha256:m" });
   // The final actions of the same menu (bulkFinalDialog.test.tsx) are not asked here.
   vi.spyOn(api, "acceptAgreeing").mockRejectedValue(new Error("not asked"));
+  vi.spyOn(api, "acceptSingle").mockRejectedValue(new Error("not asked"));
   vi.spyOn(api, "bulkChangeFinal").mockRejectedValue(new Error("not asked"));
   // Issue 464: no selected text is paused by a lead.
   vi.spyOn(api, "pauseTexts").mockImplementation(async (_key, action) => ({ action, applied: false, texts: 7, change_count: action === "pause" ? 7 : 0, skipped_count: action === "pause" ? 0 : 7,
@@ -200,7 +201,7 @@ it("More actions lists Reopen… and Withdraw open tasks…, applies and offers 
   fireEvent.click(screen.getByRole("button", { name: "More actions" }));
   const menu = screen.getByRole("menu", { name: "More actions" });
   const items = within(menu).getAllByRole("menuitem");
-  expect(items.map(item => item.textContent)).toEqual(["Reopen…", "Withdraw open tasks…No open tasks in the selected texts.", "Accept agreeing results…", "Change final…", "Start a round…", "Change mode…No selected text can change its annotation mode.",
+  expect(items.map(item => item.textContent)).toEqual(["Reopen…", "Withdraw open tasks…No open tasks in the selected texts.", "Accept agreeing results…", "Accept single submissions…", "Change final…", "Start a round…", "Change mode…No selected text can change its annotation mode.",
     // Issue 464: nothing is paused, so only pausing can act.
     "Pause texts…", "Release texts…None of the selected texts is paused by a lead."]);
   expect(items[1].getAttribute("aria-disabled")).toBe("true");

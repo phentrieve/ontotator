@@ -164,7 +164,7 @@ export function SelectionBar({
   const current = summary?.key === idsKey + filtersKey ? summary.value : null;
 
   /** Per bulk action, its broadest preview for the selection: an entry without changes is unavailable (336-C). */
-  const [reach, setReach] = useState<{ key: string; reopen: BulkTaskActionView | null; withdraw: BulkTaskActionView | null; start_round: BulkTaskActionView | null; scratch: BulkModeChangeView | null; proposals: BulkModeChangeView | null; accept: FinalPreview | null; change: FinalPreview | null; pause: TextPauseActionView | null; release: TextPauseActionView | null } | null>(null);
+  const [reach, setReach] = useState<{ key: string; reopen: BulkTaskActionView | null; withdraw: BulkTaskActionView | null; start_round: BulkTaskActionView | null; scratch: BulkModeChangeView | null; proposals: BulkModeChangeView | null; accept: FinalPreview | null; accept_single: FinalPreview | null; change: FinalPreview | null; pause: TextPauseActionView | null; release: TextPauseActionView | null } | null>(null);
   const [bulk, setBulk] = useState<BulkAction | null>(null);
   const [finalAction, setFinalAction] = useState<FinalAction | null>(null);
   const [modeChange, setModeChange] = useState(false);
@@ -181,6 +181,7 @@ export function SelectionBar({
         quiet(api.bulkReopen(projectKey, { rows, ...BROAD }, abort.signal)),
         quiet(api.bulkWithdraw(projectKey, { rows, ...BROAD, include_started: true }, abort.signal)),
         quiet(api.acceptAgreeing(projectKey, { rows, preview: true }, abort.signal).then((data): FinalPreview => ({ action: "accept", data }))),
+        quiet(api.acceptSingle(projectKey, { rows, preview: true, summary_only: true }, abort.signal).then((data): FinalPreview => ({ action: "accept_single", data }))),
         quiet(api.bulkChangeFinal(projectKey, { rows, preview: true, summary_only: true }, abort.signal).then((data): FinalPreview => ({ action: "change", data }))),
         // Continuing reaches every task a restart reaches.
         quiet(api.bulkStartRound(projectKey, { rows, kind: "carry_forward", preview: true, summary_only: true }, abort.signal)),
@@ -189,7 +190,7 @@ export function SelectionBar({
         quiet(api.bulkChangeMode(projectKey, { rows, mode: "proposals", preview: true, summary_only: true }, abort.signal)),
         quiet(api.pauseTexts(projectKey, "pause", { rows, preview: true, summary_only: true }, abort.signal)),
         quiet(api.pauseTexts(projectKey, "release", { rows, preview: true, summary_only: true }, abort.signal)),
-      ]).then(([reopen, withdraw, accept, change, start_round, scratch, proposals, pause, release]) => { if (active) setReach({ key, reopen, withdraw, start_round, scratch, proposals, accept, change, pause, release }); });
+      ]).then(([reopen, withdraw, accept, accept_single, change, start_round, scratch, proposals, pause, release]) => { if (active) setReach({ key, reopen, withdraw, start_round, scratch, proposals, accept, accept_single, change, pause, release }); });
     }, SUMMARY_DELAY_MS);
     return () => { active = false; window.clearTimeout(timer); abort.abort(); };
     // The key stands for the selection.
@@ -288,12 +289,12 @@ export function SelectionBar({
     latest.current.onChanged();
   };
 
-  /** After a bulk action on final results: the message (with Undo after "Change final…"), refetch, the selection stays. */
+  /** After a bulk action on final results: the message (with Undo after "Change final…" and "Accept single submissions…"), refetch, the selection stays. */
   const finalApplied = (result: FinalPreview) => {
     setFinalAction(null);
     const message = finalAppliedText(result);
     latest.current.onAnnounce(message);
-    const undoToken = result.action === "change" ? result.data.undo : null;
+    const undoToken = result.action === "change" || result.action === "accept_single" ? result.data.undo : null;
     latest.current.showToast({
       message,
       ...(undoToken ? {
@@ -303,7 +304,7 @@ export function SelectionBar({
           onAnnounce: message => latest.current.onAnnounce(message),
           showToast: next => latest.current.showToast(next),
           onChanged: () => latest.current.onChanged(),
-        }),
+        }, result.action === "accept_single" ? { cleared: true } : undefined),
       } : {}),
     });
     latest.current.onChanged();
@@ -363,7 +364,7 @@ export function SelectionBar({
                 const reason = unavailableReason(action, reachable?.[action]);
                 return { id: action, label: ACTION_LABELS[action], disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setBulk(action) };
               }),
-              ...(["accept", "change"] as const).map(action => {
+              ...(["accept", "accept_single", "change"] as const).map(action => {
                 const reason = finalUnavailableReason(reachable?.[action], rows.length);
                 return { id: action, label: FINAL_ACTION_LABELS[action], disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setFinalAction(action) };
               }),

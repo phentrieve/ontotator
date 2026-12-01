@@ -51,6 +51,7 @@ beforeEach(() => {
   vi.spyOn(api, "bulkWithdraw").mockResolvedValue({ ...nothing, action: "withdraw" });
   vi.spyOn(api, "bulkStartRound").mockResolvedValue({ ...nothing, action: "start_round", kind: "carry_forward" });
   vi.spyOn(api, "acceptAgreeing").mockRejectedValue(new Error("not asked"));
+  vi.spyOn(api, "acceptSingle").mockRejectedValue(new Error("not asked"));
   vi.spyOn(api, "bulkChangeFinal").mockRejectedValue(new Error("not asked"));
   vi.spyOn(api, "pauseTexts").mockRejectedValue(new Error("not asked"));
 });
