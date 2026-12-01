@@ -228,8 +228,9 @@ class WorkItemView(_View):
     person: MemberRefView | None = None
     # F1 (FD1): the lead's own correction of a rejected or queried version.
     lead_correction: bool = False
-    # Text changes (V5): version this (revoked) work was moved to.
+    # Text changes (V5): version this (revoked) work was moved to, and when.
     moved_to_version: int | None = None
+    moved_at: datetime | None = None
     # Spec 2026-10-23 §2: assignment date, assigner and the annotation mode
     # fixed at assignment time (annotate only).
     assigned_at: datetime | None = None
@@ -257,12 +258,18 @@ class WorkItemView(_View):
     moved_by_typo_fix: TypoFixMoveView | None = None
 
 
+def _default_report_kind() -> Literal["problem", "question"]:
+    return "problem"
+
+
 class ReportIssueView(_View):
     report_id: str
     excerpt: str
     reporter_label: str
     created_at: datetime
     task_state: Literal["paused", "resumed"]
+    # A factory default keeps it optional in the generated types.
+    kind: Literal["problem", "question"] = Field(default_factory=_default_report_kind)
     reporter: MemberRefView | None = None
 
 

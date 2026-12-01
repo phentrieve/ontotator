@@ -30518,6 +30518,14 @@
             ],
             "title": "Task State"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "problem",
+              "question"
+            ],
+            "title": "Kind"
+          },
           "reporter": {
             "anyOf": [
               {
@@ -38499,6 +38507,18 @@
               }
             ],
             "title": "Moved To Version"
+          },
+          "moved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moved At"
           },
           "assigned_at": {
             "anyOf": [

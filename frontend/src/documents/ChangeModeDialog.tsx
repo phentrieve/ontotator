@@ -4,7 +4,7 @@
  * and whose assignment is removed. Nothing is deleted: the work is marked discarded and "Restore…" brings it back
  * while no new annotation work has started.
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type RefObject } from "react";
 import { api, ApiError, type DocumentRowView, type ModeChangePreview, type ModeChangeView, type PersonRefView } from "../api/client";
 import { errorMessage } from "../admin/errors";
 import { plural } from "../app/labels";
@@ -63,7 +63,7 @@ export function affectedLine(person: AffectedPerson): string {
 }
 
 /** The confirm step of a mode change: loads the preview, names everyone affected, asks for a reason. */
-export function ChangeModeDialog({ projectKey, row, mode, revision, onCancel, onChanged }: {
+export function ChangeModeDialog({ projectKey, row, mode, revision, onCancel, onChanged, returnFocus }: {
   projectKey: string;
   row: Pick<DocumentRowView, "case_id" | "language">;
   /** The new mode. */
@@ -72,6 +72,7 @@ export function ChangeModeDialog({ projectKey, row, mode, revision, onCancel, on
   revision: number;
   onCancel: () => void;
   onChanged: (change: ModeChangeView, revision: number) => void;
+  returnFocus?: () => HTMLElement | null | undefined;
 }): JSX.Element {
   const id = useId().replace(/:/g, "");
   const [preview, setPreview] = useState<ModeChangePreview | null>(null);
@@ -123,7 +124,7 @@ export function ChangeModeDialog({ projectKey, row, mode, revision, onCancel, on
       {discarded.length ? "Discard work and change mode" : "Change mode"}
     </Button>
   </>;
-  return <Dialog open title={title} size="md" onClose={busy ? undefined : onCancel} footer={footer}>
+  return <Dialog open title={title} size="md" onClose={busy ? undefined : onCancel} returnFocus={returnFocus} footer={footer}>
     <div className="mode-change-dialog">
       {!preview && !loadError && <p role="status">Checking the work on this text…</p>}
       {loadError && <InlineMessage tone="error">{loadError}</InlineMessage>}
@@ -190,14 +191,19 @@ const BLOCKED: Record<string, string> = {
 
 /**
  * Under the card's annotation plan: the latest unrestored mode change of the text, whose work it discarded and
- * "Restore…" (or why not). Loads only when the row says work was discarded.
+ * "Restore…" (or why not). Loads only when the row says work was discarded, or shows `recentChange` right after
+ * confirming Change mode… so focus can move straight to Restore… / the notice without waiting for a reload (issue 683).
  */
-export function ModeChangeNotice({ projectKey, row, revision, onChanged, now = new Date() }: {
+export function ModeChangeNotice({ projectKey, row, revision, onChanged, now = new Date(), recentChange = null, onRestored, noticeRef, restoreRef }: {
   projectKey: string;
   row: Pick<DocumentRowView, "case_id" | "language" | "annotation_mode">;
   revision: number;
   onChanged: () => void;
   now?: Date;
+  recentChange?: ModeChangeView | null;
+  onRestored?: () => void;
+  noticeRef?: RefObject<HTMLDivElement>;
+  restoreRef?: RefObject<HTMLButtonElement>;
 }): JSX.Element | null {
   const discardedCount = row.annotation_mode?.discarded_count ?? 0;
   const [change, setChange] = useState<ModeChangeView | null>(null);
@@ -210,18 +216,19 @@ export function ModeChangeNotice({ projectKey, row, revision, onChanged, now = n
       .catch(() => { if (live) setChange(null); });
     return () => { live = false; };
   }, [projectKey, row.case_id, row.language, discardedCount]);
-  if (!change) return null;
-  const names = [...new Set(change.submissions.map(item => shortName(item.author)))];
-  const day = new Date(change.changed_at);
+  const shown = change ?? recentChange;
+  if (!shown) return null;
+  const names = [...new Set(shown.submissions.map(item => shortName(item.author)))];
+  const day = new Date(shown.changed_at);
   const when = day.getFullYear() === now.getFullYear()
     ? day.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
     : day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  const blocked = change.restore_blocked ? BLOCKED[change.restore_blocked] ?? errorMessage(new ApiError(409, change.restore_blocked, change.restore_blocked)) : null;
-  return <div className="text-card-mode-change">
-    <p className="text-card-muted">{`Mode changed on ${when}: now annotated ${MODE_WORDS[change.to_mode]}${names.length ? `; discarded work of ${names.join(", ")}` : ""}.`}</p>
+  const blocked = shown.restore_blocked ? BLOCKED[shown.restore_blocked] ?? errorMessage(new ApiError(409, shown.restore_blocked, shown.restore_blocked)) : null;
+  return <div ref={noticeRef} tabIndex={-1} className="text-card-mode-change">
+    <p className="text-card-muted">{`Mode changed on ${when}: now annotated ${MODE_WORDS[shown.to_mode]}${names.length ? `; discarded work of ${names.join(", ")}` : ""}.`}</p>
     {blocked ? <p className="text-card-muted">{blocked}</p>
-      : change.restorable && <Button size="sm" onClick={() => setRestoring(true)}>Restore…</Button>}
-    {restoring && <RestoreModeDialog projectKey={projectKey} change={change} revision={revision} onCancel={() => setRestoring(false)}
-      onRestored={() => { setRestoring(false); setChange(null); onChanged(); }} />}
+      : shown.restorable && <Button ref={restoreRef} size="sm" onClick={() => setRestoring(true)}>Restore…</Button>}
+    {restoring && <RestoreModeDialog projectKey={projectKey} change={shown} revision={revision} onCancel={() => setRestoring(false)}
+      onRestored={() => { setRestoring(false); setChange(null); onRestored?.(); onChanged(); }} />}
   </div>;
 }

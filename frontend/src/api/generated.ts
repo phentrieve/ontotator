@@ -10586,6 +10586,11 @@ export interface components {
              * @enum {string}
              */
             task_state: "paused" | "resumed";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind?: "problem" | "question";
             reporter?: components["schemas"]["MemberRefView"] | null;
         };
         /** ReportSubmissionRef */
@@ -13324,6 +13329,8 @@ export interface components {
             lead_correction: boolean;
             /** Moved To Version */
             moved_to_version?: number | null;
+            /** Moved At */
+            moved_at?: string | null;
             /** Assigned At */
             assigned_at?: string | null;
             assigned_by?: components["schemas"]["MemberRefView"] | null;

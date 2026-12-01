@@ -50,3 +50,13 @@ it("closing an open question's notice reads nothing", () => {
   expect(screen.queryByRole("status")).toBeNull();
   expect(mark).not.toHaveBeenCalled();
 });
+
+it("suppresses the open-question 'You can keep working' notice while the task is held, keeping unread answers (issue 683)", () => {
+  expect(taskQuestionNotice([question({ report_id: "q-1" })], same, { held: true })).toBeNull();
+  expect(taskQuestionNotice([answered({ report_id: "a-1" }), question({ report_id: "q-1" })], same, { held: true }))
+    .toEqual({ kind: "answered", text: "The lead answered your question “Is the short form meant?”.", reportId: "a-1" });
+  const { rerender } = render(<TaskQuestionNotice state={state([question({ report_id: "q-1" })])} held onShow={vi.fn()} />);
+  expect(screen.queryByRole("status")).toBeNull();
+  rerender(<TaskQuestionNotice state={state([answered({ report_id: "a-1" })])} held onShow={vi.fn()} />);
+  expect(screen.getByRole("status").textContent).toContain("The lead answered your question");
+});

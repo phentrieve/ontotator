@@ -54,17 +54,37 @@ const stretchIn = (context: Window, windows: readonly Window[]): Span | null => 
 
 /** Codepoints around a place in the current context, as the server frames its window. */
 const CONTEXT = 40;
+/** Max codepoints to expand outward to a word boundary, matching `domain/reanchor.py:_whole_word_window`. */
+const WORD_BOUNDARY_LIMIT = 32;
+const isSpace = (char: string) => /\s/.test(char);
+
+/** Extend [left, right) to nearby token edges, without unbounded scans of unbroken text. */
+function wholeWordWindow(points: readonly string[], left: number, right: number): [number, number] {
+  let start = left, end = right;
+  while (start > 0 && start < points.length && !(isSpace(points[start - 1]) || isSpace(points[start]))) {
+    if (left - start === WORD_BOUNDARY_LIMIT) { start = left; break; }
+    start -= 1;
+  }
+  while (end > 0 && end < points.length && !(isSpace(points[end - 1]) || isSpace(points[end]))) {
+    if (end - right === WORD_BOUNDARY_LIMIT) { end = right; break; }
+    end += 1;
+  }
+  return [start, end];
+}
+
 /**
  * The current context at a place (issue 660): the server's window, centred on place 1, when the place lies in it;
- * else the same stretch around the place, read from the current text. The server's window without a usable text.
+ * else the same stretch around the place, read from the current text and snapped to word boundaries (issue 683).
+ * The server's window without a usable text.
  */
 export function currentWindow(item: ReanchorItem, place = 0, text?: string): Window {
   const segments = suggestionsOf(item)[place];
   if (!segments || text === undefined || !validWindow(item.new_context) || stretchIn(item.new_context, segments)) return item.new_context;
   const points = Array.from(text);
   if (!segments.every(segment => segment.end <= points.length && slice(points, segment.start, segment.end) === segment.text)) return item.new_context;
-  const start = Math.max(0, Math.min(...segments.map(segment => segment.start)) - CONTEXT);
-  const end = Math.min(points.length, Math.max(...segments.map(segment => segment.end)) + CONTEXT);
+  const left = Math.max(0, Math.min(...segments.map(segment => segment.start)) - CONTEXT);
+  const right = Math.min(points.length, Math.max(...segments.map(segment => segment.end)) + CONTEXT);
+  const [start, end] = wholeWordWindow(points, left, right);
   return { start, end, text: slice(points, start, end) };
 }
 

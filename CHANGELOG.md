@@ -9,6 +9,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Opening a task or case after a transient network error no longer leaves the **Versions** bar hidden for the rest of the visit (#682): the version-access check now retries transient failures automatically and retries again on window focus, reconnect, or session restore, and skips requesting projects before a project key is known.
+- Follow-up fixes from the 0.17.0 acceptance walkthrough (#683):
+  - **Ask the lead**: while a task is paused, the *You can keep working.* notice of an open question no longer shows under the paused banner (unread answers still show).
+  - **Questions**: answering a question now updates the sidebar **Documents** counter alongside **Questions**.
+  - **History**: a task pause from a translation-review question now shows under the **Translation** stage with the reviewer's full name, date and an **Open question** link (instead of *Annotation*, raw pseudonym, no date and *Open report*). Text-version moves (*moved to v…*) now include their date (`WorkItemView.moved_at`) and sort chronologically instead of falling to the bottom.
+  - **Correct it myself**: when **Open translation review** is blocked on open in a dialog, initial focus lands on the missing-languages checkbox or **Cancel** instead of the greyed button, and its tooltip no longer stretches **Cancel**.
+  - **Show text change**: place 2's current context snaps outward to whole word boundaries (matching the server's windowing) instead of cutting mid-word.
+  - **Upload a corrected text…**: when an open review or load error switches the dialog to its blocked state, focus moves to **Close** instead of dropping to `body`.
+  - **Accept this version…**: while a translation review is open on the version's chain, the action is greyed out up front with the review-open reason instead of accepting a reason and failing with 409.
+  - **Change mode…**: the dialog's affected-people and proposals-seen lists are spaced and indented inside the column so bullets are no longer clipped on narrow screens; after confirming in the text card, focus moves to **Restore…** / the mode notice instead of being lost when **Change mode…** unmounts.
+  - **Documents** on narrow viewports (≤ 699 px): the **Show texts not in plan** switch is now shown on **All**, out-of-plan texts are hidden by default like on desktop, and **Select all** counts only visible planned texts.
+  - **Translation review**: opening an earlier submitted review no longer lists reviews submitted after it under **Previous reviews**.
+  - Browser test `editor-layout.spec.ts`: waits for `--inspector-width` to update at each viewport size before measuring the inspector column.
 
 ## [0.17.0] - 2026-11-30
 

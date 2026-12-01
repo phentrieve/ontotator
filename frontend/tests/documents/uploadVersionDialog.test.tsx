@@ -126,14 +126,16 @@ it("lists the work that stays on the version before and after the check, only wh
   expect(within(dialog).getByText("Annotation has work on v2.")).toBeTruthy();
 });
 
-it("an open translation review refuses the upload with only Close", async () => {
+it("an open translation review refuses the upload with only Close and keeps focus inside the dialog (issue 683)", async () => {
   vi.mocked(api.previewVersionUpload).mockResolvedValue(preview({ available: false, reason: "review_open" }));
   const { props, dialog } = await renderDialog();
   expect(await within(dialog).findByText("A translation review of this version is open. Withdraw it with Remove… in the reviewer’s row of the Translation part before you upload a new version.")).toBeTruthy();
   expect(within(dialog).queryByRole("button", { name: "Check changes" })).toBeNull();
   expect(within(dialog).queryByRole("textbox")).toBeNull();
-  // The footer's Close (the dialog's own close button has the same name).
-  fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" }).at(-1)!);
+  // The footer's Close (the dialog's own close button has the same name) receives focus instead of body.
+  const closeButton = within(dialog).getAllByRole("button", { name: "Close" }).at(-1)!;
+  await waitFor(() => expect(document.activeElement).toBe(closeButton));
+  fireEvent.click(closeButton);
   expect(props.onClose).toHaveBeenCalled();
 });
 

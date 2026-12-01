@@ -253,6 +253,16 @@ it("a rejected review's summary says the version was not accepted (issue 472)", 
   expect(summary.queryByText("Reviewed")).toBeNull();
 });
 
+it("Previous reviews on a submitted review omits reviews newer than the one shown (issue 683)", async () => {
+  const shown = reviewRecord({ id: 9, created_at: "2026-10-16T12:00:00Z", proposed_text: "Shown review" });
+  const older = reviewRecord({ id: 5, created_at: "2026-10-15T12:00:00Z", proposed_text: "Older review text" });
+  const newer = reviewRecord({ id: 12, created_at: "2026-10-17T12:00:00Z", proposed_text: "Newer review text" });
+  setup(reviewWorkspace({ read_only: true, submitted_record: shown, previous_reviews: [older, shown, newer] }));
+  await screen.findByRole("region", { name: "Submitted review" });
+  expect(screen.getByText("Older review text")).toBeDefined();
+  expect(screen.queryByText("Newer review text")).toBeNull();
+});
+
 it("a review accepted with corrections says the corrected text was accepted (issue 472)", async () => {
   setup(reviewWorkspace({ read_only: true, submitted_record: reviewRecord({ decision: "accepted_corrected", status_after: "reviewed" }) }));
   const summary = within(await screen.findByRole("region", { name: "Submitted review" }));

@@ -236,6 +236,7 @@ test("default widths grow with the viewport: findings 260–340 px, inspector 38
     await page.setViewportSize({ width: viewport, height: 900 });
     await expect(handle).toHaveAttribute("aria-valuenow", String(findings));
     await expect(handle).toHaveAttribute("aria-valuetext", `${findings} pixels (default ${findings})`);
+    await expect(page.locator(".app-layout")).toHaveCSS("--inspector-width", `${inspectorWidth}px`);
     expect(await widthOf(sidebar(page)), `${viewport}: findings`).toBe(findings);
     expect(await widthOf(inspector), `${viewport}: inspector`).toBe(inspectorWidth);
     // Three columns: the inspector beside the text, which keeps at least 420 px.

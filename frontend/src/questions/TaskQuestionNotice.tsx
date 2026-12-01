@@ -12,13 +12,15 @@ import type { TaskQuestions } from "./useTaskQuestions";
  * the notice read the answer: My tasks then no longer says "Answer from the lead". An open question's notice closes
  * for this visit only.
  */
-export function TaskQuestionNotice({ state, onShow }: {
+export function TaskQuestionNotice({ state, held = false, onShow }: {
   state: TaskQuestions;
+  /** The task is paused (by a question, a report or the lead): suppress the "You can keep working." open-question notice. */
+  held?: boolean;
   /** Brings "Questions to the lead" into view. */
   onShow: () => void;
 }): JSX.Element | null {
   const [closed, setClosed] = useState<string | null>(null);
-  const notice = taskQuestionNotice(state.questions ?? [], text => reportTitle(text));
+  const notice = taskQuestionNotice(state.questions ?? [], text => reportTitle(text), { held });
   if (!notice || closed === `${notice.kind}:${notice.reportId}`) return null;
   const read = () => {
     for (const question of state.questions ?? []) {

@@ -97,6 +97,7 @@ class _Context:
         # handed_over, dismissed).
         self.resolution_of: dict[int, str] = {}
         self.moved_to: dict[int, str] = {}
+        self.moved_at: dict[int, datetime | None] = {}
         self.submission_resolutions: dict[str, set[str]] = {}
         # Submission -> target versions it was dismissed for (rule 3b).
         self.dismissed_to: dict[str, set[str]] = {}
@@ -112,6 +113,7 @@ class _Context:
                 self.resolution_of[resolution.assignment_id] = resolution.resolution
                 if resolution.resolution == "moved":
                     self.moved_to[resolution.assignment_id] = resolution.to_document_id
+                    self.moved_at[resolution.assignment_id] = resolution.decided_at
             if resolution.submission_id is not None and not resolution.lapsed:
                 # A lapsed carry (issue 461) settles nothing: rule 3b offers
                 # the carry again.
@@ -285,6 +287,7 @@ def _report(facts: RowFacts, report_id: str | None) -> dict[str, Any] | None:
         "reporter_label": fact.reporter_label,
         "created_at": fact.created_at,
         "task_state": fact.task_state,
+        "kind": fact.kind,
         "reporter": (
             facts.people.get(fact.reporter_id) if fact.reporter_id is not None else None
         )
@@ -410,7 +413,7 @@ def _build_row(ctx: _Context, case_id: str, language: str) -> dict[str, Any]:
                 ),
                 report=(
                     _report(facts, warning.get("report_id"))
-                    if code == "OPEN_PROBLEM_REPORT"
+                    if code in ("OPEN_PROBLEM_REPORT", "TASK_ON_HOLD")
                     else None
                 ),
                 report_id=warning.get("report_id"),
@@ -931,6 +934,9 @@ def _work_item(
         ),
         "moved_to_version": (
             moved_version.version if moved_version is not None else None
+        ),
+        "moved_at": (
+            ctx.moved_at.get(item.assignment_id) if moved_version is not None else None
         ),
         "assigned_at": item.created_at,
         "assigned_by": (

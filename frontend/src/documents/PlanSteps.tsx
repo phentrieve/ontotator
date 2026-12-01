@@ -4,8 +4,8 @@
  * uses `TextPlanDialog`; the text card edits each step in place (`CardPlanSelect`, same save); the bulk "Plan…"
  * dialog reuses `PlanOption` and the copy.
  */
-import { useEffect, useId, useState, type ReactNode } from "react";
-import { ApiError, type ConsequencesView, type DocumentRowView } from "../api/client";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ApiError, type ConsequencesView, type DocumentRowView, type ModeChangeView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { Button, Checkbox, Dialog, HelpButton, HelpText, InlineMessage, Textarea, useHelp } from "../ui";
 import { IconCheck } from "../ui/icons";
@@ -229,9 +229,22 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
   const [chosen, setChosen] = useState<PlanStepsValue | null>(null);
   const [saved, setSaved] = useState(false);
   const [changingMode, setChangingMode] = useState(false);
+  const [recentChange, setRecentChange] = useState<ModeChangeView | null>(null);
+  const planGroupRef = useRef<HTMLSpanElement>(null);
+  const modeNoticeRef = useRef<HTMLDivElement>(null);
+  const restoreButtonRef = useRef<HTMLButtonElement>(null);
+  const focusAfterChange = useRef(false);
   // The refetched row carries the saved plan: the local choice gives way to it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setChosen(previous => (saved ? null : previous)); }, [row]);
+  useEffect(() => { setRecentChange(null); }, [row.case_id, row.language]);
+  // Issue 683: confirming Change mode… unmounts the trigger; land focus on Restore… / the mode notice (or the plan control).
+  useEffect(() => {
+    if (changingMode || !focusAfterChange.current) return;
+    focusAfterChange.current = false;
+    const target = restoreButtonRef.current ?? modeNoticeRef.current ?? planGroupRef.current?.querySelector<HTMLElement>("input:checked") ?? planGroupRef.current;
+    target?.focus();
+  }, [changingMode, recentChange]);
   const textMode = row.annotation_mode ?? null;
   // "no_proposals": the text's current version has none (counts may come from other versions).
   const count = textMode?.source === "no_proposals" ? 0 : textMode?.proposal_count ?? row.proposal_count ?? 0;
@@ -290,7 +303,7 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
   return <div className="text-card-plan-control">
     <span className="text-card-plan-line">
       {step === "review" && <span id={`${id}-label`} className="text-card-plan-label" aria-hidden="true">Review</span>}
-      <span role="radiogroup" aria-label={title} aria-describedby={lineId} aria-busy={plan.saving || undefined} className="segmented">
+      <span ref={planGroupRef} role="radiogroup" aria-label={title} aria-describedby={lineId} aria-busy={plan.saving || undefined} className="segmented">
         {choices.map(choice => {
           const checked = selected === choice.value;
           const reason = reasonOf(choice.value);
@@ -316,9 +329,11 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
       <Button size="sm" onClick={() => setChangingMode(true)}>Change mode…</Button>
     </div>}
     {changingMode && modeChange && otherMode && <ChangeModeDialog projectKey={modeChange.projectKey} row={row} mode={otherMode} revision={revision}
-      onCancel={() => setChangingMode(false)}
-      onChanged={(_change, next) => { setChangingMode(false); saves.noteRevision(row.case_id, next); modeChange.onChanged(); }} />}
+      onCancel={() => { focusAfterChange.current = false; setChangingMode(false); }}
+      returnFocus={() => (focusAfterChange.current ? (restoreButtonRef.current ?? modeNoticeRef.current ?? planGroupRef.current?.querySelector<HTMLElement>("input:checked") ?? planGroupRef.current) : undefined)}
+      onChanged={(change, next) => { focusAfterChange.current = true; setRecentChange(change); setChangingMode(false); saves.noteRevision(row.case_id, next); modeChange.onChanged(); }} />}
     {step === "annotation" && modeChange && <ModeChangeNotice projectKey={modeChange.projectKey} row={row} revision={revision}
+      recentChange={recentChange} onRestored={() => setRecentChange(null)} noticeRef={modeNoticeRef} restoreRef={restoreButtonRef}
       onChanged={modeChange.onChanged} />}
 
     {plan.open && <div className="text-card-plan-refusal">

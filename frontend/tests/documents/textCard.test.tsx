@@ -10,7 +10,7 @@ import { rowDay, type SegmentId } from "../../src/documents/textCard/cardModel";
 import { proposalSetText, sameDaySets } from "../../src/documents/textCard/AnnotationPart";
 import { workStatus } from "../../src/documents/textCard/WorkPersonRow";
 import { annotateItem, cardRow } from "./cardFixtures";
-import { final, round, stepOf, submission, submissions, version, work } from "./fixtures";
+import { final, item, round, stepOf, submission, submissions, version, work } from "./fixtures";
 import { ana, cell, luc, tom } from "./tableFixtures";
 import type { TextVersionsTools } from "../../src/documents/TextVersions";
 
@@ -1082,5 +1082,53 @@ describe("one layout for the parts (issues 329, 331, 332)", () => {
     const topline = card().querySelector<HTMLElement>(".text-card-topline")!;
     expect(within(topline).getByRole("link", { name: "Open text, case-200 de" })).toBeTruthy();
     expect(within(topline).getByRole("button", { name: "Show case-200 en" })).toBeTruthy();
+  });
+
+  it("issue 683: History links a paused translation-review question with Open question and Review stage", async () => {
+    const ana = { pseudonym: "ann-0003", display_name: "Ana Weber", is_me: false };
+    const row = assignRow({
+      work: [work({ assignment_id: 21, document_id: "case-200-de", task: "translation_review", status: "in_progress", held: true, author_label: "ann-0003", person: ana })],
+      notes: [item({
+        code: "TASK_ON_HOLD", cause_id: "hold-21", assignment_id: 21, author_label: "ann-0003", report_id: "q-21",
+        report: { report_id: "q-21", excerpt: "Is the short form meant?", reporter_label: "ann-0003", created_at: "2026-10-20T14:15:00", task_state: "paused", kind: "question", reporter: ana },
+      })],
+    });
+    const handlers = renderCard({ row, initialView: "history" });
+    const link = within(card()).getByRole("link", { name: "Open question" });
+    const line = link.closest("li")!;
+    expect(line.textContent).toContain("Translation");
+    expect(line.textContent).toContain("Task paused: Ana Weber (ann-0003), 20 Oct, 14:15");
+    expect(within(card()).queryByRole("link", { name: "Open report" })).toBeNull();
+    fireEvent.click(link);
+    expect(handlers.onNavigate).toHaveBeenCalledWith({ name: "projectQuestions", key: "p", question: "q-21" });
+  });
+
+  it("issue 683: Accept this version… is greyed out with the review-open reason while a translation review is open on the chain", () => {
+    const versions = [
+      version({ document_id: "case-200-de", origin: "machine_translation", derived_from: "case-200-en", chain_name: "m1", translation_status: "ready_for_review" }),
+    ];
+    const openReview = work({ assignment_id: 30, document_id: "case-200-de", task: "translation_review", status: "in_progress" });
+    const onAcceptVersion = vi.fn(), onUploadVersion = vi.fn(), onEditorialCorrection = vi.fn();
+    const row = assignRow({ versions, work: [openReview] });
+
+    // Inside "Other ways…" menu alongside Upload a corrected text…
+    renderCard({ row, initialSegment: "translation", textVersionTools: { ...textTools([]), onAcceptVersion, onUploadVersion, onEditorialCorrection } });
+    const part = within(card()).getByRole("heading", { name: "Translation" }).closest("section")!;
+    fireEvent.click(within(part).getByRole("button", { name: "Other ways to change v1 of case-200 de" }));
+    const menuItem = screen.getByRole("menuitem", { name: "Accept this version…" });
+    expect(menuItem.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(/A translation review of this version is open/)).toBeTruthy();
+    fireEvent.click(menuItem);
+    expect(onAcceptVersion).not.toHaveBeenCalled();
+    cleanup();
+
+    // Solo button (without Upload a corrected text…)
+    renderCard({ row, initialSegment: "translation", textVersionTools: { ...textTools([]), onAcceptVersion } });
+    const soloPart = within(card()).getByRole("heading", { name: "Translation" }).closest("section")!;
+    const soloAccept = within(soloPart).getByRole("button", { name: "Accept v1 of case-200 de…" });
+    expect(soloAccept.getAttribute("aria-disabled")).toBe("true");
+    expect(soloAccept.getAttribute("title")).toMatch(/A translation review of this version is open/);
+    fireEvent.click(soloAccept);
+    expect(onAcceptVersion).not.toHaveBeenCalled();
   });
 });

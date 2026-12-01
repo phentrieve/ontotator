@@ -822,6 +822,15 @@ class TranslationReviewService:
             by_id = {document_id: text for document_id, text in texts}
             version_text = self._text(conn, pid, variant)
             source_text = self._text(conn, pid, source)
+            previous_reviews = self._records(
+                conn, access, assignment.project_key, pid, variant.document_id
+            )
+            if submitted is not None:
+                previous_reviews = [
+                    r
+                    for r in previous_reviews
+                    if (r.created_at, r.id) < (submitted.created_at, submitted.id)
+                ]
             return ReviewWorkspace(
                 assignment,
                 variant,
@@ -832,9 +841,7 @@ class TranslationReviewService:
                 version_failed_checks(variant, ancestor),
                 draft,
                 user["qualification"],
-                self._records(
-                    conn, access, assignment.project_key, pid, variant.document_id
-                ),
+                previous_reviews,
                 assignment.status == "submitted" or assignment.held,
                 submitted,
                 assignment.lead_correction,

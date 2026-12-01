@@ -107,3 +107,10 @@
 .bulk-people ul { margin: 0; padding-inline-start: var(--space-4); }
 .bulk-group-detail,
 .bulk-group-texts { color: var(--text-muted); }
+
+/* Change mode… of one text (issue 683): vertical spacing and indented bullets inside the dialog column. */
+.mode-change-dialog { display: grid; gap: var(--space-2); }
+.mode-change-dialog p { margin: 0; }
+.mode-change-dialog > .form-group { margin-bottom: 0; }
+.mode-change-seen { display: grid; gap: var(--space-1); }
+.mode-change-people { display: grid; gap: var(--space-1); margin: 0; padding-inline-start: var(--space-5); list-style: disc; }

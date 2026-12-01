@@ -1107,7 +1107,13 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
   const run = workspace.translation_ancestor.translation;
   const sourceLanguage = workspace.source.variant.language, targetLanguage = workspace.variant.language;
   const changed = text !== workspace.text;
-  const earlier = workspace.previous_reviews.filter(value => value.id !== record?.id);
+  const earlier = workspace.previous_reviews.filter(value => {
+    if (!record) return true;
+    if (value.id === record.id) return false;
+    const valueTime = Date.parse(value.created_at), recordTime = Date.parse(record.created_at);
+    if (!Number.isNaN(valueTime) && !Number.isNaN(recordTime) && valueTime !== recordTime) return valueTime < recordTime;
+    return value.id < record.id;
+  });
   const navigateLink = (route: Route, label: ReactNode, className?: string) => <a className={className} href={routeHref(route)} onClick={event => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); props.onNavigate(route); }}>{label}</a>;
   const paneNames: Record<string, string> = { source: "Source", target: "Translation", comparison: "Comparison" };
   const reasonShown = submitBlocker !== null || issues.length > 0;
@@ -1130,7 +1136,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
 
   return <section className="translation-review" aria-label="Translation review" ref={screenRoot}>
     {held && <PausedNotice title={props.holdTitle} reason={props.holdReason ?? workspace.assignment.hold_reason} kept={`Your local translation and review input are kept.${props.holdKept ? ` ${props.holdKept}` : ""}`} />}
-    {!leadCorrection && <TaskQuestionNotice state={questions} onShow={focusQuestions} />}
+    {!leadCorrection && <TaskQuestionNotice state={questions} held={held} onShow={focusQuestions} />}
     <Button className="translation-skip" onClick={focusDecision}>Skip to decision</Button>
     <div className="translation-review-bar density-compact">
       <h1>{label}</h1>

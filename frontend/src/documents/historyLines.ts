@@ -36,6 +36,8 @@ export interface HistoryLine {
   at: string | null;
   /** Problem report behind a paused task ("Open report"). */
   reportId?: string | null;
+  /** Question to the lead behind a paused task ("Open question"). */
+  questionId?: string | null;
 }
 
 export interface HistoryOptions {
@@ -128,8 +130,8 @@ export function historyLines(row: DocumentRowView, submissions: readonly RowSubm
       outcome = join(decision ? labelFor(decisionLabels, decision) : "Submitted", corrected && reviewed ? `v${reviewed.version} → v${corrected.version}` : null);
     } else outcome = join(labelFor(assignmentStatusLabels, item.status), pausedWord(item));
     const open = item.moved_to_version == null && item.status !== "submitted";
-    // A submitted review: when it was submitted (issue 545); an open one: who gave it and when.
-    const at = item.moved_to_version != null ? null
+    // A submitted review: when it was submitted (issue 545); a moved one: when it moved (issue 683); an open one: who gave it and when.
+    const at = item.moved_to_version != null ? item.moved_at ?? null
       : item.status === "submitted" ? item.submitted_at ?? (item === lastSubmitted ? row.stages?.review.detail.at ?? null : null)
       : item.assigned_at ?? null;
     lines.push({ key: `work-${item.assignment_id}`, stage: "review", at,
@@ -186,8 +188,9 @@ export function historyLines(row: DocumentRowView, submissions: readonly RowSubm
     const status = item.moved_to_version != null ? `moved to v${item.moved_to_version}` : join(labelFor(assignmentStatusLabels, item.status), pausedWord(item));
     const round = item.moved_to_version == null && item.round_ordinal != null ? `Round ${item.round_ordinal}` : null;
     const moved = item.moved_to_version != null;
-    lines.push({ key: `work-${item.assignment_id}`, stage: item.task === "review" ? "final" : "annotation", at: moved ? null : item.assigned_at ?? null,
-      text: `${workPrefix(item)}: ${join(who(item), round, status, !moved && assignedText(item, now))}` });
+    const at = moved ? item.moved_at ?? null : item.assigned_at ?? null;
+    lines.push({ key: `work-${item.assignment_id}`, stage: item.task === "review" ? "final" : "annotation", at,
+      text: `${workPrefix(item)}: ${join(who(item), round, status, moved ? at && timeText(at, now) : assignedText(item, now))}` });
   }
 
   (options.changes ?? []).forEach((change, index) => {
@@ -258,10 +261,27 @@ export function historyLines(row: DocumentRowView, submissions: readonly RowSubm
     }
   });
 
-  // A task on hold stays a history line (spec "Expansion": TASK_ON_HOLD).
+  // A task on hold stays a history line (spec "Expansion": TASK_ON_HOLD; issue 683: stage, full name, date and question vs report).
   for (const entry of [...row.issues, ...row.notes]) {
     if (entry.code !== "TASK_ON_HOLD") continue;
-    lines.push({ key: `hold-${entry.cause_id}`, stage: "annotation", at: entry.report?.created_at ?? null, text: `Task paused${entry.author_label ? `: ${entry.author_label}` : ""}`, reportId: entry.report_id ?? null });
+    const heldWork = entry.assignment_id != null ? allWork.find(item => item.assignment_id === entry.assignment_id) : undefined;
+    const stage: HistoryStage = heldWork?.task === "translation_review" ? "review" : heldWork?.task === "review" ? "final" : "annotation";
+    const rowQuestion = entry.report_id ? (row.questions ?? []).find(item => item.report_id === entry.report_id) : undefined;
+    const rowReport = entry.report_id ? (row.problem_reports ?? []).find(item => item.report_id === entry.report_id) : undefined;
+    const isQuestion = entry.report?.kind === "question" || rowQuestion !== undefined;
+    const person = heldWork ? who(heldWork)
+      : entry.report?.reporter ? personLabel(entry.report.reporter.pseudonym, !!entry.report.reporter.is_me, entry.report.reporter)
+      : rowQuestion?.reporter ? personLabel(rowQuestion.reporter.pseudonym, !!rowQuestion.reporter.is_me, rowQuestion.reporter)
+      : rowReport?.reporter ? personLabel(rowReport.reporter.pseudonym, !!rowReport.reporter.is_me, rowReport.reporter)
+      : entry.author_label;
+    const at = entry.report?.created_at ?? rowQuestion?.created_at ?? rowReport?.created_at ?? null;
+    lines.push({
+      key: `hold-${entry.cause_id}`,
+      stage,
+      at,
+      text: join(`Task paused${person ? `: ${person}` : ""}`, at && timeText(at, now)),
+      ...(isQuestion ? { questionId: entry.report_id ?? null } : { reportId: entry.report_id ?? null }),
+    });
   }
 
   // Issue 464: the lead pause in place, while its event line above is not loaded yet.

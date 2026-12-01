@@ -50,8 +50,8 @@ function case106(): DocumentGroupView {
 }
 
 describe("cards", () => {
-  it("renders one article per text with stage lines, Waiting on and a full-width action; not-in-plan texts are muted, never collapsed", () => {
-    const { props } = renderCards(page([case106()]));
+  it("renders one article per text with stage lines, Waiting on and a full-width action; not-in-plan texts are muted when shown, hidden by default", () => {
+    const { props, rerender } = renderCards(page([case106()]), { showNotInPlan: true });
     const caseCard = within(screen.getByRole("list", { name: "Documents" })).getByRole("listitem");
     expect(within(caseCard).getByRole("heading", { level: 3, name: "case-106, en source + 2 translations" })).toBeTruthy();
     expect(within(caseCard).getAllByRole("article")).toHaveLength(3);
@@ -69,12 +69,24 @@ describe("cards", () => {
     expect(within(de).getByRole("link", { name: "Open text, case-106 de" })).toBeTruthy();
     expect(cardOf("case-106 fr").textContent).toContain("Waiting on: Ana Weber, Tom Reis");
     expect(screen.queryByText(/not in plan ·/)).toBeNull();
+    // Issue 683: with showNotInPlan off (default), out-of-plan texts are hidden and excluded from case selection.
+    rerender(<DocumentCards {...props} showNotInPlan={false} />);
+    expect(screen.queryByRole("article", { name: "case-106 en" })).toBeNull();
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(screen.getByRole("checkbox", { name: "Select case-106 (2 texts)" })).toBeTruthy();
+  });
+
+  it("hides empty groups and shows the empty state when every row is not in plan and hidden (issue 683)", () => {
+    const hiddenOnly = group("case-107", [notInPlanRow("case-107", "en", { is_source: true })]);
+    renderCards(page([hiddenOnly]), { empty: <p>No texts in plan on this page.</p> });
+    expect(screen.getByText("No texts in plan on this page.")).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
   it("selects texts and cases with mixed case state", () => {
     const view = page([case106()]);
     const chosen = selection(["case-106:de"]);
-    renderCards(view, { selection: chosen });
+    renderCards(view, { selection: chosen, showNotInPlan: true });
     const caseBox = screen.getByRole("checkbox", { name: "Select case-106 (3 texts)" }) as HTMLInputElement;
     expect(caseBox.indeterminate).toBe(true);
     expect((within(cardOf("case-106 de")).getByRole("checkbox", { name: "Select case-106 de" }) as HTMLInputElement).checked).toBe(true);
@@ -103,7 +115,7 @@ describe("cards", () => {
   });
 
   it("one case card with checkbox and header, one article per text with three labelled stage lines", () => {
-    renderCards(page([case106()]));
+    renderCards(page([case106()]), { showNotInPlan: true });
     const caseCard = within(screen.getByRole("list", { name: "Documents" })).getByRole("listitem");
     expect(within(caseCard).getByRole("checkbox", { name: "Select case-106 (3 texts)" })).toBeTruthy();
     const caseHeading = within(caseCard).getByRole("heading", { level: 3 });
@@ -153,7 +165,7 @@ describe("cards", () => {
       steps: [stepOf("choose_final", { stage: "final" })],
     });
     const source = notInPlanRow("case-109", "en", { is_source: true });
-    renderCards(page([group("case-109", [source, decision])]));
+    renderCards(page([group("case-109", [source, decision])]), { showNotInPlan: true });
     const de = cardOf("case-109 de");
     expect(de.className).toContain("document-card--decision");
     // Status never by colour alone: the edge has hidden text outside the heading name.

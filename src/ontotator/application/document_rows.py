@@ -284,6 +284,7 @@ class ResolutionFact:
     # (issue 461): it settles nothing any more, the submission can be
     # carried again.
     lapsed: bool = False
+    decided_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -1161,6 +1162,7 @@ def _resolutions(conn: Connection, pid: int) -> list[ResolutionFact]:
             from_document_id=row.from_document_id,
             to_document_id=row.to_document_id,
             lapsed=row.lapsed,
+            decided_at=row.decided_at,
         )
         for row in conn.execute(
             select(
@@ -1170,6 +1172,7 @@ def _resolutions(conn: Connection, pid: int) -> list[ResolutionFact]:
                 TextChangeResolutionRow.from_document_id,
                 TextChangeResolutionRow.to_document_id,
                 carry_lapsed().label("lapsed"),
+                TextChangeResolutionRow.decided_at,
             )
             .where(TextChangeResolutionRow.project_id == pid)
             .order_by(TextChangeResolutionRow.id)

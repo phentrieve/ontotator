@@ -4446,7 +4446,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       {!serverReadOnly && assignmentNavigation && reopenNotice(assignmentNavigation.current)
         && <InlineMessage tone="info">{reopenNotice(assignmentNavigation.current)}</InlineMessage>}
       {guidelineNotice}
-      {askLead && <TaskQuestionNotice state={questions} onShow={revealQuestions} />}
+      {askLead && <TaskQuestionNotice state={questions} held={held} onShow={revealQuestions} />}
       {queueState === "conflict" && (
         <InlineMessage tone="error" aria-label="Revision conflict">
           <span>

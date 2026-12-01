@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, ApiError, type AcceptVersionResult, type VariantSummary } from "../../src/api/client";
 import { AcceptVersionDialog } from "../../src/documents/VersionDialogs";
-import { planRow, stepOf, version } from "./fixtures";
+import { planRow, stepOf, version, work } from "./fixtures";
 
 const v2 = version({ document_id: "case-0101-de-v2", version: 2, chain_name: "DeepL", origin: "correction", derived_from: "case-0101-de", translation_status: "ready_for_review" });
 const row = planRow("case-0101", "de", stepOf("assign_translation_review"), {
@@ -54,4 +54,18 @@ it("explains VERSION_NOT_ACCEPTABLE in words", async () => {
   fireEvent.click(within(dialog).getByRole("button", { name: "Accept v2" }));
   expect(await within(dialog).findByText(/A translation review of this version is open/)).toBeTruthy();
   expect(props.onAccepted).not.toHaveBeenCalled();
+});
+
+it("blocks immediately without asking for a reason when an open translation review exists on the chain (issue 683)", () => {
+  const openReviewRow = planRow("case-0101", "de", stepOf("translation_review_in_progress"), {
+    versions: row.versions,
+    work: [work({ assignment_id: 9, document_id: "case-0101-de-v2", task: "translation_review", status: "in_progress" })],
+  });
+  const onClose = vi.fn();
+  render(<AcceptVersionDialog row={openReviewRow} version={v2} projectKey="p" onAccepted={vi.fn()} onClose={onClose} />);
+  const dialog = screen.getByRole("dialog", { name: "Accept de v2" });
+  expect(within(dialog).getByText(/A translation review of this version is open/)).toBeTruthy();
+  expect(within(dialog).queryByRole("textbox")).toBeNull();
+  fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" }).at(-1)!);
+  expect(onClose).toHaveBeenCalled();
 });

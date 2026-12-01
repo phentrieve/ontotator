@@ -532,8 +532,8 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
   // Texts outside the plan in the current filters: the plan facet's "not in plan" minus the undecided rows it also counts.
   const planFacet = page?.bar.facets?.plan;
   const notInPlanCount = Math.max(0, (planFacet?.not_in_plan ?? 0) - (planFacet?.not_decided ?? 0));
-  // The wide table of All leaves them out while the switch is off: the count says "246 of 307" (issue 198).
-  const hiddenNotInPlanCount = !narrow && activeTab(query) === "all" && !notInPlanShown ? Math.min(notInPlanCount, page?.bar.shown ?? 0) : 0;
+  // All leaves texts not in plan out while the switch is off (both desktop table and narrow cards; issue 683): the count says "246 of 307" (issue 198).
+  const hiddenNotInPlanCount = activeTab(query) === "all" && !notInPlanShown ? Math.min(notInPlanCount, page?.bar.shown ?? 0) : 0;
   // Header checkbox: every text matching the current filters, across pages (server list, at most 2000 cases).
   const filteredCases = page?.group_count ?? 0;
   // Texts the table hides (not in plan) are not selected either: the label counts what the lead sees ("118 of 120").
@@ -805,7 +805,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
   const stepCard = (direction: -1 | 1) => {
     // ‹ › walk the texts in the order the list shows them; a card on a text the table does not show (a deep link,
     // a not-in-plan language from the card) walks the page order.
-    const shown = narrow ? pageRows : shownRows;
+    const shown = narrow ? tableRows(page!, notInPlanShown) : shownRows;
     const steps = shown.some(entry => rowKeyOf(entry) === panelKey) ? shown : pageRows;
     const index = steps.findIndex(entry => rowKeyOf(entry) === panelKey);
     const target = index >= 0 ? steps[index + direction] : undefined;
@@ -915,6 +915,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
     content = <DocumentsSkeleton />;
   } else {
     let body: JSX.Element;
+    const hiddenOnlyEmpty = <EmptyState title="No texts in plan on this page." action={notInPlanCount > 0 ? <Button size="sm" onClick={() => changeShowNotInPlan(true)}>Show texts not in plan</Button> : undefined} />;
     if (query.case && !page.case_found) {
       body = <EmptyState title={`Text ${query.case} not found`} action={<RouteLink route={showAll} className="btn btn-secondary" onNavigate={navigateLink}>Show all texts</RouteLink>} />;
     } else if (page.groups.length === 0) {
@@ -922,6 +923,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
     } else if (narrow) {
       body = <DocumentCards page={page} projectKey={projectKey} query={tableQuery} selection={tableSelection} onOpenPanel={onOpenPanel} activeKey={panelKey} translations={translations}
         renderRowNotice={renderRowNotice} rowBadge={rowBadge} onAction={onAction} onNavigate={navigateLink} busy={rows.loading}
+        showNotInPlan={notInPlanShown} onAddToPlan={setPlanFor} empty={hiddenOnlyEmpty}
         stageActions={(row, stage) => <StageActions {...stageActionProps} row={row} stage={stage} />} me={currentUser?.pseudonym ?? null} />;
     } else {
       body = <DocumentsTable page={page} rows={shownRows} selection={tableSelection} translations={translations}
@@ -929,7 +931,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
         sort={request.sort} onSort={(next: HeaderSort) => { setColumnSort(null); changeFilter({ sort: next === "case" ? undefined : next }); }}
         columnSort={columnSort} onColumnSort={setColumnSort} showNotInPlan={notInPlanShown} onAddToPlan={setPlanFor}
         onShowNotInPlan={tab === "all" ? () => changeShowNotInPlan(true) : undefined}
-        empty={<EmptyState title="No texts in plan on this page." action={notInPlanCount > 0 ? <Button size="sm" onClick={() => changeShowNotInPlan(true)}>Show texts not in plan</Button> : undefined} />} />;
+        empty={hiddenOnlyEmpty} />;
     }
     // Floats at the bottom of the viewport; placed above the table (below 700 px after the cards) to keep the focus order.
     const selectionBar = <SelectionBar projectKey={projectKey} keys={selection.keys} filters={showSelected ? {} : filters} showSelected={showSelected} onToggleShowSelected={toggleShowSelected}
@@ -974,7 +976,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
         {chips.map((chip, index) => <FilterChip key={chip.id} label={chip.label} language={chip.language} onRemove={() => removeChip(index)} />)}
       </div>}
       {!showSelected && filtersActive(query) && <Button size="sm" onClick={clearAll}>Clear all</Button>}
-      {page && !narrow && !showSelected && tab === "all" && <Checkbox id="documents-show-not-in-plan" className="checkbox-target" label={`Show texts not in plan (${notInPlanCount})`}
+      {page && !showSelected && tab === "all" && <Checkbox id="documents-show-not-in-plan" className="checkbox-target" label={`Show texts not in plan (${notInPlanCount})`}
         checked={showNotInPlan} onChange={event => changeShowNotInPlan(event.currentTarget.checked)} />}
       {page && !showSelected && (filtersActive(query) || hiddenNotInPlanCount > 0) && <p className="documents-filter-count">{`${page.bar.shown - hiddenNotInPlanCount} of ${tabCount(page.bar, tab)}`}</p>}
     </Toolbar>}

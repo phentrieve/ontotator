@@ -355,4 +355,52 @@ describe("time order, times and authors (issue 545)", () => {
       "Annotation: annotation of Anna Kühn (ann-4) moved to v2 by itself after the typo fix, 20 Nov, 15:58",
     ]);
   });
+
+  it("issue 683: a pause from a translation-review question uses stage review, full name, date and questionId", () => {
+    const ana = { pseudonym: "ann-0003", display_name: "Ana Weber", is_me: false };
+    const target = row({
+      case_id: "c", language: "de",
+      versions: [version({ document_id: "c-de", origin: "machine_translation", translation_status: "ready_for_review" })],
+      work: [work({ assignment_id: 10, document_id: "c-de", task: "translation_review", status: "in_progress", held: true, author_label: "ann-0003", person: ana, assigned_at: "2026-11-20T15:00:00", assigned_by: me })],
+      notes: [item({
+        code: "TASK_ON_HOLD", cause_id: "hold-10", assignment_id: 10, author_label: "ann-0003", report_id: "q-10",
+        report: { report_id: "q-10", excerpt: "Is the short form meant?", reporter_label: "ann-0003", created_at: "2026-11-20T15:30:00", task_state: "paused", kind: "question", reporter: ana },
+      })],
+    });
+    const lines = historyLines(target, [], { now });
+    const hold = lines.find(line => line.key === "hold-hold-10")!;
+    expect(hold).toEqual({
+      key: "hold-hold-10",
+      stage: "review",
+      at: "2026-11-20T15:30:00",
+      text: "Task paused: Ana Weber (ann-0003), 20 Nov, 15:30",
+      questionId: "q-10",
+    });
+    expect(lines.map(line => line.key)).toEqual(["work-10", "hold-hold-10"]);
+  });
+
+  it("issue 683: moved text-version work carries its moved_at date and sorts chronologically", () => {
+    const ana = { pseudonym: "ann-0003", display_name: "Ana Weber", is_me: false };
+    const luc = { pseudonym: "ann-0005", display_name: "Luc Martin", is_me: false };
+    const target = row({
+      case_id: "c", language: "de",
+      versions: [
+        version({ document_id: "c-de-v3", version: 3, origin: "correction", translation_status: "accepted", is_newest_in_chain: false }),
+        version({ document_id: "c-de-v4", version: 4, origin: "correction", derived_from: "c-de-v3", translation_status: "accepted" }),
+      ],
+      work: [
+        work({ assignment_id: 12, document_id: "c-de-v4", version: 4, task: "annotate", status: "open", author_label: "ann-0005", person: luc, assigned_at: "2026-11-20T16:00:00", assigned_by: me }),
+      ],
+      moved_work: [
+        work({ assignment_id: 11, document_id: "c-de-v3", version: 3, task: "translation_review", status: "in_progress", author_label: "ann-0003", person: ana, moved_to_version: 4, moved_at: "2026-11-20T15:40:00" }),
+        work({ assignment_id: 13, document_id: "c-de-v3", version: 3, task: "annotate", status: "in_progress", author_label: "ann-0005", person: luc, moved_to_version: 4, moved_at: "2026-11-20T15:50:00" }),
+      ],
+    });
+    const lines = historyLines(target, [], { now });
+    expect(lines.map(line => ({ key: line.key, at: line.at, text: line.text }))).toEqual([
+      { key: "work-11", at: "2026-11-20T15:40:00", text: "Review: Ana Weber (ann-0003), moved to v4, 20 Nov, 15:40" },
+      { key: "work-13", at: "2026-11-20T15:50:00", text: "Annotation: Luc Martin (ann-0005), moved to v4, 20 Nov, 15:50" },
+      { key: "work-12", at: "2026-11-20T16:00:00", text: "Annotation: Luc Martin (ann-0005), Open, assigned by you, 20 Nov, 16:00" },
+    ]);
+  });
 });

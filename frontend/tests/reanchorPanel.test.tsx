@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { item } from './reanchorFixtures';
-import { ReanchorPanel, anchoredDiffParts, pendingDiffParts } from '../src/variants/ReanchorPanel';
+import { ReanchorPanel, anchoredDiffParts, currentWindow, pendingDiffParts } from '../src/variants/ReanchorPanel';
 import { historical } from './variantFixtures';
 import { shownText } from './support/shownText';
 
@@ -233,11 +233,13 @@ it('marks and compares place 2 in its own context when the row offers place 2', 
   });
   const mounted = render(<ReanchorPanel items={[value]} labelFor={() => 'Areflexia'} onContext={() => {}} placeOf={() => 1} text={text} />);
   const current = mounted.container.querySelector<HTMLElement>('[data-current-context]')!;
-  const expected = text.slice(placeTwo - 40, Math.min(text.length, placeTwo + 9 + 40));
+  // Issue 683: place 2's window expands outward to whole word boundaries instead of cutting "Befund" mid-word.
+  const expectedStart = text.lastIndexOf('Befund', placeTwo);
+  const expected = text.slice(expectedStart);
   expect(current.textContent).toBe(expected);
-  expect(Number(current.dataset.contextStart)).toBe(placeTwo - 40);
+  expect(Number(current.dataset.contextStart)).toBe(expectedStart);
   expect(current.querySelector('mark')?.textContent).toBe('Areflexie');
-  expect(current.textContent!.indexOf('Areflexie')).toBe(40);
+  expect(current.textContent!.startsWith('Befund')).toBe(true);
   const parts = anchoredDiffParts(value, 1, text)!;
   expect(parts.filter(part => part.op !== 'insert').map(part => part.text).join('')).toBe(was);
   expect(parts.filter(part => part.op !== 'delete').map(part => part.text).join('')).toBe(expected);
@@ -245,4 +247,32 @@ it('marks and compares place 2 in its own context when the row offers place 2', 
   // Without the current text, place 1 is never marked in place of place 2.
   mounted.rerender(<ReanchorPanel items={[value]} labelFor={() => 'Areflexia'} onContext={() => {}} placeOf={() => 1} />);
   expect(mounted.container.querySelector('[data-current-context] mark')).toBeNull();
+});
+
+it('currentWindow snaps both ends to word boundaries and stops if a single token exceeds 32 codepoints (issue 683)', () => {
+  const prefix = 'Areflexie ';
+  const leftWord = 'Krankheitsverlauf';
+  const rightWord = 'Dokumentationspflicht';
+  const filler = 'x'.repeat(20) + ' ' + leftWord + ' ' + 'a'.repeat(30) + ' Areflexie ' + 'b'.repeat(30) + ' ' + rightWord + ' end.';
+  const text = prefix + filler;
+  const placeOne = 0, placeTwo = text.lastIndexOf('Areflexie');
+  const value = item({
+    new_context: { start: 0, end: 10, text: text.slice(0, 10) },
+    suggestions: [[{ start: placeOne, end: placeOne + 9, text: 'Areflexie' }], [{ start: placeTwo, end: placeTwo + 9, text: 'Areflexie' }]],
+  });
+  const win = currentWindow(value, 1, text);
+  expect(win.text.startsWith(leftWord)).toBe(true);
+  expect(win.text.endsWith(rightWord)).toBe(true);
+
+  // Unbroken token longer than 32 codepoints on each side reverts to the original 40-codepoint bound.
+  const longToken = 'w'.repeat(60);
+  const unbroken = `Areflexie ${longToken} ${'a'.repeat(20)} Areflexie ${'b'.repeat(20)} ${longToken}`;
+  const p2 = unbroken.lastIndexOf('Areflexie');
+  const longItem = item({
+    new_context: { start: 0, end: 10, text: unbroken.slice(0, 10) },
+    suggestions: [[{ start: 0, end: 9, text: 'Areflexie' }], [{ start: p2, end: p2 + 9, text: 'Areflexie' }]],
+  });
+  const bounded = currentWindow(longItem, 1, unbroken);
+  expect(bounded.start).toBe(p2 - 40);
+  expect(bounded.end).toBe(p2 + 9 + 40);
 });
