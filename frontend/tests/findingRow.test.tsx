@@ -22,6 +22,15 @@ describe("FindingRow", () => {
     expect(row(2)).toContain("2 mentions");
     expect(row(0)).toContain("Spanless");
   });
+
+  it("shows a No text span badge on spanless findings at first glance", () => {
+    const withSpan = render(<ul><FindingRow snapshot={snapshot(1)} selected={false} termLabel={() => "Seizure"}
+      showLayer={false} axes={[]} defaulted={false} onActivate={vi.fn()} /></ul>);
+    expect(withSpan.queryByText("No text span")).toBeNull();
+    const spanless = render(<ul><FindingRow snapshot={snapshot(0)} selected={false} termLabel={() => "Seizure"}
+      showLayer={false} axes={[]} defaulted={false} onActivate={vi.fn()} /></ul>);
+    expect(spanless.getByText("No text span")).toBeDefined();
+  });
 });
 
 describe("axisOptionLabel", () => {
@@ -53,8 +62,20 @@ describe("FindingRow modifier lines (E-b)", () => {
     termLabel={(_l, id) => LABELS[id] ?? null} showLayer={false} axes={[]} defaulted={false} onActivate={vi.fn()} {...extra} /></ul>);
 
   it("names the modifiers in one grey line, in label order (B3-4)", () => {
-    const { container } = renderRow([{ term_id: "HP:0031796" }, { term_id: "HP:0012828", segments: [{ start: 11, end: 18 }] }]);
+    const { container, queryByText } = renderRow([
+      { term_id: "HP:0031796", segments: [{ start: 0, end: 9 }] },
+      { term_id: "HP:0012828", segments: [{ start: 11, end: 18 }] },
+    ]);
     expect(container.querySelector(".mod-lines")!.textContent).toBe("Modifiers: Recurrent · HP:0031796, Severe · HP:0012828");
+    expect(queryByText(/modifier.*without span/i)).toBeNull();
+  });
+
+  it("flags unlinked modifiers with a badge and inline (no span) marker", () => {
+    const one = renderRow([{ term_id: "HP:0031796", segments: [] }, { term_id: "HP:0012828", segments: [{ start: 11, end: 18 }] }]);
+    expect(one.getByText("Modifier without span")).toBeDefined();
+    expect(one.container.querySelector(".mod-lines")!.textContent).toBe("Modifiers: Recurrent · HP:0031796 (no span), Severe · HP:0012828");
+    const two = renderRow([{ term_id: "HP:0031796" }, { term_id: "HP:0012828", segments: [] }]);
+    expect(two.getByText("2 modifiers without span")).toBeDefined();
   });
 
   it("has no modifier list without modifiers", () => {

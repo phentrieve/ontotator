@@ -495,6 +495,20 @@ describe("Unconfirmed values section", () => {
       expect(onGoTo).toHaveBeenCalledWith(standalone[0]);
       expect(submitButton().textContent).toBe("Submit with 1 warning");
     });
+
+    it("lists an unlinked modifier warning and shows a notice for allowed spanless findings", () => {
+      const unlinked = collectOpenItems({ carried: [], evidence: [], reanchor: [], unconfirmed: [], openTargets: [], defaulted: [],
+        modifierWarnings: [{ annotationId: "s", term: "Seizure", kind: "modifier-without-span", key: "modifier_span:HP:0012828", labels: ["Severe"] }] });
+      const onGoTo = vi.fn();
+      const { rerender } = render(<SubmitCaseDialog {...dialogProps({ items: unlinked, unconfirmed: [], spanlessCount: 1, onGoTo })} />);
+      const section = screen.getByRole("region", { name: "Modifier warnings" });
+      const item = section.querySelector<HTMLElement>('[data-open-item="modifier-without-span"]')!;
+      expect(item.textContent).toContain("Severe has no text span linked.");
+      expect(document.querySelector("[data-submit-spanless-notice]")!.textContent).toContain("1 finding has no text span linked.");
+      expect(submitButton().textContent).toBe("Submit with 1 warning");
+      rerender(<SubmitCaseDialog {...dialogProps({ items: [], unconfirmed: [], spanlessCount: 2 })} />);
+      expect(document.querySelector("[data-submit-spanless-notice]")!.textContent).toContain("2 findings have no text span linked.");
+    });
   });
 });
 

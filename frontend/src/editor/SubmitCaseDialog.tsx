@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { plural } from "../app/labels";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { InlineMessage } from "../ui/InlineMessage";
 import { ModifierWarningsSection } from "./ModifierWarningsSection";
 import { SubmitGroup } from "./SubmitGroup";
 import { dialogItems, MODIFIER_WARNING_KINDS, submitBlockedReason, type OpenItem, type OpenItemKind } from "./openItems";
@@ -48,6 +49,8 @@ export interface SubmitCaseDialogProps {
   findingCount: number;
   /** Of `findingCount`, the proposals submitted as Unresolved (named in the summary, issue 248). */
   unresolvedCount?: number;
+  /** Findings submitted without a text span when allowed by the project rule (shown as a notice, issue 693). */
+  spanlessCount?: number;
   /** Everything still open, in dialog order (`collectOpenItems`). */
   items: readonly OpenItem[];
   /** Findings with empty or defaulted values (`unconfirmedRows`), shown in their own group. */
@@ -74,7 +77,7 @@ export interface SubmitCaseDialogProps {
 
 /** Final confirmation before a text is submitted: one summary line, then only what is still open, each with its action. */
 export function SubmitCaseDialog({
-  open, textName, findingCount, unresolvedCount = 0, items: allItems, unconfirmed, requireChosenAxes, confirmUnavailableReason, onConfirmValues,
+  open, textName, findingCount, unresolvedCount = 0, spanlessCount = 0, items: allItems, unconfirmed, requireChosenAxes, confirmUnavailableReason, onConfirmValues,
   submitStatus, saving, readOnly, onGoTo, onGoToRow, onConfirm, onCancel,
 }: SubmitCaseDialogProps) {
   const reasonId = useId();
@@ -126,6 +129,13 @@ export function SubmitCaseDialog({
         </Button>
       </>}>
       <p className="submit-summary">{summaryText(findingCount, openCount, unresolvedCount)}</p>
+      {spanlessCount > 0 && (
+        <div className="submit-spanless-notice" data-submit-spanless-notice>
+          <InlineMessage tone="warning" live={false}>
+            {spanlessCount === 1 ? "1 finding has no text span linked." : `${spanlessCount} findings have no text span linked.`}
+          </InlineMessage>
+        </div>
+      )}
       {/* Always mounted: the values group moves the focus on and announces after its last row is confirmed. */}
       <div className={openCount > 0 ? "submit-open" : undefined}>
         {groups.map(group => <SubmitGroup key={group.kind} heading={group.heading}>

@@ -43,7 +43,7 @@ async function open(page: Page, size: { width: number; height: number }): Promis
 
 /** Selects the proposal: its details (with the Modifiers) are shown. */
 async function selectProposal(page: Page) {
-  await expect(proposalRow(page)).toContainText("Modifiers: Recurrent · HP:0031796, Severe · HP:0012828");
+  await expect(proposalRow(page)).toContainText("Modifiers: Recurrent · HP:0031796 (no span), Severe · HP:0012828");
   // At 390 px the list is its own pane.
   const findings = page.getByRole("button", { name: "Findings", exact: true });
   if (await findings.isVisible()) await findings.click();
@@ -94,7 +94,7 @@ for (const size of SIZES) {
       expect(body.payload.replacement.annotation_id).toMatch(/^ann-/);
       // The copy's Modifiers name every code, Mild among them.
       await expect(page.getByRole("list", { name: "Modifiers of Seizure" })).toContainText("Mild · HP:0012825");
-      await expect(ownRows(page).locator(".mod-lines")).toHaveText("Modifiers: Mild · HP:0012825, Recurrent · HP:0031796, Severe · HP:0012828");
+      await expect(ownRows(page).locator(".mod-lines")).toHaveText("Modifiers: Mild · HP:0012825 (no span), Recurrent · HP:0031796 (no span), Severe · HP:0012828");
       await expectReplacedThenUndo(page);
     });
 
@@ -107,7 +107,7 @@ for (const size of SIZES) {
       await page.getByRole("menuitem", { name: "Remove modifier" }).click();
       expect((await removed).ok()).toBeTruthy();
       expect((await decided).ok()).toBeTruthy();
-      await expect(ownRows(page).locator(".mod-lines")).toHaveText("Modifiers: Recurrent · HP:0031796");
+      await expect(ownRows(page).locator(".mod-lines")).toHaveText("Modifiers: Recurrent · HP:0031796 (no span)");
       await expectReplacedThenUndo(page);
     });
 

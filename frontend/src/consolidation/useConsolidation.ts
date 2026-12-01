@@ -23,13 +23,15 @@ export type AxisWarning = {
   count: number;
   /** Findings with a modifier warning (cohort term or two of one kind, D-f). */
   modifiers: number;
+  /** Findings with a modifier that has no linked text span (issue 693). */
+  unlinkedModifiers?: number;
   /** Findings whose term is a modifier term (`modifier_as_finding`, #57). */
   asFinding: number;
   /** The annotation ids of those findings, so the dialog can name them (issue 470). */
   asFindingIds: string[];
 };
 
-const MODIFIER_RULES = new Set(["modifier_as_finding", "cohort_modifier", "exclusive_modifier_class"]);
+const MODIFIER_RULES = new Set(["modifier_as_finding", "cohort_modifier", "exclusive_modifier_class", "modifier_without_span"]);
 
 export type SubmitResult = { kind: "submitted"; submission: Submission } | { kind: "warning"; warning: AxisWarning };
 
@@ -53,7 +55,10 @@ export function axisWarningOf(error: unknown): AxisWarning | null {
   const modifiers = warnings.filter(warning => MODIFIER_RULES.has(warning?.rule ?? ""));
   const findings = (rule: (name: string) => boolean) => new Set(modifiers.filter(warning => rule(warning.rule ?? "")).map(warning => warning.annotation_id));
   const asFinding = findings(rule => rule === "modifier_as_finding");
-  return { acknowledgement, count: warnings.length - modifiers.length, modifiers: findings(rule => rule !== "modifier_as_finding").size,
+  const unlinkedModifiers = findings(rule => rule === "modifier_without_span");
+  return { acknowledgement, count: warnings.length - modifiers.length,
+    modifiers: findings(rule => rule === "cohort_modifier" || rule === "exclusive_modifier_class").size,
+    unlinkedModifiers: unlinkedModifiers.size,
     asFinding: asFinding.size, asFindingIds: [...asFinding].filter((id): id is string => typeof id === "string") };
 }
 

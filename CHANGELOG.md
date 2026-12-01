@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Missing span visibility and submit warnings in the editor (#693):
+  - Backend `modifier_warnings` now emits an acknowledgeable `modifier_without_span` warning for every modifier without a linked text span, enforced through the existing `AXIS_CONFIRMATION_WARNING` flow (and surfaced in both annotation **Modifier warnings** and consolidation **Check before you submit**).
+  - The editor findings list (`FindingRow` and proposal rows) now highlights spanless findings with a **No text span** warning badge and flags unlinked modifiers with a **Modifier without span** badge plus an inline *(no span)* marker in `ModifierLine`.
+  - The Submit dialog shows a warning notice whenever allowed findings without a text span are included in the submission.
 - Editorial correction of a submitted annotation by a lead — API and MCP (#688).
   - Leads can fix formal errors on the latest live submission of a submitted task without reopening it: `set_span` (update mention segments, copy-on-write if shared), `link_modifier` (set segments for an existing modifier) and `remove_duplicate` (remove an exact duplicate while keeping its twin).
   - New routes `POST /api/v1/projects/{key}/documents/{doc}/submissions/{submission_id}/editorial-correction/preview` (dry run returning checks, per-annotation diff, consequences and `preview_token`) and `POST .../editorial-correction` (confirm with `reason` and `preview_token`, scope `project-admin`).

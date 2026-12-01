@@ -43,9 +43,14 @@ export interface FindingRowProps {
   copyChanges?: readonly string[];
 }
 
-/** "Modifiers: Recurrent, Severe" (label order) under a finding or proposal row; nothing without modifiers. */
+/** Count modifiers that have no linked text span (empty or absent `segments`). */
+export function unlinkedModifierCount(modifiers: readonly { segments?: readonly { start: number; end: number }[] }[] | null | undefined): number {
+  return (modifiers ?? []).filter(modifier => !(modifier.segments && modifier.segments.length > 0)).length;
+}
+
+/** "Modifiers: Recurrent · HP:0031796 (no span), Severe · HP:0012828" (label order) under a finding or proposal row; nothing without modifiers. */
 export function ModifierLine({ modifiers, layerId, termLabel }: {
-  modifiers: readonly { term_id: string }[] | null | undefined;
+  modifiers: readonly { term_id: string; segments?: readonly { start: number; end: number }[] }[] | null | undefined;
   layerId: string;
   termLabel: (layer: string | undefined, term: string) => string | null;
 }) {
@@ -55,16 +60,20 @@ export function ModifierLine({ modifiers, layerId, termLabel }: {
     return label ? { label, role: "modifier", exclusiveClass: null } : undefined;
   });
   // Issue 525: each modifier with its term ID, as in the Modifiers section ("Severe · HP:0012828").
+  // Issue 693: mark modifiers without a linked text span so missing spans are visible at a glance in the list.
   return sorted.length > 0 ? <p className="mod-lines">Modifiers: {sorted.map((modifier, index) => {
     const label = termLabel(layerId, modifier.term_id);
+    const unlinked = !(modifier.segments && modifier.segments.length > 0);
     return <span key={modifier.term_id}>{index > 0 && ", "}<b>{label ?? showTermId(modifier.term_id)}</b>
-      {label && <span className="mod-line-code" title={modifier.term_id}> · {showTermId(modifier.term_id)}</span>}</span>;
+      {label && <span className="mod-line-code" title={modifier.term_id}> · {showTermId(modifier.term_id)}</span>}
+      {unlinked && <span className="mod-line-nospan"> (no span)</span>}</span>;
   })}</p> : null;
 }
 
 /** One row of the saved findings list in the editor sidebar. */
 export function FindingRow({ snapshot: annSnap, selected: isSelected, termLabel, layerName, showLayer, axes, defaulted, proposal, onActivate, children, attachTarget, convertSource, onFrame, copy, copyChanges = [] }: FindingRowProps) {
   const evCount = annSnap.annotation.evidence_refs?.length ?? 0;
+  const unlinkedMods = unlinkedModifierCount(annSnap.annotation.modifiers);
   const termId = annSnap.annotation.term_id;
   const layerId = annSnap.annotation.layer_id;
   const findingName = termLabel(layerId, termId) ?? termId;
@@ -96,6 +105,8 @@ export function FindingRow({ snapshot: annSnap, selected: isSelected, termLabel,
     >
       <div className="doc-id doc-row">
         <TermName termId={termId} label={termLabel(annSnap.annotation.layer_id, termId)} />
+        {evCount === 0 && <StatusBadge tone="warning">No text span</StatusBadge>}
+        {unlinkedMods > 0 && <StatusBadge tone="warning">{unlinkedMods === 1 ? "Modifier without span" : `${unlinkedMods} modifiers without span`}</StatusBadge>}
         {defaulted && <StatusBadge tone="warning">Defaults to confirm</StatusBadge>}
         {layerName && showLayer && (
           <span className="decision-tag decision-tag--open">{layerName}</span>

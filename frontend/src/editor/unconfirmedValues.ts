@@ -129,23 +129,26 @@ export function valueCount(rows: readonly UnconfirmedRow[]): number {
 }
 
 /**
- * An acknowledgeable modifier warning (R3 `modifier_as_finding`, R10 `cohort_modifier`, R12 `exclusive_modifier_class`).
- * Its `key` ("term:<term id>", "cohort:<term id>", "exclusive:<class>") joins the axis ids in the acknowledged pair set.
+ * An acknowledgeable modifier warning (R3 `modifier_as_finding`, R10 `cohort_modifier`, R12 `exclusive_modifier_class`,
+ * and issue 693 `modifier_without_span`).
+ * Its `key` ("term:<term id>", "cohort:<term id>", "exclusive:<class>", "modifier_span:<term id>") joins the axis ids in the acknowledged pair set.
  */
 export interface ModifierWarning {
   annotationId: string;
-  kind: "modifier-as-finding" | "cohort-modifier" | "exclusive-modifiers";
+  kind: "modifier-as-finding" | "cohort-modifier" | "exclusive-modifiers" | "modifier-without-span";
   key: string;
-  /** Modifier as finding, cohort: the term's label; exclusive: the labels of the class, sorted. */
+  /** Modifier as finding, cohort, unlinked modifier: the term's label; exclusive: the labels of the class, sorted. */
   labels: string[];
   exclusiveClass?: "severity" | "onset";
 }
-export const isModifierWarningKey = (axis: string): boolean => axis.startsWith("term:") || axis.startsWith("cohort:") || axis.startsWith("exclusive:");
+export const isModifierWarningKey = (axis: string): boolean =>
+  axis.startsWith("term:") || axis.startsWith("cohort:") || axis.startsWith("exclusive:") || axis.startsWith("modifier_span:");
 
 /**
  * The server's modifier warnings computed from the draft (`modifier_warnings`, `domain/project_rules.py`):
- * per finding one for a modifier term as its own term, a cohort warning per Frequency modifier, then one per exclusive class with two or more
- * modifiers. Server pairs the client did not compute are added (the server set wins).
+ * per finding one for a modifier term as its own term, a cohort warning per Frequency modifier, one per modifier
+ * without a linked text span, then one per exclusive class with two or more modifiers. Server pairs the client did
+ * not compute are added (the server set wins).
  */
 export function modifierWarnings(
   snapshots: readonly AnnotationSnapshot[],
@@ -163,14 +166,21 @@ export function modifierWarnings(
     const role = info(snapshot, termId)?.role;
     const own: ModifierWarning[] = role === "modifier" || role === "cohort"
       ? [{ annotationId, kind: "modifier-as-finding", key: `term:${termId}`, labels: [label(snapshot, termId)] }] : [];
-    const cohort = modifiers.filter(modifier => info(snapshot, modifier.term_id)?.role === "cohort").map((modifier): ModifierWarning => ({
-      annotationId, kind: "cohort-modifier", key: `cohort:${modifier.term_id}`, labels: [label(snapshot, modifier.term_id)],
-    }));
+    const perModifier = modifiers.flatMap((modifier): ModifierWarning[] => {
+      const entries: ModifierWarning[] = [];
+      if (info(snapshot, modifier.term_id)?.role === "cohort") {
+        entries.push({ annotationId, kind: "cohort-modifier", key: `cohort:${modifier.term_id}`, labels: [label(snapshot, modifier.term_id)] });
+      }
+      if (!(modifier.segments && modifier.segments.length > 0)) {
+        entries.push({ annotationId, kind: "modifier-without-span", key: `modifier_span:${modifier.term_id}`, labels: [label(snapshot, modifier.term_id)] });
+      }
+      return entries;
+    });
     const classes = [...new Set(modifiers.flatMap(modifier => info(snapshot, modifier.term_id)?.exclusiveClass ?? []))];
     const exclusive = classes.filter(cls => classLabels(snapshot, cls).length >= 2).map((cls): ModifierWarning => ({
       annotationId, kind: "exclusive-modifiers", key: `exclusive:${cls}`, labels: classLabels(snapshot, cls), exclusiveClass: cls,
     }));
-    return [...own, ...cohort, ...exclusive];
+    return [...own, ...perModifier, ...exclusive];
   });
   const known = new Set(warnings.map(warning => pairKey(warning.annotationId, warning.key)));
   for (const pair of serverPairs) {
@@ -178,9 +188,10 @@ export function modifierWarnings(
     known.add(pairKey(pair.annotationId, pair.axis));
     const snapshot = snapshots.find(candidate => candidate.annotation.annotation_id === pair.annotationId);
     const value = pair.axis.slice(pair.axis.indexOf(":") + 1);
-    warnings.push(pair.axis.startsWith("term:") || pair.axis.startsWith("cohort:")
-      ? { annotationId: pair.annotationId, kind: pair.axis.startsWith("term:") ? "modifier-as-finding" : "cohort-modifier", key: pair.axis,
-        labels: [snapshot ? label(snapshot, value) : value] }
+    warnings.push(pair.axis.startsWith("term:") || pair.axis.startsWith("cohort:") || pair.axis.startsWith("modifier_span:")
+      ? { annotationId: pair.annotationId,
+        kind: pair.axis.startsWith("term:") ? "modifier-as-finding" : pair.axis.startsWith("cohort:") ? "cohort-modifier" : "modifier-without-span",
+        key: pair.axis, labels: [snapshot ? label(snapshot, value) : value] }
       : { annotationId: pair.annotationId, kind: "exclusive-modifiers", key: pair.axis, labels: snapshot ? classLabels(snapshot, value) : [],
         exclusiveClass: value === "onset" ? "onset" : "severity" });
   }

@@ -71,6 +71,7 @@ class RuleViolation:
         "modifier_as_finding",
         "cohort_modifier",
         "exclusive_modifier_class",
+        "modifier_without_span",
     ]
     detail: dict[str, str]
 
@@ -179,7 +180,7 @@ def modifier_warnings(
 ) -> list[RuleViolation]:
     """Acknowledgeable modifier warnings, in snapshot then modifier order: a
     modifier term as the finding's own term (R3; some name a finding, e.g.
-    Stillbirth), then R10 and R12."""
+    Stillbirth), R10, R12, and modifiers without a linked text span (#693)."""
     warnings: list[RuleViolation] = []
     for item in snapshots:
         annotation = item.annotation
@@ -199,6 +200,14 @@ def modifier_warnings(
                     RuleViolation(
                         annotation.annotation_id,
                         "cohort_modifier",
+                        {"term_id": modifier.term_id},
+                    )
+                )
+            if not modifier.segments:
+                warnings.append(
+                    RuleViolation(
+                        annotation.annotation_id,
+                        "modifier_without_span",
                         {"term_id": modifier.term_id},
                     )
                 )

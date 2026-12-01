@@ -60,6 +60,11 @@ button.mod-row-main:focus-visible {
 .mod-lines .mod-line-code {
   white-space: nowrap;
 }
+.mod-lines .mod-line-nospan {
+  color: var(--warning);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
 .mod-hint {
   margin: 0 0 var(--space-2);
 }

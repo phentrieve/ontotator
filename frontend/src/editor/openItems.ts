@@ -3,7 +3,7 @@ import type { ModifierWarning } from "./unconfirmedValues";
 
 /** Everything the submit dialog lists and the toolbar counts as still open. */
 export type OpenItemKind = "carried" | "evidence" | "reanchor" | "unconfirmed-values" | "review-target" | "defaulted"
-  | "modifier-as-finding" | "cohort-modifier" | "exclusive-modifiers";
+  | "modifier-as-finding" | "cohort-modifier" | "modifier-without-span" | "exclusive-modifiers";
 
 export interface OpenItem {
   key: string;
@@ -40,10 +40,11 @@ const AXIS_FOCUS = "[data-axis-field]";
 const findingKey = (annotationId: string, targetKey?: string) => targetKey ? `target:${targetKey}` : `annotation:${annotationId}`;
 
 const MODIFIERS_FOCUS = "[data-modifiers-section] button";
-/** "Severe is a modifier term. Keep it only if it names the finding itself." / "Frequent is a cohort term." / "Two severities: Mild, Severe." */
+/** "Severe is a modifier term. Keep it only if it names the finding itself." / "Frequent is a cohort term." / "Left has no text span linked." / "Two severities: Mild, Severe." */
 export function modifierWarningLine(warning: ModifierWarning): string {
   if (warning.kind === "modifier-as-finding") return `${warning.labels[0] ?? "The term"} is a modifier term. Keep it only if it names the finding itself.`;
   if (warning.kind === "cohort-modifier") return `${warning.labels[0] ?? "A modifier"} is a cohort term.`;
+  if (warning.kind === "modifier-without-span") return `${warning.labels[0] ?? "A modifier"} has no text span linked.`;
   const two = warning.exclusiveClass === "onset" ? "Two onsets" : "Two severities";
   return warning.labels.length ? `${two}: ${warning.labels.join(", ")}.` : `${two}.`;
 }
@@ -92,7 +93,7 @@ export function collectOpenItems(input: OpenItemsInput): OpenItem[] {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const KIND_ORDER: OpenItemKind[] = ["carried", "evidence", "reanchor", "review-target", "unconfirmed-values",
-  "defaulted", "modifier-as-finding", "cohort-modifier", "exclusive-modifiers"];
+  "defaulted", "modifier-as-finding", "cohort-modifier", "modifier-without-span", "exclusive-modifiers"];
 const BLOCKED: Partial<Record<OpenItemKind, (n: number) => string>> = {
   carried: n => `Check ${plural(n, "carried finding", "carried findings")} before submitting.`,
   evidence: n => `Resolve ${plural(n, "finding that needs", "findings that need")} attention before submitting.`,
@@ -102,7 +103,7 @@ const BLOCKED: Partial<Record<OpenItemKind, (n: number) => string>> = {
 const countOf = (items: readonly OpenItem[], kind: OpenItemKind) => items.filter(item => item.kind === kind).length;
 
 /** Acknowledgeable modifier warnings: the Submit dialog's "Modifier warnings" section. */
-export const MODIFIER_WARNING_KINDS: readonly OpenItemKind[] = ["modifier-as-finding", "cohort-modifier", "exclusive-modifiers"];
+export const MODIFIER_WARNING_KINDS: readonly OpenItemKind[] = ["modifier-as-finding", "cohort-modifier", "modifier-without-span", "exclusive-modifiers"];
 /** Kinds the Submit dialog shows in its own "Values not chosen yet" and "Modifier warnings" groups, not in the generic ones. */
 export const DIALOG_HIDDEN_KINDS: readonly OpenItemKind[] = ["defaulted", "unconfirmed-values", ...MODIFIER_WARNING_KINDS];
 

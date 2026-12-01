@@ -3210,7 +3210,15 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
   });
 
   describe("submit with modifier warnings", () => {
-    const MILD_SEVERE: Finding[] = [["seizure", "HP:0001250", "Krampfanfälle", [{ term_id: "HP:0012825" }, { term_id: "HP:0012828" }]]];
+    const MILD_SEVERE: Finding[] = [[
+      "seizure",
+      "HP:0001250",
+      "Krampfanfälle",
+      [
+        { term_id: "HP:0012825", segments: [{ start: 0, end: 5 }] },
+        { term_id: "HP:0012828", segments: [{ start: 6, end: 13 }] },
+      ],
+    ]];
     const modWarning = (view: WorkspaceView, warnings: { rule: string; detail: Record<string, string> }[], digest = "mod-digest") =>
       new ApiError(422, "Review warnings", "AXIS_CONFIRMATION_WARNING", {
         acknowledgement: { draft_revision: view.draft.revision, policy_revision: 1, warning_digest: digest },
@@ -3255,6 +3263,21 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
       expect(within(dialog).getByRole("region", { name: "Modifier warnings" }).textContent).toContain("HP:0040283 is a cohort term.");
       // No unconfirmed values row comes from the modifier pairs.
       expect(dialog.querySelector("[data-unconfirmed-values]")).toBeNull();
+    });
+
+    it("unlinked modifier is listed under Modifier warnings and submits with acknowledgement", async () => {
+      const UNLINKED: Finding[] = [["seizure", "HP:0001250", "Krampfanfälle", [{ term_id: "HP:0012828", segments: [] }]]];
+      const view = modView(UNLINKED);
+      await setup(view);
+      const submit = vi.spyOn(api, "submitWorkspace")
+        .mockRejectedValueOnce(modWarning(view, [{ rule: "modifier_without_span", detail: { term_id: "HP:0012828" } }]))
+        .mockResolvedValue(submitted(view) as never);
+      const dialog = await openSubmit();
+      const section = await within(dialog).findByRole("region", { name: "Modifier warnings" });
+      expect(section.textContent).toContain("Severe has no text span linked.");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Submit with 1 warning" }));
+      await screen.findByText(/^Submitted/);
+      expect(submit).toHaveBeenCalledTimes(2);
     });
   });
 
