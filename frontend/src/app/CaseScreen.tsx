@@ -2808,8 +2808,8 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
    * An unchanged copy goes without a question; a changed one asks first and names what is lost.
    * Pending edits of the copy are saved first, so nothing reaches the copy after it is gone.
    */
-  const discardCopy = async (target: TargetProposal, { from = "proposal", onlyUnchanged = false }:
-    { from?: "proposal" | "copy"; onlyUnchanged?: boolean } = {}): Promise<void> => {
+  const discardCopy = async (target: TargetProposal, { from = "proposal" }:
+    { from?: "proposal" | "copy" } = {}): Promise<void> => {
     if (readOnlyRef.current) return;
     const initial = copyOfTarget(target);
     if (!initial) { if (from === "copy") returnToProposal(target); return; }
@@ -2819,7 +2819,6 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
     const copy = copyOfTarget(target);
     if (!copy) { returnToProposal(target); return; }
     if (copy.changed) {
-      if (onlyUnchanged) { returnToProposal(target); return; }
       const changes = replacementChangesOf(target, copy.snapshot.annotation.annotation_id, latestDraft.current) ?? [];
       const lost = changes.length === 0 ? "Your changes are lost."
         : `Your ${changes.length === 1 ? "change is" : "changes are"} lost: ${changes.join("; ")}.`;
@@ -2829,14 +2828,35 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
     if (!await handleReviewDecision({ outcome: null }, target, { copyDiscardSettled: true })) return;
     returnToProposal(target);
     setAdvanceStatus({ listKey: `target:${refKey(target)}`, decidedKey: "",
-      text: onlyUnchanged ? "Copy removed: it had no changes." : "Copy discarded. The proposal is open again." });
+      text: "Copy discarded. The proposal is open again." });
+  };
+
+  /** Saves any pending axis or note edits on a replacement copy before navigating away. */
+  const leaveReplacementCopy = async (afterFlush: () => void): Promise<void> => {
+    flushPendingAxes();
+    try { await flushAnnotationNotes(); } catch (error) { reportError(error); return; }
+    afterFlush();
+  };
+
+  /** Index of the next open proposal after `target` (wrapping), skipping `target` itself, or undefined if none. */
+  const nextOpenProposalIndexAfter = (target: TargetProposal, currentDraft: Draft = latestDraft.current): number | undefined => {
+    const n = reviewTargets.length;
+    if (n <= 1) return undefined;
+    const decided = new Set((currentDraft.decisions ?? []).map(d => refKey(d.target)));
+    const targetKey = refKey(target);
+    const from = reviewTargets.findIndex(t => refKey(t) === targetKey);
+    const start = from >= 0 ? from : -1;
+    const count = from >= 0 ? n - 1 : n;
+    return Array.from({ length: count }, (_, i) => (start + 1 + i) % n).find(index => {
+      const key = refKey(reviewTargets[index]);
+      return key !== targetKey && !decided.has(key);
+    });
   };
 
   /** Selects the next open proposal after `target` (wrapping), or "Finish & submit" when none is left. */
   const advanceAfterDecision = (target: TargetProposal, outcome: "confirmed" | "rejected" | "uncertain", repeated = false) => {
-    const decided = new Set((latestDraft.current.decisions ?? []).map(d => refKey(d.target)));
-    const n = reviewTargets.length, from = reviewTargets.findIndex(t => refKey(t) === refKey(target));
-    const next = Array.from({ length: n - 1 }, (_, i) => (from + 1 + i) % n).find(index => !decided.has(refKey(reviewTargets[index])));
+    const n = reviewTargets.length;
+    const next = nextOpenProposalIndexAfter(target, latestDraft.current);
     const snapshot = targetSnapshotOf(target);
     const segments = snapshot?.evidence?.[0]?.mention.segments ?? [];
     const quote = segments.length ? ` “${quoteSegments(view.document.text, segments, 40)}”` : "";
@@ -5006,24 +5026,37 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
           ) : (<>
             {carriedSection}
             {isReviewLike(view.key.mode) && selectedAnnotation && (() => {
-              // issue 198: the copy made by Edit & Replace says what it replaces and has a clear way back to its proposal.
+              // issue 198, issue 695: the copy made by Edit & Replace says what it replaces and offers honest actions.
               const replaced = sourceTargetOf(selectedAnnotation);
               if (!replaced) return null;
               const changes = replacementChangesOf(replaced, selectedAnnotation.annotation.annotation_id) ?? [];
               const proposalName = termLabel(replaced.layer_id ?? selectedAnnotation.annotation.layer_id, replaced.term_id ?? replaced.annotation_id) ?? replaced.term_id ?? replaced.annotation_id;
+              const nextOpenIndex = !readOnly && changes.length > 0 ? nextOpenProposalIndexAfter(replaced, draft) : undefined;
+              const nextOpenProposal = nextOpenIndex === undefined ? null : reviewTargets[nextOpenIndex];
               return <div className="review-actions__block replacement-strip" data-replacement-strip>
                 <p className="review-actions__block-title">Your replacement for the proposal {proposalName}</p>
                 <p className="field-hint">{changes.length ? `Changes: ${changes.join("; ")}.` : "No changes yet. Edit the term, values or text below; the proposal counts as replaced once the copy differs."}</p>
-                {/* Issue 257: an unchanged copy goes on Done; Discard copy is the way back that drops the copy. */}
+                {/* Issue 257, issue 612, issue 695: read-only shows Back to the proposal; unchanged shows only Discard copy; changed shows Next open proposal (if any), Back to the proposal, and Discard copy. */}
                 <div className="review-actions__row">
-                  {/* Issue 612: read-only, nothing is done here; a plain way back, not the primary action. */}
-                  <Button type="button" variant={readOnly ? "secondary" : "primary"} size="sm" onClick={() => {
-                    if (readOnly) { selectProposal(replaced); return; }
-                    void discardCopy(replaced, { from: "copy", onlyUnchanged: true });
-                  }}>{readOnly ? "Back to the proposal" : "Done, back to the proposal"}</Button>
-                  {!readOnly && <Button type="button" size="sm" onClick={() => { void discardCopy(replaced, { from: "copy" }); }}>
-                    <IconUndo />Discard copy
-                  </Button>}
+                  {readOnly ? (
+                    <Button type="button" variant="secondary" size="sm" onClick={() => { selectProposal(replaced); }}>
+                      Back to the proposal
+                    </Button>
+                  ) : (<>
+                    {changes.length > 0 && nextOpenProposal && (
+                      <Button type="button" variant="primary" size="sm" onClick={() => {
+                        void leaveReplacementCopy(() => { selectProposal(nextOpenProposal); });
+                      }}>Next open proposal</Button>
+                    )}
+                    {changes.length > 0 && (
+                      <Button type="button" variant="secondary" size="sm" onClick={() => {
+                        void leaveReplacementCopy(() => { returnToProposal(replaced); });
+                      }}>Back to the proposal</Button>
+                    )}
+                    <Button type="button" size="sm" onClick={() => { void discardCopy(replaced, { from: "copy" }); }}>
+                      <IconUndo />Discard copy
+                    </Button>
+                  </>)}
                 </div>
               </div>;
             })()}
