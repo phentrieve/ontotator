@@ -111,9 +111,19 @@ def _refused(env: Any, acknowledgement: dict[str, Any] | None = None) -> DomainE
     return refused.value
 
 
-def _add(env: Any, *terms: str) -> None:
+def _add(env: Any, *terms: str, linked: bool = True) -> None:
+    from test_editing_modifiers import SCHWERE, seg
+
+    segments = [seg(SCHWERE)] if linked else []
     for term in terms:
-        env.run({"command": "add_modifier", "annotation_id": "a1", "term_id": term})
+        payload: dict[str, Any] = {
+            "command": "add_modifier",
+            "annotation_id": "a1",
+            "term_id": term,
+        }
+        if segments:
+            payload["segments"] = segments
+        env.run(payload)
 
 
 def test_standalone_modifier_finding_warns(
@@ -202,3 +212,34 @@ def test_unknown_or_obsolete_modifier_blocks_submit(
     refused = _refused(env)
     assert refused.code == code
     assert f"modifier {term} of HP:0001250" in str(refused.details)
+
+
+def test_unlinked_modifier_warns_and_is_acknowledged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = _modifier_env(tmp_path, monkeypatch)
+    _add(env, "HP:0012828", linked=False)
+    refused = _refused(env)
+    assert refused.code == "AXIS_CONFIRMATION_WARNING"
+    assert refused.details["warnings"] == [
+        {
+            "annotation_id": "a1",
+            "rule": "modifier_without_span",
+            "detail": {"term_id": "HP:0012828"},
+        }
+    ]
+    submitted = _submit(env, refused.details["acknowledgement"])
+    assert [m.term_id for m in submitted.snapshots[0].annotation.modifiers] == [
+        "HP:0012828"
+    ]
+
+
+def test_linked_modifier_does_not_warn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = _modifier_env(tmp_path, monkeypatch)
+    _add(env, "HP:0012828", linked=True)
+    submitted = _submit(env)
+    assert [m.term_id for m in submitted.snapshots[0].annotation.modifiers] == [
+        "HP:0012828"
+    ]

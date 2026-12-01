@@ -11450,7 +11450,7 @@ export interface components {
              * Rule
              * @enum {string}
              */
-            rule: "discontinuous_mention" | "hidden_axis_value" | "axis_not_chosen" | "spanless_disallowed" | "spanless_note_required" | "modifier_as_finding" | "cohort_modifier" | "exclusive_modifier_class";
+            rule: "discontinuous_mention" | "hidden_axis_value" | "axis_not_chosen" | "spanless_disallowed" | "spanless_note_required" | "modifier_as_finding" | "cohort_modifier" | "exclusive_modifier_class" | "modifier_without_span";
             /** Detail */
             detail: {
                 [key: string]: string;

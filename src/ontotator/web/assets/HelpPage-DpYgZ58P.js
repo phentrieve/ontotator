@@ -1,4 +1,4 @@
-import{i as e,n as t,r as n,s as r,t as i}from"./index-Ba3QW1Y2.js";import{n as a,t as o}from"./lib-CXws11L0.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
+import{i as e,n as t,r as n,s as r,t as i}from"./index-CsDNoVDx.js";import{n as a,t as o}from"./lib-CEgY4tQf.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
 
 This handbook explains how to work with Ontotator in the browser. It is for everyone who uses the app: annotators, translation reviewers, consolidators, leads and system administrators. It describes the version of Ontotator that you open it from. If you run the server, read the [server operations guide (for server operators)](../operations.md) instead.
 
@@ -611,7 +611,7 @@ Before you start: the project must allow findings without a text span. Otherwise
 1. In the **Findings** header, click **Add finding without a text span**.
 2. In the panel **New finding without a text span**, fill in **Reason for no text span** (if the project requires a reason).
 3. Search and choose the term. If you chose the term first, click **Add finding**.
-4. The finding is listed as **Spanless**.
+4. The finding is listed as **Spanless** with a **No text span** badge in the findings list, and the submit dialog reminds you before you submit.
 
 Click **Cancel** to stop. The reason is kept as the finding's note.
 
@@ -634,9 +634,9 @@ If a term has become obsolete, the panel says so. Change the term or delete the 
 What for: add severity, onset, pattern and similar details to a finding.
 
 1. Select the finding. In **Modifiers**, click **+ Add modifier…**, type into **Search modifier** and choose the modifier.
-2. Optional: to link the modifier to the words that state it, click **Link a text span** and mark the text. The span is linked as soon as you let go of the mouse (with the keyboard: of \`Shift\`); you do not need to press Enter. Esc or **Cancel** stops without a change.
+2. Recommended: to link the modifier to the words that state it, click **Link a text span** and mark the text. The span is linked as soon as you let go of the mouse (with the keyboard: of \`Shift\`); you do not need to press Enter. Esc or **Cancel** stops without a change.
 
-Every modifier row names the modifier and its code, for example *Severe · HP:0012828*, followed by the linked words. The line *Modifiers:* in the findings list names the codes too, as do the text view and the consolidation.
+Every modifier row names the modifier and its code, for example *Severe · HP:0012828*, followed by the linked words. The line *Modifiers:* in the findings list names the codes too, as do the text view and the consolidation. A modifier without a linked text span is flagged in the findings list with a **Modifier without span** badge and *(no span)* next to the modifier, and raises an acknowledgeable warning under **Modifier warnings** when you submit.
 
 You can also start from the text:
 
@@ -775,7 +775,7 @@ Check each value before you confirm it. **Confirm as shown** says "I checked thi
 
 1. The group **Values not chosen yet** lists findings with prefilled values.
 2. Click **Go to** to check a finding in the text and change a value. If the shown values are right, click **Confirm as shown** on the row, or, with more than one row, **Confirm all as shown**.
-3. The group **Modifier warnings** lists, for example, a modifier used as a finding or two severities on one finding. Click **Go to** to fix one.
+3. The group **Modifier warnings** lists, for example, a modifier without a linked text span, a modifier used as a finding or two severities on one finding. Click **Go to** to fix one. If allowed findings without a text span are present, a notice names how many before you submit.
 4. Click the submit button. Warnings you leave are submitted as they are; the group **Values not chosen yet** says so in one line.
 
 If the project requires chosen values, unconfirmed values block submitting instead of warning.
@@ -1242,7 +1242,7 @@ Before you start: after you submit, you cannot change the consolidation.
 2. Click **Submit consolidation**.
 3. The dialog **Submit consolidation?** says who accepts the result (*The lead then accepts the result.*; if you are the lead yourself: *Then accept the result in Documents.*) and shows how many groups and findings the result has, and how many are not in the result. If you kept a modifier term as a finding, it already names that finding, for example *1 finding uses a modifier term (such as Severe) as the finding itself: Neonatal onset "since birth"*. Click **Go to group** to close the dialog and open its group.
 4. Click **Submit**.
-5. If there are warnings (values filled in by default, a modifier used as a finding, two severities), the dialog now lists them under **Check before you submit**, and the button reads **Submit with** and the number of warnings. A modifier used as a finding is named with **Go to group**, as before the first click; a finding you added yourself is named with its passage and *added by you*. Click **Back** to fix them, or submit with warnings only if you checked that the values are right.
+5. If there are warnings (values filled in by default, a modifier used as a finding, two severities, a modifier without a linked text span), the dialog now lists them under **Check before you submit**, and the button reads **Submit with** and the number of warnings. A modifier used as a finding is named with **Go to group**, as before the first click; a finding you added yourself is named with its passage and *added by you*. Click **Back** to fix them, or submit with warnings only if you checked that the values are right.
 6. The screen confirms: *Consolidation submitted. The lead then accepts the result.* (If you are the lead yourself: *Consolidation submitted. Accept the result in Documents.*) Open your next task or click **Back to my tasks**.
 
 While groups are open, **Submit consolidation** stays inactive and says how many groups are left.
@@ -1643,7 +1643,7 @@ Before you start: submitting means you checked the whole text, not only the find
 
 1. Click **Next open item** until nothing is left. It takes you to every proposal, value or finding that still needs you.
 2. Click **Finish & submit text**. (A consolidation is submitted on its own screen; see [Consolidator](consolidator.md).)
-3. The dialog counts your findings and lists what is still open, with **Go to** for each item. Values you have not confirmed are under **Values not chosen yet**: confirm them only if you checked that they are right. A value you leave is submitted as shown but recorded as defaulted, not chosen; the lead and the export see this.
+3. The dialog counts your findings and lists what is still open, with **Go to** for each item (including **Modifier warnings**, such as a modifier without a linked text span). Values you have not confirmed are under **Values not chosen yet**: confirm them only if you checked that they are right. A value you leave is submitted as shown but recorded as defaulted, not chosen; the lead and the export see this.
 4. Click **Submit text**.
 
 ![The submit dialog with the Values not chosen yet group](images/annotator-submit-dialog.png)

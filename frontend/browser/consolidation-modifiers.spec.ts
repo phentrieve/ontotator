@@ -82,6 +82,9 @@ test("the modifier acceptance round takes 10 clicks; axe is clean on a card with
   const dialog = page.getByRole("dialog", { name: "Submit consolidation?" });
   await expect(dialog.getByText("5 groups, 5 findings, 0 not in result", { exact: true })).toBeVisible();
   await click(dialog.getByRole("button", { name: "Submit", exact: true }));
+  // S4 (Severe) and S13 (Bilateral) keep unlinked modifiers, raising an acknowledgeable modifier warning (issue 693).
+  await expect(dialog.getByText("2 findings have a modifier without a linked text span.", { exact: true })).toBeVisible();
+  await click(dialog.getByRole("button", { name: "Submit with 1 warning", exact: true }));
   await expect(page.getByText("Consolidation submitted. Accept the result in Documents.", { exact: true })).toBeVisible();
-  expect(clicks).toBe(10);
+  expect(clicks).toBe(11);
 });

@@ -46,17 +46,22 @@ async function addModifiers(page: Page, terms: string[]) {
   }
 }
 
-test("Mild and Severe: Two severities is listed, one click submits", async ({ page }) => {
+test("Mild and Severe: Two severities and unlinked modifiers are listed, one click submits", async ({ page }) => {
   await open(page, { with_finding: "1" });
   await addModifiers(page, ["Mild", "Severe"]);
+  const row = page.locator('[data-list-key="annotation:seizure"]');
+  await expect(row).toContainText("2 modifiers without span");
+  await expect(row).toContainText("(no span)");
   await page.getByRole("button", { name: /^Finish & submit/ }).click();
   const dialog = submitDialog(page);
   const warnings = dialog.getByRole("region", { name: "Modifier warnings", exact: true });
-  await expect(warnings.locator("[data-open-item]")).toHaveCount(1);
+  await expect(warnings.locator("[data-open-item]")).toHaveCount(3);
   await expect(warnings).toContainText("Seizure");
+  await expect(warnings).toContainText("Mild has no text span linked.");
+  await expect(warnings).toContainText("Severe has no text span linked.");
   await expect(warnings).toContainText("Two severities: Mild, Severe.");
-  await expect(warnings.getByRole("button", { name: "Go to Seizure" })).toBeVisible();
-  // The finding's default values and the modifier warning: one click acknowledges both.
+  await expect(warnings.getByRole("button", { name: "Go to Seizure" }).first()).toBeVisible();
+  // The finding's default values and the modifier warnings: one click acknowledges all of them.
   await dialog.getByRole("button", { name: /^Submit with \d+ warnings$/ }).click();
   await expectSubmitted(page);
 });

@@ -35,10 +35,12 @@ export const asFindingLine = (count: number) => `${count === 1 ? "1 finding uses
 
 /** The warning lines in plain words; "Some findings have values filled in by default." when the server counts none. */
 export function warningLines(warning: AxisWarning): string[] {
+  const unlinked = warning.unlinkedModifiers ?? 0;
   return [
-    warning.count > 0 || (!warning.modifiers && !warning.asFinding) ? `${warning.count ? findings(warning.count) : "Some findings have"} values filled in by default, not chosen.` : null,
+    warning.count > 0 || (!warning.modifiers && !warning.asFinding && !unlinked) ? `${warning.count ? findings(warning.count) : "Some findings have"} values filled in by default, not chosen.` : null,
     warning.asFinding > 0 ? asFindingLine(warning.asFinding) : null,
     warning.modifiers > 0 ? `${findings(warning.modifiers)} a modifier warning: a cohort term, or two of one kind.` : null,
+    unlinked > 0 ? `${findings(unlinked)} a modifier without a linked text span.` : null,
   ].filter((line): line is string => line !== null);
 }
 

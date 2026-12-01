@@ -325,7 +325,9 @@ test("Attach to a finding… adds a modifier term marked as a finding to a decid
   const dialog = page.getByRole("dialog", { name: "Submit consolidation?" });
   await expect(dialog.getByText("6 groups, 5 findings, 1 not in result", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Submit", exact: true }).click();
-  // An attached modifier is no finding of its own: nothing to check before submitting.
+  // An attached modifier is no finding of its own; only the two kept unlinked modifiers warn (issue 693).
+  await expect(dialog.locator(".cons-warning-list > li")).toHaveText(["2 findings have a modifier without a linked text span."]);
+  await dialog.getByRole("button", { name: "Submit with 1 warning", exact: true }).click();
   await expect(page.getByText("Consolidation submitted. Accept the result in Documents.", { exact: true })).toBeVisible();
 });
 
@@ -360,8 +362,11 @@ test("submit with warnings: Check before you submit lists them; only Submit with
   await dialog.getByRole("button", { name: "Submit", exact: true }).click();
   expect((await refused).status()).toBe(422);
   await expect(dialog.getByText("Check before you submit", { exact: true })).toBeVisible();
-  // The server's warning names the same finding, once.
-  await expect(dialog.locator(".cons-warning-list > li")).toHaveText([/^1 finding uses a modifier term \(such as Severe\) as the finding itself:\s*Neonatal onset “since birth”\s*Go to group$/]);
+  // The server's warning names the same finding, once, plus the unlinked modifiers (issue 693).
+  await expect(dialog.locator(".cons-warning-list > li")).toHaveText([
+    /^1 finding uses a modifier term \(such as Severe\) as the finding itself:\s*Neonatal onset “since birth”\s*Go to group$/,
+    "2 findings have a modifier without a linked text span.",
+  ]);
   await expect(dialog.getByRole("button", { name: "Go to group, Neonatal onset “since birth”", exact: true })).toHaveCount(1);
   await expect(dialog.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
   // Back closes without submitting; the next Submit asks again.
@@ -372,7 +377,7 @@ test("submit with warnings: Check before you submit lists them; only Submit with
   await expect(dialog.getByText("Check before you submit")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Submit", exact: true }).click();
   const accepted = page.waitForResponse(r => r.request().method() === "POST" && /\/workspaces\/[^/]+\/submit$/.test(new URL(r.url()).pathname) && r.ok());
-  await dialog.getByRole("button", { name: "Submit with 1 warning", exact: true }).click();
+  await dialog.getByRole("button", { name: "Submit with 2 warnings", exact: true }).click();
   await accepted;
   expect(submits).toHaveLength(3);
   const payloads = submits.map(body => (body as { payload: Record<string, unknown> }).payload);

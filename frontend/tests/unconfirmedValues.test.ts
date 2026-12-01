@@ -116,9 +116,11 @@ describe("modifierWarnings", () => {
     "HP:0031796": { label: "Recurrent", role: "modifier", exclusiveClass: null },
   };
   const info = (_snapshot: AnnotationSnapshot, termId: string) => INFO[termId];
-  const withModifiers = (id: string, terms: string[]) => {
+  const withModifiers = (id: string, terms: string[], linked = true) => {
     const value = snapshot(id, {}, []);
-    (value.annotation as { modifiers?: unknown }).modifiers = terms.map(term_id => ({ term_id }));
+    (value.annotation as { modifiers?: unknown }).modifiers = terms.map((term_id, index) => (
+      linked ? { term_id, segments: [{ start: index * 5, end: index * 5 + 4 }] } : { term_id, segments: [] }
+    ));
     return value;
   };
 
@@ -149,6 +151,15 @@ describe("modifierWarnings", () => {
     ]);
     expect(modifierWarnings([withModifiers("a", [])], info, [{ annotationId: "a", axis: "term:HP:0031796" }])).toEqual([
       { annotationId: "a", kind: "modifier-as-finding", key: "term:HP:0031796", labels: ["Recurrent"] },
+    ]);
+  });
+
+  it("warns for modifiers without a linked text span, also from a server pair", () => {
+    expect(modifierWarnings([withModifiers("a", ["HP:0012828"], false)], info)).toEqual([
+      { annotationId: "a", kind: "modifier-without-span", key: "modifier_span:HP:0012828", labels: ["Severe"] },
+    ]);
+    expect(modifierWarnings([withModifiers("a", ["HP:0012828"], true)], info, [{ annotationId: "a", axis: "modifier_span:HP:0031796" }])).toEqual([
+      { annotationId: "a", kind: "modifier-without-span", key: "modifier_span:HP:0031796", labels: ["Recurrent"] },
     ]);
   });
 });

@@ -128,7 +128,9 @@ def test_carry_from_a_submission_carries_modifiers(app, monkeypatch):
     # This fixture's ontology lacks the modifier terms; carrying never asks it.
     with monkeypatch.context() as patched:
         patched.setattr(submissions, "validate_draft_terms", lambda *_: None)
-        submission_id = finish_round(env.scenario, "tom", work["key"])
+        submission_id = finish_round(
+            env.scenario, "tom", work["key"], acknowledge_warnings=True
+        )
     result = _carry(env, submission_id)
     assert result.round.input_submission_ids == [submission_id]
     [item] = env.repo.get_round_input_inventory(env.key, result.round.round_id)

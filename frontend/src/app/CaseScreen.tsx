@@ -66,7 +66,7 @@ import {
 } from "../editor/autosave";
 import { newEvidenceId } from "../editor/ids";
 import { plural, reopenNotice } from "./labels";
-import { FindingRow, ModifierLine } from "../editor/FindingRow";
+import { FindingRow, ModifierLine, unlinkedModifierCount } from "../editor/FindingRow";
 import { SubmitCaseDialog, submitOpenCount } from "../editor/SubmitCaseDialog";
 import { SubmitControl } from "../editor/SubmitControl";
 import { BACK_TO_CONSOLIDATION, CONSOLIDATION_EDITOR_HINT, REPLACED_BY_CONSOLIDATION_TITLE } from "../consolidation/consolidationText";
@@ -202,9 +202,10 @@ function submissionAxisWarning(error: unknown): AxisWarning | null {
   const warnings = Array.isArray(error.details.warnings) ? error.details.warnings.flatMap((warning: unknown) => {
     if (!warning || typeof warning !== "object") return [];
     const item = warning as { annotation_id?: unknown; rule?: unknown; detail?: { axis?: unknown; term_id?: unknown; class?: unknown } };
-    // Modifier warnings keep their own key next to the axis ids: "term:<term id>", "cohort:<term id>", "exclusive:<class>".
+    // Modifier warnings keep their own key next to the axis ids: "term:<term id>", "cohort:<term id>", "modifier_span:<term id>", "exclusive:<class>".
     const axis = item.rule === "modifier_as_finding" ? typeof item.detail?.term_id === "string" ? `term:${item.detail.term_id}` : null
       : item.rule === "cohort_modifier" ? typeof item.detail?.term_id === "string" ? `cohort:${item.detail.term_id}` : null
+      : item.rule === "modifier_without_span" ? typeof item.detail?.term_id === "string" ? `modifier_span:${item.detail.term_id}` : null
       : item.rule === "exclusive_modifier_class" ? typeof item.detail?.class === "string" ? `exclusive:${item.detail.class}` : null
       : typeof item.detail?.axis === "string" ? item.detail.axis : null;
     return typeof item.annotation_id === "string" && axis ? [{ annotationId: item.annotation_id, axis }] : [];
@@ -4593,6 +4594,13 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                       >
                         <div className="doc-id doc-row">
                           <TermName termId={t.term_id ?? t.annotation_id} label={termLabel(t.layer_id, t.term_id ?? t.annotation_id)} />
+                          {dec?.outcome !== "rejected" && dec?.outcome !== "changed" && t.evidence_count === 0 && (
+                            <StatusBadge tone="warning">No text span</StatusBadge>
+                          )}
+                          {dec?.outcome !== "rejected" && dec?.outcome !== "changed" && (() => {
+                            const unlinkedMods = unlinkedModifierCount(targetSnapshotOf(t)?.annotation.modifiers);
+                            return unlinkedMods > 0 ? <StatusBadge tone="warning">{unlinkedMods === 1 ? "Modifier without span" : `${unlinkedMods} modifiers without span`}</StatusBadge> : null;
+                          })()}
                           {/* Issue 148: only Confirm decides a proposal's defaults; an unresolved one keeps them as defaults. */}
                           {defaultedKeys.has(refKey(t)) && (dec?.outcome === "uncertain"
                             ? <StatusBadge tone="warning" title="Submitted as Unresolved with your note; its prefilled values stay recorded as defaults.">Defaults not confirmed</StatusBadge>
@@ -5195,6 +5203,10 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
         textName={assignmentNavigation ? taskText(assignmentNavigation.current) : view.document.document_id}
         findingCount={isReviewLike(view.key.mode) ? completionResults.length : (draft.annotations ?? []).length}
         unresolvedCount={unresolvedResultCount}
+        spanlessCount={(() => {
+          const blockedIds = new Set(submissionIssues.map(issue => issue.snapshot.annotation.annotation_id));
+          return completionResults.filter(snapshot => (snapshot.annotation.evidence_refs?.length ?? 0) === 0 && !blockedIds.has(snapshot.annotation.annotation_id)).length;
+        })()}
         items={openItems}
         unconfirmed={unconfirmed}
         requireChosenAxes={view.require_chosen_axes === true}

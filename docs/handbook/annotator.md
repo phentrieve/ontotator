@@ -208,7 +208,7 @@ Before you start: the project must allow findings without a text span. Otherwise
 1. In the **Findings** header, click **Add finding without a text span**.
 2. In the panel **New finding without a text span**, fill in **Reason for no text span** (if the project requires a reason).
 3. Search and choose the term. If you chose the term first, click **Add finding**.
-4. The finding is listed as **Spanless**.
+4. The finding is listed as **Spanless** with a **No text span** badge in the findings list, and the submit dialog reminds you before you submit.
 
 Click **Cancel** to stop. The reason is kept as the finding's note.
 
@@ -231,9 +231,9 @@ If a term has become obsolete, the panel says so. Change the term or delete the 
 What for: add severity, onset, pattern and similar details to a finding.
 
 1. Select the finding. In **Modifiers**, click **+ Add modifier…**, type into **Search modifier** and choose the modifier.
-2. Optional: to link the modifier to the words that state it, click **Link a text span** and mark the text. The span is linked as soon as you let go of the mouse (with the keyboard: of `Shift`); you do not need to press Enter. Esc or **Cancel** stops without a change.
+2. Recommended: to link the modifier to the words that state it, click **Link a text span** and mark the text. The span is linked as soon as you let go of the mouse (with the keyboard: of `Shift`); you do not need to press Enter. Esc or **Cancel** stops without a change.
 
-Every modifier row names the modifier and its code, for example *Severe · HP:0012828*, followed by the linked words. The line *Modifiers:* in the findings list names the codes too, as do the text view and the consolidation.
+Every modifier row names the modifier and its code, for example *Severe · HP:0012828*, followed by the linked words. The line *Modifiers:* in the findings list names the codes too, as do the text view and the consolidation. A modifier without a linked text span is flagged in the findings list with a **Modifier without span** badge and *(no span)* next to the modifier, and raises an acknowledgeable warning under **Modifier warnings** when you submit.
 
 You can also start from the text:
 
@@ -372,7 +372,7 @@ Check each value before you confirm it. **Confirm as shown** says "I checked thi
 
 1. The group **Values not chosen yet** lists findings with prefilled values.
 2. Click **Go to** to check a finding in the text and change a value. If the shown values are right, click **Confirm as shown** on the row, or, with more than one row, **Confirm all as shown**.
-3. The group **Modifier warnings** lists, for example, a modifier used as a finding or two severities on one finding. Click **Go to** to fix one.
+3. The group **Modifier warnings** lists, for example, a modifier without a linked text span, a modifier used as a finding or two severities on one finding. Click **Go to** to fix one. If allowed findings without a text span are present, a notice names how many before you submit.
 4. Click the submit button. Warnings you leave are submitted as they are; the group **Values not chosen yet** says so in one line.
 
 If the project requires chosen values, unconfirmed values block submitting instead of warning.

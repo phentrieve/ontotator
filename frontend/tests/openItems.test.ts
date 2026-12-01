@@ -72,7 +72,7 @@ describe("dialogItems and blocking values", () => {
     defaulted: [{ annotationId: "d", term: "D", axisId: "x" }] });
 
   it("drops defaulted and unconfirmed values from the dialog list", () => {
-    expect(DIALOG_HIDDEN_KINDS).toEqual(["defaulted", "unconfirmed-values", "modifier-as-finding", "cohort-modifier", "exclusive-modifiers"]);
+    expect(DIALOG_HIDDEN_KINDS).toEqual(["defaulted", "unconfirmed-values", "modifier-as-finding", "cohort-modifier", "modifier-without-span", "exclusive-modifiers"]);
     expect(dialogItems(mixed()).map(item => item.kind)).toEqual(["carried"]);
   });
 
