@@ -125,7 +125,7 @@ test("the Edit & Replace copy is listed with its proposal, not under Your own fi
   const changed = page.waitForResponse(r => r.url().endsWith("/commands") && r.request().postDataJSON()?.payload?.command === "set_axes");
   await page.locator('[data-axis-field="assertion"] input[type="radio"][value="absent"]').check();
   expect((await changed).ok()).toBeTruthy();
-  await page.getByRole("button", { name: "Done, back to the proposal", exact: true }).click();
+  await page.getByRole("button", { name: "Back to the proposal", exact: true }).click();
   await expect(page.locator('.sidebar li:has([data-list-key^="target:"]) + li + li [data-list-key^="annotation:"]')).toBeVisible();
   await expect(page.getByText("1 replaced proposal", { exact: true })).toBeVisible();
   await expect(copy).toContainText("Assertion: Present → Absent");

@@ -696,7 +696,7 @@ it("names what a same-term replacement changed and leads back to the proposal (#
   const strip = await waitFor(() => { const found = document.querySelector("[data-replacement-strip]"); expect(found).not.toBeNull(); return found as HTMLElement; });
   expect(strip.textContent).toContain("Your replacement for the proposal HP:0001");
   expect(strip.textContent).toContain("Absent → Present");
-  fireEvent.click(screen.getByRole("button", { name: "Done, back to the proposal" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to the proposal" }));
   await waitFor(() => expect(screen.getByText("Review decision for this proposal")).toBeDefined());
   expect(screen.getByRole("list", { name: "Changes against the proposal" }).textContent).toContain("Absent → Present");
 });

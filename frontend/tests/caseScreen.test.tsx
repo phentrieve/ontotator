@@ -3806,7 +3806,7 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
         const today = draftSpy(before.view);
         await openProposal(first.container);
         fireEvent.click(screen.getByRole("button", { name: /Edit & Replace/ }));
-        await screen.findByRole("button", { name: "Done, back to the proposal" });
+        await waitFor(() => expect(first.container.querySelector("[data-replacement-strip]")).not.toBeNull());
         await addRecurrentIn(first.container.querySelector<HTMLElement>(".inspector-pane")!);
         await waitFor(() => expect(today.decide).toHaveBeenCalled());
         const expected = written(today.apply, today.decide);
@@ -3897,14 +3897,15 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
       });
     });
 
-    describe("the way back from a copy (#240, #257)", () => {
+    describe("the way back from a copy (#240, #257, #695)", () => {
       const proposalRow = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-list-key^="target:"]')!;
       const copyRows = (container: HTMLElement) => container.querySelectorAll('[data-list-key^="annotation:"]');
+      const replacementStrip = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-replacement-strip]")!;
       /** Edit & Replace on the proposal; resolves once the copy's details are open. */
       const editAndReplace = async (container: HTMLElement) => {
         fireEvent.click(proposalRow(container));
         fireEvent.click(screen.getByRole("button", { name: /Edit & Replace/ }));
-        await screen.findByRole("button", { name: "Done, back to the proposal" });
+        await waitFor(() => expect(container.querySelector("[data-replacement-strip]")).not.toBeNull());
       };
       const start = async () => {
         const { view, target } = reviewView([], false);
@@ -3974,22 +3975,76 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
         await waitFor(() => expect(copyRows(container)).toHaveLength(0));
       });
 
-      it("Done, back to the proposal removes an unchanged copy and keeps a changed one", async () => {
+      it("unchanged copy shows only Discard copy; changed copy shows Back to the proposal without Done (#695)", async () => {
         const { container, decide } = await start();
-        fireEvent.click(screen.getByRole("button", { name: "Done, back to the proposal" }));
+        const unchangedStrip = replacementStrip(container);
+        expect(within(unchangedStrip).queryByRole("button", { name: "Done, back to the proposal" })).toBeNull();
+        expect(within(unchangedStrip).queryByRole("button", { name: "Back to the proposal" })).toBeNull();
+        expect(within(unchangedStrip).queryByRole("button", { name: "Next open proposal" })).toBeNull();
+        expect(within(unchangedStrip).getByRole("button", { name: /Discard copy/ })).toBeDefined();
+        // Discard copy removes an unchanged copy without confirmation and focuses the open proposal.
+        fireEvent.click(within(unchangedStrip).getByRole("button", { name: /Discard copy/ }));
         await waitFor(() => expect(copyRows(container)).toHaveLength(0));
+        expect(screen.queryByRole("dialog")).toBeNull();
         expect(decide).toHaveBeenCalledWith("ws-mod", expect.objectContaining({ payload: expect.objectContaining({ outcome: null }) }));
-        expect(strip(container)).toBe("Copy removed: it had no changes.");
         expect(document.activeElement).toBe(proposalRow(container));
-        // A changed copy stays and replaces the proposal.
+        // A changed copy (sole proposal) shows Back to the proposal and Discard copy, no Next open proposal.
         await editAndReplace(container);
         await setAbsent(container, decide);
+        const changedStrip = replacementStrip(container);
+        expect(within(changedStrip).queryByRole("button", { name: "Done, back to the proposal" })).toBeNull();
+        expect(within(changedStrip).queryByRole("button", { name: "Next open proposal" })).toBeNull();
+        const backBtn = within(changedStrip).getByRole("button", { name: "Back to the proposal" });
+        expect(backBtn.className).toContain("btn-secondary");
+        expect(within(changedStrip).getByRole("button", { name: /Discard copy/ })).toBeDefined();
         const calls = decide.mock.calls.length;
-        fireEvent.click(screen.getByRole("button", { name: "Done, back to the proposal" }));
+        fireEvent.click(backBtn);
         await waitFor(() => expect(proposalRow(container).getAttribute("aria-pressed")).toBe("true"));
         expect(decide.mock.calls.length).toBe(calls);
         expect(copyRows(container)).toHaveLength(1);
         expect(proposalRow(container).textContent).toContain("Replaced");
+      });
+
+      it("changed copy shows primary Next open proposal when another open proposal exists and advances to it (#695)", async () => {
+        const { view } = reviewView([], false);
+        const secondProposal = findingSnap(["prop-hypotonia", "HP:0001252", "Muskelhypotonie", []]) as any;
+        secondProposal.version = "prop-v2";
+        secondProposal.evidence = [{ version: "ev-2", mention: { evidence_id: "ev-prop-hypotonia", segments: [pos("Muskelhypotonie")] } }];
+        const secondTarget = { annotation_id: "prop-hypotonia", version: "prop-v2" };
+        view.available_inputs!.push(secondProposal);
+        view.targets!.targets.push(secondTarget);
+        view.draft.targets = view.targets!;
+        const { container } = await setup(view, severeHits, false);
+        const { decide } = draftSpy(view);
+        await editAndReplace(container);
+        // Before any change, Next open proposal is not shown.
+        expect(within(replacementStrip(container)).queryByRole("button", { name: "Next open proposal" })).toBeNull();
+        await setAbsent(container, decide);
+        const changedStrip = replacementStrip(container);
+        const nextBtn = within(changedStrip).getByRole("button", { name: "Next open proposal" });
+        expect(nextBtn.className).toContain("btn-primary");
+        expect(within(changedStrip).getByRole("button", { name: "Back to the proposal" }).className).toContain("btn-secondary");
+        expect(within(changedStrip).getByRole("button", { name: /Discard copy/ })).toBeDefined();
+        fireEvent.click(nextBtn);
+        await waitFor(() => {
+          const secondRow = [...container.querySelectorAll<HTMLElement>('[data-list-key^="target:"]')]
+            .find(r => r.dataset.listKey?.includes("prop-hypotonia"))!;
+          expect(secondRow.getAttribute("aria-pressed")).toBe("true");
+        });
+      });
+
+      it("read-only copy keeps secondary Back to the proposal and hides editable actions (#612, #695)", async () => {
+        const { view } = reviewView([], true);
+        view.draft.annotations![0].annotation.axes_values = { assertion: "absent" };
+        const { container } = render(<CaseScreen view={view} workspaceId="ws-mod" onClose={vi.fn()} readOnly />);
+        fireEvent.click(await waitFor(() => { const row = copyRows(container)[0] as HTMLElement; expect(row).toBeDefined(); return row; }));
+        const stripEl = await waitFor(() => { const el = replacementStrip(container); expect(el).not.toBeNull(); return el; });
+        const backBtn = within(stripEl).getByRole("button", { name: "Back to the proposal" });
+        expect(backBtn.className).toContain("btn-secondary");
+        expect(within(stripEl).queryByRole("button", { name: "Next open proposal" })).toBeNull();
+        expect(within(stripEl).queryByRole("button", { name: /Discard copy/ })).toBeNull();
+        fireEvent.click(backBtn);
+        await waitFor(() => expect(proposalRow(container).getAttribute("aria-pressed")).toBe("true"));
       });
     });
 

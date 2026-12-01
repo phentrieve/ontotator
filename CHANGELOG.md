@@ -24,6 +24,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - MCP: `accept_single_submissions` (scope `project-admin`, dry run with annotator and guideline-version breakdown and unreviewed warning, confirm with `preview_token`, undo via `undo_change_final_results`).
   - Documents UI: **More actions** › **Accept single submissions…** with unreviewed warning, annotator and guideline-version breakdowns, **I understand** confirmation, and **Undo** toast. No migration.
 
+### Changed
+
+- Editor: replaced the misleading **Done, back to the proposal** primary button on **Edit & Replace** copies (#695):
+  - An unchanged copy now shows only **Discard copy** (which removes the copy without confirmation and reopens the proposal).
+  - Once the copy differs from the proposal, it offers **Next open proposal** (primary, when another undecided proposal remains), **Back to the proposal** (secondary), and **Discard copy** (secondary); read-only views keep **Back to the proposal** as before.
+
 ### Fixed
 
 - Opening a task or case after a transient network error no longer leaves the **Versions** bar hidden for the rest of the visit (#682): the version-access check now retries transient failures automatically and retries again on window focus, reconnect, or session restore, and skips requesting projects before a project key is known.
