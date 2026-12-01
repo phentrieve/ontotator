@@ -1014,6 +1014,145 @@ async def test_change_final_results_stale_token_returns_a_fresh_dry_run(
     assert (result["would_change"], result["preview_token"]) == ([], PT_B)
 
 
+ACCEPT_SINGLE = f"{P}/final-selections/accept-single"
+
+
+def _single_preview(**fields: Any) -> dict[str, Any]:
+    item = build(
+        "SingleSubmissionText",
+        case_id="c1",
+        language="en",
+        document_id="c1-en",
+        submission_id="s1",
+        version=1,
+        person=build(
+            "MemberRefView",
+            pseudonym="ann-0001",
+            display_name="Anne Notator",
+            username="anno",
+        ),
+        guideline_version=1,
+        guideline_label="1.0",
+        guideline_withdrawn=False,
+        guideline_outdated=True,
+    )
+    skip = build(
+        "SingleSubmissionSkip",
+        case_id="c2",
+        language="en",
+        reason="has_final",
+        message="Already has a final result: use Change final… to replace it.",
+    )
+    return (
+        build(
+            "AcceptSingleView",
+            project="p",
+            applied=False,
+            texts=2,
+            unknown_rows=[],
+            unknown_case_ids=[],
+            unknown_annotators=[],
+            accept_count=1,
+            skipped_count=1,
+            skipped_by_reason={"has_final": 1},
+            by_annotator=[
+                build(
+                    "SingleAnnotatorCount",
+                    person=item["person"],
+                    annotator_id="ann-0001",
+                    count=1,
+                )
+            ],
+            by_guideline_version=[
+                build(
+                    "SingleGuidelineCount",
+                    version=1,
+                    label="1.0",
+                    withdrawn=False,
+                    outdated=True,
+                    count=1,
+                )
+            ],
+            current_guideline_version=2,
+            current_guideline_label="2.0",
+            accepted=[item],
+            skipped=[skip],
+            preview_token=PT_A,
+            undo=None,
+        )
+        | fields
+    )
+
+
+async def test_accept_single_submissions_dry_run_confirm_and_stale(
+    fake: FakeApi, mcp_client: Client
+) -> None:
+    fake.on("POST", ACCEPT_SINGLE, _single_preview())
+    dry = await call(
+        mcp_client,
+        "accept_single_submissions",
+        {"project": "p", "texts": TEXTS, "annotators": ["anno"]},
+    )
+    [request] = fake.calls_to("POST", ACCEPT_SINGLE)
+    assert request.json() == {
+        "rows": TEXTS,
+        "annotators": ["anno"],
+        "preview": True,
+    }
+    assert dry["applied"] is False
+    assert dry["accept_count"] == 1
+    assert dry["would_accept"][0]["person"] == {
+        "username": "anno",
+        "display_name": "Anne Notator",
+        "pseudonym": "ann-0001",
+    }
+    assert dry["by_annotator"][0]["count"] == 1
+    assert dry["by_guideline_version"][0]["outdated"] is True
+    assert "only annotation" in dry["unreviewed_note"]
+    assert "change_final_results" in dry["skipped"][0]["message"]
+    assert "undo" not in dry
+
+    # Passing both texts and case_ids is refused before sending anything.
+    with pytest.raises(ToolFailed, match="not both"):
+        await call(
+            mcp_client,
+            "accept_single_submissions",
+            {"project": "p", "texts": TEXTS, "case_ids": ["c1"]},
+        )
+
+    handle = {"id": 55, "expires_at": "2026-11-17T12:00:00Z"}
+    fake.on("POST", ACCEPT_SINGLE, _single_preview(applied=True, undo=handle))
+    done = await call(
+        mcp_client,
+        "accept_single_submissions",
+        {
+            "project": "p",
+            "texts": TEXTS,
+            "annotators": ["anno"],
+            "confirm": True,
+            "preview_token": PT_A,
+        },
+    )
+    assert done["applied"] is True
+    assert done["undo"] == handle
+    assert [item["submission_id"] for item in done["accepted"]] == ["s1"]
+
+    fresh = _single_preview(accepted=[], accept_count=0, preview_token=PT_B)
+    fake.on("POST", ACCEPT_SINGLE, refusal(409, "PREVIEW_STALE", {"preview": fresh}))
+    stale = await call(
+        mcp_client,
+        "accept_single_submissions",
+        {
+            "project": "p",
+            "texts": TEXTS,
+            "confirm": True,
+            "preview_token": PT_A,
+        },
+    )
+    assert stale["applied"] is False and stale["stale"] is True
+    assert (stale["would_accept"], stale["preview_token"]) == ([], PT_B)
+
+
 UNDO_CHANGE = f"{CHANGE}/undo"
 
 

@@ -36,7 +36,16 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, RowMapping, func, insert, select, tuple_, update
+from sqlalchemy import (
+    Connection,
+    RowMapping,
+    delete,
+    func,
+    insert,
+    select,
+    tuple_,
+    update,
+)
 
 from ontotator.application.bulk_task_actions import UNDO_MINUTES
 from ontotator.application.people import person_refs
@@ -65,6 +74,8 @@ APPLIED = "project.bulk_final_change"
 UNDONE = "project.bulk_final_change_undone"
 VIA = "bulk_change_final"
 VIA_UNDO = "bulk_change_final_undo"
+VIA_ACCEPT_SINGLE = "bulk_accept_single"
+VIA_ACCEPT_SINGLE_UNDO = "bulk_accept_single_undo"
 
 # Why a text blocks the Undo, in the order they are checked, with the words
 # the toast and the MCP tool show. Each names the part of the recorded state
@@ -275,7 +286,7 @@ def record_applied(
                 {
                     "case_id": text[0],
                     "language": text[1],
-                    "previous": dict(previous[text]),
+                    "previous": None if text not in previous else dict(previous[text]),
                     "document_id": results[text]["document_id"],
                     "submission_id": results[text]["submission_id"],
                     "revision": results[text]["revision"],
@@ -345,7 +356,11 @@ def undo(
                 DocumentRow.document_id.in_(
                     sorted(
                         {item["document_id"] for item in entries}
-                        | {item["previous"]["document_id"] for item in entries}
+                        | {
+                            item["previous"]["document_id"]
+                            for item in entries
+                            if item.get("previous") is not None
+                        }
                     )
                 ),
             )
@@ -353,7 +368,11 @@ def undo(
     }
     people = person_refs(
         conn,
-        {int(item["previous"]["actor_id"]) for item in entries},
+        {
+            int(item["previous"]["actor_id"])
+            for item in entries
+            if item.get("previous") is not None
+        },
         viewer_id=actor.user_id,
         viewer_is_lead=True,
         logins_of_project=pid,
@@ -362,7 +381,7 @@ def undo(
     blocked: list[dict[str, Any]] = []
     for item, text in zip(entries, texts, strict=True):
         ref = {"case_id": text[0], "language": text[1]}
-        before = item["previous"]
+        before = item.get("previous")
         reason = next(
             (
                 part
@@ -373,6 +392,21 @@ def undo(
         )
         if reason is not None:
             blocked.append(ref | {"reason": reason, "message": BLOCKS[reason]})
+            continue
+        if before is None:
+            restores.append(
+                ref
+                | {
+                    "document_id": None,
+                    "submission_id": None,
+                    "version": None,
+                    "from_document_id": item["document_id"],
+                    "from_submission_id": item["submission_id"],
+                    "from_version": version_of.get(item["document_id"]),
+                    "selected_by": None,
+                    "selected_at": None,
+                }
+            )
             continue
         selector = people.get(int(before["actor_id"]))
         restores.append(
@@ -458,9 +492,38 @@ def _restore(
     now: datetime,
 ) -> None:
     """Put back the final selection ``item`` recorded for ``text``: result,
-    lead, time, confirmed warnings and the PLAN_RESTORED marker. The
-    revision moves on from the current one."""
-    before = item["previous"]
+    lead, time, confirmed warnings and the PLAN_RESTORED marker; when the
+    text had no final result before (``bulk_accept_single``), remove the
+    final selection row instead. The revision moves on from the current one."""
+    before = item.get("previous")
+    if before is None:
+        conn.execute(delete(FinalSelectionRow).where(FinalSelectionRow.id == row["id"]))
+        event = {
+            "case_id": text[0],
+            "language": text[1],
+            "document_id": row["document_id"],
+            "submission_id": row["submission_id"],
+            "revision": int(row["revision"]) + 1,
+            "actor_id": actor.user_id,
+            "restored": True,
+            "cleared": True,
+            "restored_by": actor.user_id,
+            "undo_of": undo_id,
+        }
+        conn.execute(
+            insert(FinalSelectionEventRow).values(project_id=pid, payload=event)
+        )
+        record_audit(
+            conn,
+            actor,
+            "project.final_selection",
+            target_type="project",
+            target_id=key,
+            project_id=pid,
+            details={**event, "via": VIA_ACCEPT_SINGLE_UNDO},
+            at=now,
+        )
+        return
     selected_at = datetime.fromisoformat(before["selected_at"])
     values = {
         "document_id": before["document_id"],

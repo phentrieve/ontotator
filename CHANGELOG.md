@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Bulk accept of the only submission for texts without a final result (#687).
+  - API: `POST /api/v1/projects/{key}/final-selections/accept-single` (token scope `project-admin`) previews (`preview: true`, optional `summary_only: true`) and applies (`preview_token`, all-or-nothing with `PREVIEW_STALE`) accepting the sole eligible submission on the current version for texts without a final result, selected by `rows`, `case_ids`, or project-wide, with an optional `annotators` filter (usernames or pseudonyms). Skips texts that already have a final result (`has_final`), are not planned for annotation (`not_in_plan`), have an open problem report (`open_report`), have open or paused work (`open_work`), have no submission (`nothing_submitted`), have a consolidation (`consolidation`), have multiple submissions (`several_submissions`), are the lead's own work where forbidden (`own_result`), or are by another annotator (`other_annotator`). The preview includes breakdowns by annotator (`by_annotator`) and by guideline version (`by_guideline_version`, with withdrawn and outdated flags). Each accepted text is audited (`via: bulk_accept_single`) and the applied response returns an `undo` handle for `POST /api/v1/projects/{key}/final-selections/bulk-change/undo`, which removes the accepted final results again (`via: bulk_accept_single_undo`) while preserving revision continuity and text-card history.
+  - MCP: `accept_single_submissions` (scope `project-admin`, dry run with annotator and guideline-version breakdown and unreviewed warning, confirm with `preview_token`, undo via `undo_change_final_results`).
+  - Documents UI: **More actions** › **Accept single submissions…** with unreviewed warning, annotator and guideline-version breakdowns, **I understand** confirmation, and **Undo** toast. No migration.
+
 ### Fixed
 
 - Opening a task or case after a transient network error no longer leaves the **Versions** bar hidden for the rest of the visit (#682): the version-access check now retries transient failures automatically and retries again on window focus, reconnect, or session restore, and skips requesting projects before a project key is known.

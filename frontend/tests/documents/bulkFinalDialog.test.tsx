@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { api, ApiError, type AcceptAgreeingView, type BulkChangeFinalUndoView, type BulkChangeFinalView, type BulkTaskActionView, type SelectionSummary } from "../../src/api/client";
+import { api, ApiError, type AcceptAgreeingView, type AcceptSingleView, type BulkChangeFinalUndoView, type BulkChangeFinalView, type BulkTaskActionView, type SelectionSummary } from "../../src/api/client";
 import { BulkFinalDialog } from "../../src/documents/BulkFinalDialog";
-import { finalAppliedText, finalConsequences, finalGroups, finalSummaryText, finalUnavailableReason, finalUndoneText, finalUndoRefusal, taskUndoRefusal } from "../../src/documents/bulkFinalModel";
+import { finalAppliedText, finalConsequences, finalGroups, finalSummaryText, finalUnavailableReason, finalUndoneText, finalUndoRefusal, singleGuidelinesText, taskUndoRefusal } from "../../src/documents/bulkFinalModel";
 import { SelectionBar } from "../../src/documents/SelectionBar";
 import { Toast, useToast } from "../../src/ui";
 
@@ -35,11 +35,52 @@ function acceptPreview(overrides: Partial<AcceptAgreeingView> = {}): AcceptAgree
     unknown_case_ids: [], preview_token: "sha256:a", ...overrides,
   };
 }
+function acceptSinglePreview(overrides: Partial<AcceptSingleView> = {}): AcceptSingleView {
+  const accepted: AcceptSingleView["accepted"] = [
+    { case_id: "EN100028", language: "en", document_id: "d28", submission_id: "s28", version: 1, person: { ...tom, username: "tom" }, guideline_version: 2, guideline_label: "2.0", guideline_withdrawn: false, guideline_outdated: false },
+    { case_id: "EN100029", language: "en", document_id: "d29", submission_id: "s29", version: 1, person: { ...roe, username: "roe" }, guideline_version: 1, guideline_label: "1.0", guideline_withdrawn: true, guideline_outdated: true },
+  ];
+  const skipped: AcceptSingleView["skipped"] = [
+    skip("EN100023", "several_submissions"),
+    skip("EN100024", "open_report"),
+    skip("EN100022", "has_final"),
+  ];
+  const view: AcceptSingleView = {
+    project: "p",
+    applied: false,
+    texts: 5,
+    unknown_rows: [],
+    unknown_case_ids: [],
+    unknown_annotators: [],
+    accept_count: accepted.length,
+    skipped_count: skipped.length,
+    skipped_by_reason: {},
+    by_annotator: [
+      { person: { ...tom, username: "tom" }, annotator_id: "ann-1", count: 1 },
+      { person: { ...roe, username: "roe" }, annotator_id: "ann-2", count: 1 },
+    ],
+    by_guideline_version: [
+      { version: 2, label: "2.0", withdrawn: false, outdated: false, count: 1 },
+      { version: 1, label: "1.0", withdrawn: true, outdated: true, count: 1 },
+    ],
+    current_guideline_version: 2,
+    current_guideline_label: "2.0",
+    accepted,
+    skipped,
+    preview_token: "sha256:s",
+    undo: null,
+    ...overrides,
+  };
+  const reasons: Record<string, number> = {};
+  for (const item of view.skipped) reasons[item.reason] = (reasons[item.reason] ?? 0) + 1;
+  return { ...view, accept_count: overrides.accept_count ?? view.accepted.length, skipped_count: overrides.skipped_count ?? view.skipped.length, skipped_by_reason: overrides.skipped_by_reason ?? reasons };
+}
 const rows = ["EN100022", "EN100023", "EN100024", "EN100025", "EN100026", "EN100027", "EN100028", "EN100029"].map(case_id => ({ case_id, language: "en" }));
 const nothing: BulkTaskActionView = { action: "reopen", applied: false, texts: 8, change_count: 0, kept_count: 0, skipped_count: 0, changes: [], kept: [], skipped: [], preview_token: "sha256:n", undo: null };
 
 beforeEach(() => {
   vi.spyOn(api, "acceptAgreeing").mockResolvedValue(acceptPreview());
+  vi.spyOn(api, "acceptSingle").mockResolvedValue(acceptSinglePreview());
   vi.spyOn(api, "bulkChangeFinal").mockResolvedValue(changePreview());
   vi.spyOn(api, "bulkReopen").mockResolvedValue(nothing);
   vi.spyOn(api, "bulkWithdraw").mockResolvedValue({ ...nothing, action: "withdraw" });
@@ -219,10 +260,15 @@ it("More actions lists the final actions, applies Accept agreeing results… and
   render(<Harness />);
   await waitFor(() => expect(api.bulkChangeFinal).toHaveBeenCalledWith("p", { rows, preview: true, summary_only: true }, expect.any(AbortSignal)));
   await waitFor(() => expect(api.acceptAgreeing).toHaveBeenCalledWith("p", { rows, preview: true }, expect.any(AbortSignal)));
+  await waitFor(() => expect(api.acceptSingle).toHaveBeenCalledWith("p", { rows, preview: true, summary_only: true }, expect.any(AbortSignal)));
   fireEvent.click(screen.getByRole("button", { name: "More actions" }));
   const items = within(screen.getByRole("menu", { name: "More actions" })).getAllByRole("menuitem");
-  expect(items.slice(2, 4).map(item => item.textContent)).toEqual(["Accept agreeing results…", "Change final…The selected texts have no final result yet."]);
-  expect(items[3].getAttribute("aria-disabled")).toBe("true");
+  expect(items.slice(2, 5).map(item => item.textContent)).toEqual([
+    "Accept agreeing results…",
+    "Accept single submissions…",
+    "Change final…The selected texts have no final result yet.",
+  ]);
+  expect(items[4].getAttribute("aria-disabled")).toBe("true");
   fireEvent.click(items[2]);
   const dialog = await screen.findByRole("dialog", { name: "Accept agreeing results: 8 texts" });
   await within(dialog).findByText("Accept the result of 2 texts");
@@ -273,4 +319,51 @@ it("an expired Undo of Change final… says so in the general words", async () =
   await applyChangeFinal();
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   expect(await screen.findByText("Undo is no longer possible: the texts changed since.")).toBeTruthy();
+});
+
+it("Accept single submissions… groups results, shows unreviewed warning and breakdowns, applies, and supports Undo", async () => {
+  const groups = finalGroups({ action: "accept_single", data: acceptSinglePreview() });
+  expect(groups.map(group => `${group.tone}: ${group.title} · ${group.detail}`)).toEqual([
+    "change: Accept the only submission of 2 texts · Tom Reis 1, R. Roe 1",
+    "skip: Skip 1 text · more than one submission: use Accept agreeing results… or compare in the text card",
+    "skip: Skip 1 text · has an open problem report: decide it first",
+    "keep: Keep 1 final result · already final: use Change final… for them",
+  ]);
+  expect(singleGuidelinesText(acceptSinglePreview())).toBe("Guidelines 2.0 (v2): 1, Guidelines 1.0 (v1) (withdrawn): 1 (current: 2.0 (v2))");
+  expect(finalUnavailableReason({ action: "accept_single", data: acceptSinglePreview({ accepted: [], accept_count: 0, skipped: [skip("a", "has_final")], skipped_count: 1, skipped_by_reason: { has_final: 1 } }) }, 1))
+    .toBe("The selected text already has a final result: use Change final….");
+  expect(finalUnavailableReason({ action: "accept_single", data: acceptSinglePreview({ accepted: [], accept_count: 0, skipped: [skip("a", "nothing_submitted")], skipped_count: 1, skipped_by_reason: { nothing_submitted: 1 } }) }, 1))
+    .toBe("The selected text has no single ready submission.");
+  expect(finalUndoneText(undoView({ restore_count: 2, exports_since: 1 }), undefined, true))
+    .toBe("The final results of 2 texts were taken back. 1 final export made meanwhile stays as it is, with the accepted results.");
+
+  vi.spyOn(api, "selectionSummary").mockResolvedValue(summary);
+  const undo = vi.spyOn(api, "bulkChangeFinalUndo").mockResolvedValue(undoView({
+    restore_count: 2,
+    texts: 2,
+    restores: [
+      { case_id: "EN100028", language: "en", document_id: null, submission_id: null, version: null, from_document_id: "d28", from_submission_id: "s28", from_version: 1, selected_by: null, selected_at: null },
+      { case_id: "EN100029", language: "en", document_id: null, submission_id: null, version: null, from_document_id: "d29", from_submission_id: "s29", from_version: 1, selected_by: null, selected_at: null },
+    ],
+  }));
+  render(<Harness />);
+  await waitFor(() => expect(api.acceptSingle).toHaveBeenCalledWith("p", { rows, preview: true, summary_only: true }, expect.any(AbortSignal)));
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  fireEvent.click(within(screen.getByRole("menu", { name: "More actions" })).getByRole("menuitem", { name: "Accept single submissions…" }));
+  const dialog = await screen.findByRole("dialog", { name: "Accept single submissions: 8 texts" });
+  expect(await within(dialog).findByText(/These submissions are unreviewed/)).toBeTruthy();
+  expect(within(dialog).getByText("By annotator:").parentElement?.textContent).toBe("By annotator: Tom Reis 1, R. Roe 1");
+  expect(within(dialog).getByText("By guideline version:").parentElement?.textContent).toContain("Guidelines 1.0 (v1) (withdrawn): 1");
+  const apply = within(dialog).getByRole("button", { name: "Accept 2 single submissions" });
+  fireEvent.click(apply);
+  expect(within(dialog).getByText("What happens")).toBeTruthy();
+  expect(within(dialog).getByText(/without a second annotation or consolidation/)).toBeTruthy();
+  fireEvent.click(within(dialog).getByLabelText("I understand"));
+  vi.mocked(api.acceptSingle).mockResolvedValueOnce(acceptSinglePreview({ applied: true, undo: { id: 55, expires_at: "2026-11-17T12:00:00Z" } }));
+  fireEvent.click(apply);
+  expect(await screen.findByText("Accepted the only submissions of 2 texts.")).toBeTruthy();
+  expect(api.acceptSingle).toHaveBeenLastCalledWith("p", { rows, preview_token: "sha256:s" }, undefined);
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  expect(await screen.findByText("The final results of 2 texts were taken back.")).toBeTruthy();
+  expect(undo).toHaveBeenCalledWith("p", 55);
 });

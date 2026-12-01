@@ -772,6 +772,18 @@ def _row_changes(
                 }
             )
             continue
+        if event.get("cleared"):
+            changes.append(
+                {
+                    "kind": "final_restored",
+                    "at": row.created_at,
+                    "by": person(event.get("restored_by") or event["actor_id"]),
+                    "from_result": results.get(current) if current else None,
+                    "to_result": None,
+                }
+            )
+            current = None
+            continue
         chosen = str(event["submission_id"])
         if chosen == current:
             continue

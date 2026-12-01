@@ -22,11 +22,18 @@ export const finalChangedText = (name: string): string => `Final result of ${nam
  * The toast's Undo action for the server record `undoId`. `name` (one text, "EN100022 en") words the message for
  * one text: "The earlier final result of EN100022 en is back."
  */
-export function finalUndoAction(projectKey: string, undoId: number, hooks: FinalUndoHooks, name?: string): () => void {
+export function finalUndoAction(
+  projectKey: string,
+  undoId: number,
+  hooks: FinalUndoHooks,
+  target?: string | { name?: string; cleared?: boolean },
+): () => void {
+  const name = typeof target === "string" ? target : target?.name;
+  const cleared = typeof target === "object" ? target.cleared : undefined;
   return () => {
     hooks.onAnnounce("Saving…");
     api.bulkChangeFinalUndo(projectKey, undoId).then(view => {
-      const done = finalUndoneText(view, name);
+      const done = finalUndoneText(view, name, cleared);
       hooks.onAnnounce(done);
       // The note on exports made meanwhile stays until dismissed.
       hooks.showToast({ message: done, ...(view.exports_since ? { persist: true } : {}) });

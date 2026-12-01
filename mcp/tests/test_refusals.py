@@ -279,6 +279,7 @@ async def test_the_reason_of_reopen_texts_is_part_of_the_preview_token(
         ("release_texts", {"texts": TEXTS}),
         ("change_final_results", {"texts": TEXTS}),
         ("accept_agreeing_texts", {}),
+        ("accept_single_submissions", {}),
         (
             "change_annotation_modes",
             {"texts": TEXTS, "mode": "scratch", "reason": "Wrong proposals"},
