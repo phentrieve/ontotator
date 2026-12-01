@@ -7,6 +7,9 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from ontotator.api.assignment_submission_routes import (
+    SubmissionEditorialCorrectionView,
+)
 from ontotator.api.encoded_routes import EncodedParameterRoute
 from ontotator.api.identity import PrincipalDep
 from ontotator.api.variant_routes import _repo
@@ -72,6 +75,8 @@ class SubmissionHistorySummary(BaseModel):
     # before this submission (and when first); null is unknown (older work).
     proposals_seen_before: bool | None = None
     proposals_seen_at: datetime | None = None
+    # Issue 688: set when a lead made a formal editorial correction to this submission.
+    editorial_correction: SubmissionEditorialCorrectionView | None = None
 
 
 class SubmissionHistoryDetail(BaseModel):
@@ -199,6 +204,17 @@ def _history(
         submitted_at = submitted_times(
             moves, {row["submission_id"]: row["created_at"] for row in rows}
         )
+        from ontotator.application.annotation_editorial_corrections import (
+            submission_editorial_corrections,
+        )
+
+        corrections = (
+            submission_editorial_corrections(
+                conn, pid, [row["submission_id"] for row in rows]
+            )
+            if rows
+            else {}
+        )
         summaries = [
             SubmissionHistorySummary(
                 submission_id=row["submission_id"],
@@ -218,6 +234,21 @@ def _history(
                 and facts[row["guideline_version"]].withdrawn,
                 proposals_seen_before=row["proposals_seen_before"],
                 proposals_seen_at=row["proposals_seen_at"],
+                editorial_correction=(
+                    SubmissionEditorialCorrectionView(
+                        previous_submission_id=corr["previous_submission_id"],
+                        reason=corr["reason"],
+                        corrected_at=corr["corrected_at"],
+                        corrected_by_label=(
+                            None
+                            if blindings[row["submission_id"]] is not None
+                            else corr["corrected_by_label"]
+                        ),
+                        operations_count=corr["operations_count"],
+                    )
+                    if (corr := corrections.get(row["submission_id"])) is not None
+                    else None
+                ),
             )
             for row in rows
         ]

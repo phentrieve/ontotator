@@ -30,6 +30,8 @@ PATHS = (
     "application/technical_reports.py",
     "api/final_result_routes.py",
     "api/submission_history_routes.py",
+    "api/annotation_editorial_correction_routes.py",
+    "application/annotation_editorial_corrections.py",
     "application/translation_workflow.py",
     "application/work_rounds.py",
     "application/problem_reports.py",

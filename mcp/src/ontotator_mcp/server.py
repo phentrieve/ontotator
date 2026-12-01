@@ -85,7 +85,9 @@ the wording. The same holds for include_text of list_translation_reviews
 and list_typography_hints, which exists only on this server. The dry runs
 of decide_translation_query and upload_translation_version return the
 changed passages ('diff') on this server; without the variable they count
-them.
+them. correct_submitted_annotations returns before_text and after_text
+passage snippets on this server; without the variable it returns offsets,
+IDs and counts only.
 """
 
 

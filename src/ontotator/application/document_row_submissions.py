@@ -614,6 +614,36 @@ def _row_changes(
         if questions
         else []
     )
+    from ontotator.storage.plan_tables import SubmissionEditorialCorrectionRow
+
+    annotation_corrections = conn.execute(
+        select(
+            SubmissionEditorialCorrectionRow.submission_id,
+            SubmissionEditorialCorrectionRow.previous_submission_id,
+            SubmissionEditorialCorrectionRow.reason,
+            SubmissionEditorialCorrectionRow.corrected_by,
+            SubmissionEditorialCorrectionRow.corrected_at,
+            SubmissionRow.mode,
+            UserRow.id.label("author_user_id"),
+        )
+        .join(
+            SubmissionRow,
+            (SubmissionRow.project_id == SubmissionEditorialCorrectionRow.project_id)
+            & (
+                SubmissionRow.submission_id
+                == SubmissionEditorialCorrectionRow.submission_id
+            ),
+        )
+        .outerjoin(UserRow, UserRow.pseudonym == SubmissionRow.annotator_id)
+        .where(
+            SubmissionEditorialCorrectionRow.project_id == pid,
+            SubmissionEditorialCorrectionRow.document_id.in_(documents),
+        )
+        .order_by(
+            SubmissionEditorialCorrectionRow.corrected_at,
+            SubmissionEditorialCorrectionRow.id,
+        )
+    ).all()
     people = person_refs(
         conn,
         {
@@ -633,6 +663,16 @@ def _row_changes(
                 row.actor_user_id
                 for row in task_events
                 if row.actor_user_id is not None
+            ),
+            *(
+                row.corrected_by
+                for row in annotation_corrections
+                if row.corrected_by is not None
+            ),
+            *(
+                row.author_user_id
+                for row in annotation_corrections
+                if row.author_user_id is not None
             ),
         },
         viewer_id=viewer_user_id,
@@ -755,6 +795,17 @@ def _row_changes(
                 ),
             }
         )
+    for corr in annotation_corrections:
+        changes.append(
+            {
+                "kind": "annotation_corrected",
+                "at": corr.corrected_at,
+                "task": "review" if corr.mode == "review" else "annotate",
+                "by": person(corr.corrected_by),
+                "to_person": person(corr.author_user_id),
+                "reason": corr.reason,
+            }
+        )
     # The final result, event by event: the first choice (also the first
     # after a withdrawal), each replacement, each change that was undone. A
     # result confirmed again (its warnings acknowledged) is no change.
@@ -786,6 +837,9 @@ def _row_changes(
             continue
         chosen = str(event["submission_id"])
         if chosen == current:
+            continue
+        if event.get("via") == "lead_editorial_correction":
+            current = chosen
             continue
         restored = bool(event.get("restored"))
         changes.append(
@@ -915,10 +969,40 @@ def build_submissions(
             and round_facts[owned][0] == "consolidation"
         },
     )
+    from ontotator.application.annotation_editorial_corrections import (
+        submission_editorial_corrections,
+    )
+
+    corrections = (
+        submission_editorial_corrections(conn, pid, [row.submission_id for row in rows])
+        if rows
+        else {}
+    )
+    corr_people = (
+        person_refs(
+            conn,
+            {
+                c["corrected_by"]
+                for c in corrections.values()
+                if c["corrected_by"] is not None
+            },
+            viewer_id=viewer_user_id,
+            viewer_is_lead=True,
+            logins_of_project=pid,
+        )
+        if corrections
+        else {}
+    )
     submissions = []
     for row in rows:
         owned = owner[row.submission_id]
         kind, state, latest = round_facts.get(owned or "", (None, None, None))
+        corr = corrections.get(row.submission_id)
+        corr_ref = (
+            corr_people.get(corr["corrected_by"])
+            if corr is not None and corr["corrected_by"] is not None
+            else None
+        )
         submissions.append(
             {
                 "submission_id": row.submission_id,
@@ -950,6 +1034,18 @@ def build_submissions(
                 "moved_by_typo_fix": row.submission_id in moved,
                 "proposals_seen_before": row.proposals_seen_before,
                 "proposals_seen_at": row.proposals_seen_at,
+                "editorial_correction": (
+                    {
+                        "previous_submission_id": corr["previous_submission_id"],
+                        "reason": corr["reason"],
+                        "corrected_at": corr["corrected_at"],
+                        "corrected_by": corr_ref.model_dump() if corr_ref else None,
+                        "corrected_by_label": corr["corrected_by_label"],
+                        "operations_count": corr["operations_count"],
+                    }
+                    if corr is not None
+                    else None
+                ),
             }
         )
 

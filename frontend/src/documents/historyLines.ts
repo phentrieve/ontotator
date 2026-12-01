@@ -256,6 +256,9 @@ export function historyLines(row: DocumentRowView, submissions: readonly RowSubm
       case "question_answered":
         push(stage, `${prefix}: ${changeText(`question of ${named(change.to_person)} answered${byText(change.by)}${change.took_proposed_text ? ", the proposed wording taken" : ""}`, when, change.reason)}`);
         break;
+      case "annotation_corrected":
+        push(stage, `${prefix}: ${changeText(`annotation of ${named(change.to_person)} corrected${byText(change.by)}`, when, change.reason)}`);
+        break;
       case "final_withdrawn":
         push("final", `Final: ${changeText(`withdrawn${byText(change.from_person)}`, when, change.reason)}`);
         break;

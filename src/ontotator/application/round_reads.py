@@ -530,12 +530,20 @@ def assignment_submissions(
         submitted_at = submission_order_times(
             conn, pid, {row.submission_id: row.recorded_at for row in rows}
         )
+        from ontotator.application.annotation_editorial_corrections import (
+            submission_editorial_corrections,
+        )
+
+        corrections = submission_editorial_corrections(
+            conn, pid, [row.submission_id for row in rows]
+        )
     result = []
     for row in sorted(rows, key=lambda row: submitted_at[row.submission_id]):
         variant = variants.get(row.document_id)
         if variant is None:
             continue
         owner = owners[row.submission_id]
+        corr = corrections.get(row.submission_id)
         result.append(
             {
                 "submission_id": row.submission_id,
@@ -546,6 +554,17 @@ def assignment_submissions(
                 "document_id": row.document_id,
                 "language": variant.language,
                 "version": variant.version,
+                "editorial_correction": (
+                    {
+                        "previous_submission_id": corr["previous_submission_id"],
+                        "reason": corr["reason"],
+                        "corrected_at": corr["corrected_at"],
+                        "corrected_by_label": corr["corrected_by_label"],
+                        "operations_count": corr["operations_count"],
+                    }
+                    if corr is not None
+                    else None
+                ),
             }
         )
     return result

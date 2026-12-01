@@ -1113,6 +1113,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{key}/documents/{doc}/submissions/{submission_id}/editorial-correction/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Annotation Editorial Correction
+         * @description Issue 688, read only: dry run formal editorial corrections on a submitted annotation.
+         */
+        post: operations["preview_annotation_editorial_correction_api_v1_projects__key__documents__doc__submissions__submission_id__editorial_correction_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{key}/documents/{doc}/submissions/{submission_id}/editorial-correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annotation Editorial Correction
+         * @description Issue 688: confirm formal editorial corrections on a submitted annotation.
+         */
+        post: operations["annotation_editorial_correction_api_v1_projects__key__documents__doc__submissions__submission_id__editorial_correction_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{key}/documents/{doc}/submissions/{submission_id}": {
         parameters: {
             query?: never;
@@ -4502,6 +4542,184 @@ export interface components {
             evidence_refs?: components["schemas"]["EvidenceRef"][];
             provenance: components["schemas"]["Provenance"];
         };
+        /** AnnotationCorrectionCheckView */
+        AnnotationCorrectionCheckView: {
+            /** Code */
+            code: string;
+            /** Passed */
+            passed: boolean;
+            /** Message */
+            message: string;
+            /** Violations */
+            violations?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** AnnotationCorrectionConsequencesView */
+        AnnotationCorrectionConsequencesView: {
+            /** Final Selection Follows */
+            final_selection_follows: boolean;
+            /** Agreement Unchanged */
+            agreement_unchanged: boolean;
+            /** Agreement Source Submission Id */
+            agreement_source_submission_id: string;
+            /** Original Submission Preserved */
+            original_submission_preserved: boolean;
+        };
+        /** AnnotationCorrectionDiffView */
+        AnnotationCorrectionDiffView: {
+            /** Annotation Id */
+            annotation_id: string;
+            /** Term Id */
+            term_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "span_changed" | "modifier_linked" | "span_and_modifier_changed" | "duplicate_removed";
+            /** Before Segments */
+            before_segments: components["schemas"]["AnnotationCorrectionSegment"][];
+            /** After Segments */
+            after_segments: components["schemas"]["AnnotationCorrectionSegment"][];
+            /** Before Text */
+            before_text?: string | null;
+            /** After Text */
+            after_text?: string | null;
+            /** Modifiers */
+            modifiers?: components["schemas"]["AnnotationCorrectionModifierDiffView"][];
+            /** Duplicate Of */
+            duplicate_of?: string | null;
+            /**
+             * Evidence Copied
+             * @default false
+             */
+            evidence_copied: boolean;
+        };
+        /** AnnotationCorrectionModifierDiffView */
+        AnnotationCorrectionModifierDiffView: {
+            /** Term Id */
+            term_id: string;
+            /** Before Segments */
+            before_segments: components["schemas"]["AnnotationCorrectionSegment"][];
+            /** After Segments */
+            after_segments: components["schemas"]["AnnotationCorrectionSegment"][];
+            /** Before Text */
+            before_text?: string | null;
+            /** After Text */
+            after_text?: string | null;
+        };
+        /**
+         * AnnotationCorrectionSegment
+         * @description Zero-based Unicode codepoint interval [start, end).
+         */
+        AnnotationCorrectionSegment: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
+        /**
+         * AnnotationEditorialCorrectionPreview
+         * @description Dry-run result: availability, validation checks, per-annotation diff and consequences.
+         */
+        AnnotationEditorialCorrectionPreview: {
+            /** Document Id */
+            document_id: string;
+            /** Submission Id */
+            submission_id: string;
+            /** Case Id */
+            case_id: string;
+            /** Language */
+            language: string;
+            /** Version */
+            version: number;
+            /** Annotator Id */
+            annotator_id: string;
+            /** Mode */
+            mode: string;
+            /** Submission Sha256 */
+            submission_sha256: string;
+            /** Preview Token */
+            preview_token: string;
+            /** Available */
+            available: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Allow Partial Words */
+            allow_partial_words: boolean;
+            /** Checks */
+            checks: components["schemas"]["AnnotationCorrectionCheckView"][];
+            /** Changes */
+            changes: components["schemas"]["AnnotationCorrectionDiffView"][];
+            consequences: components["schemas"]["AnnotationCorrectionConsequencesView"];
+        };
+        /**
+         * AnnotationEditorialCorrectionPreviewRequest
+         * @description Dry run of formal editorial corrections on a submitted annotation.
+         */
+        AnnotationEditorialCorrectionPreviewRequest: {
+            /** Operations */
+            operations: (components["schemas"]["SetSpanCorrectionOperation"] | components["schemas"]["LinkModifierCorrectionOperation"] | components["schemas"]["RemoveDuplicateCorrectionOperation"])[];
+            /**
+             * Allow Partial Words
+             * @default false
+             */
+            allow_partial_words: boolean;
+        };
+        /**
+         * AnnotationEditorialCorrectionRequest
+         * @description Confirm formal editorial corrections on a submitted annotation.
+         */
+        AnnotationEditorialCorrectionRequest: {
+            /** Operations */
+            operations: (components["schemas"]["SetSpanCorrectionOperation"] | components["schemas"]["LinkModifierCorrectionOperation"] | components["schemas"]["RemoveDuplicateCorrectionOperation"])[];
+            /** Reason */
+            reason: string;
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Allow Partial Words
+             * @default false
+             */
+            allow_partial_words: boolean;
+        };
+        /**
+         * AnnotationEditorialCorrectionResult
+         * @description Confirmed result of a formal editorial correction on a submitted annotation.
+         */
+        AnnotationEditorialCorrectionResult: {
+            /** Document Id */
+            document_id: string;
+            /** Case Id */
+            case_id: string;
+            /** Language */
+            language: string;
+            /** Version */
+            version: number;
+            /** Previous Submission Id */
+            previous_submission_id: string;
+            /** Submission Id */
+            submission_id: string;
+            /** Correction Id */
+            correction_id: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Corrected At
+             * Format: date-time
+             */
+            corrected_at: string;
+            /** Operations Count */
+            operations_count: number;
+            /** Changes */
+            changes: components["schemas"]["AnnotationCorrectionDiffView"][];
+            /** Final Selection Followed */
+            final_selection_followed: boolean;
+            /** Final Selection Revision */
+            final_selection_revision: number | null;
+            /** Agreement Source Submission Id */
+            agreement_source_submission_id: string;
+        };
         /**
          * AnnotationModeView
          * @description The text's annotation mode as the card, plan dialog and rows show it.
@@ -4923,6 +5141,7 @@ export interface components {
             language: string;
             /** Version */
             version: number;
+            editorial_correction?: components["schemas"]["SubmissionEditorialCorrectionView"] | null;
         };
         /** AssignmentView */
         AssignmentView: {
@@ -7448,6 +7667,7 @@ export interface components {
             proposals_seen_before?: boolean | null;
             /** Proposals Seen At */
             proposals_seen_at?: string | null;
+            editorial_correction?: components["schemas"]["RowSubmissionEditorialCorrectionView"] | null;
             /**
              * Eligible
              * @default true
@@ -8239,6 +8459,23 @@ export interface components {
              * Format: date-time
              */
             paused_at: string;
+        };
+        /**
+         * LinkModifierCorrectionOperation
+         * @description Set text segments for an existing modifier on an annotation.
+         */
+        LinkModifierCorrectionOperation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "link_modifier";
+            /** Annotation Id */
+            annotation_id: string;
+            /** Term Id */
+            term_id: string;
+            /** Segments */
+            segments: components["schemas"]["AnnotationCorrectionSegment"][];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -10544,6 +10781,19 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * RemoveDuplicateCorrectionOperation
+         * @description Remove an annotation that is an exact duplicate of another remaining annotation.
+         */
+        RemoveDuplicateCorrectionOperation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "remove_duplicate";
+            /** Annotation Id */
+            annotation_id: string;
+        };
+        /**
          * RepinReport
          * @description What moving to the chosen releases does (the dry run).
          */
@@ -10943,7 +11193,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reassigned" | "mode_changed" | "mode_restored" | "final_withdrawn" | "reopened" | "reopen_undone" | "round_started" | "final_chosen" | "final_changed" | "final_restored" | "text_paused" | "text_released" | "carried_by_typo_fix" | "correction_requested" | "correction_reason_added" | "question_asked" | "question_answered";
+            kind: "reassigned" | "mode_changed" | "mode_restored" | "final_withdrawn" | "reopened" | "reopen_undone" | "round_started" | "final_chosen" | "final_changed" | "final_restored" | "text_paused" | "text_released" | "carried_by_typo_fix" | "correction_requested" | "correction_reason_added" | "question_asked" | "question_answered" | "annotation_corrected";
             /**
              * At
              * Format: date-time
@@ -11096,6 +11346,26 @@ export interface components {
             annotation: components["schemas"]["StageCellView"];
             final: components["schemas"]["StageCellView"];
         };
+        /**
+         * RowSubmissionEditorialCorrectionView
+         * @description Lead formal editorial correction on a submission (issue 688).
+         */
+        RowSubmissionEditorialCorrectionView: {
+            /** Previous Submission Id */
+            previous_submission_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Corrected At
+             * Format: date-time
+             */
+            corrected_at: string;
+            corrected_by?: components["schemas"]["MemberRefView"] | null;
+            /** Corrected By Label */
+            corrected_by_label?: string | null;
+            /** Operations Count */
+            operations_count: number;
+        };
         /** RowSubmissionView */
         RowSubmissionView: {
             /** Submission Id */
@@ -11150,6 +11420,7 @@ export interface components {
             proposals_seen_before?: boolean | null;
             /** Proposals Seen At */
             proposals_seen_at?: string | null;
+            editorial_correction?: components["schemas"]["RowSubmissionEditorialCorrectionView"] | null;
         };
         /** RowSubmissions */
         RowSubmissions: {
@@ -11497,6 +11768,23 @@ export interface components {
             /** Demo Logins */
             demo_logins: boolean;
         };
+        /**
+         * SetSpanCorrectionOperation
+         * @description Replace the segments of one annotation's mention (copy-on-write if shared).
+         */
+        SetSpanCorrectionOperation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_span";
+            /** Annotation Id */
+            annotation_id: string;
+            /** Segments */
+            segments: components["schemas"]["AnnotationCorrectionSegment"][];
+            /** Evidence Id */
+            evidence_id?: string | null;
+        };
         /** SingleAnnotatorCount */
         SingleAnnotatorCount: {
             person?: components["schemas"]["MemberRefView"] | null;
@@ -11789,6 +12077,25 @@ export interface components {
             /** Created At */
             created_at: string;
         };
+        /**
+         * SubmissionEditorialCorrectionView
+         * @description Editorial correction metadata when a lead formally corrected this submission (issue 688).
+         */
+        SubmissionEditorialCorrectionView: {
+            /** Previous Submission Id */
+            previous_submission_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Corrected At
+             * Format: date-time
+             */
+            corrected_at: string;
+            /** Corrected By Label */
+            corrected_by_label?: string | null;
+            /** Operations Count */
+            operations_count: number;
+        };
         /** SubmissionHistoryDetail */
         SubmissionHistoryDetail: {
             summary: components["schemas"]["SubmissionHistorySummary"];
@@ -11869,6 +12176,7 @@ export interface components {
             proposals_seen_before?: boolean | null;
             /** Proposals Seen At */
             proposals_seen_at?: string | null;
+            editorial_correction?: components["schemas"]["SubmissionEditorialCorrectionView"] | null;
         };
         /** SubmitRequest */
         SubmitRequest: {
@@ -12011,6 +12319,14 @@ export interface components {
             query_answered_at?: string | null;
             /** Review Decision */
             review_decision?: ("accepted_unchanged" | "accepted_corrected" | "query" | "rejected") | null;
+            /** Editorial Corrected At */
+            editorial_corrected_at?: string | null;
+            /** Editorial Correction Reason */
+            editorial_correction_reason?: string | null;
+            /** Editorial Corrected By Label */
+            editorial_corrected_by_label?: string | null;
+            /** Editorial Correction Operations Count */
+            editorial_correction_operations_count?: number | null;
             /**
              * Report Answered
              * @default false
@@ -15765,6 +16081,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectWorkTimeView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_annotation_editorial_correction_api_v1_projects__key__documents__doc__submissions__submission_id__editorial_correction_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                doc: string;
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnotationEditorialCorrectionPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnotationEditorialCorrectionPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annotation_editorial_correction_api_v1_projects__key__documents__doc__submissions__submission_id__editorial_correction_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                doc: string;
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnotationEditorialCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnotationEditorialCorrectionResult"];
                 };
             };
             /** @description Validation Error */

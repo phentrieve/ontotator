@@ -11,6 +11,16 @@ from ontotator.application.round_reads import assignment_submissions
 from ontotator.assignments.service import AssignmentService
 
 
+class SubmissionEditorialCorrectionView(BaseModel):
+    """Editorial correction metadata when a lead formally corrected this submission (issue 688)."""
+
+    previous_submission_id: str
+    reason: str
+    corrected_at: datetime
+    corrected_by_label: str | None = None
+    operations_count: int
+
+
 class AssignmentSubmissionView(BaseModel):
     submission_id: str
     round_id: str | None
@@ -20,6 +30,7 @@ class AssignmentSubmissionView(BaseModel):
     document_id: str
     language: str
     version: int
+    editorial_correction: SubmissionEditorialCorrectionView | None = None
 
 
 router = APIRouter(prefix="/api/v1", tags=["work-rounds"])

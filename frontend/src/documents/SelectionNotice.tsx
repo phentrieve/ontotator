@@ -9,6 +9,7 @@ export const ACKNOWLEDGEABLE_CODES: ReadonlySet<string> = new Set([
   "SELECTED_ROUND_SUPERSEDED",
   "SELECTED_RESULT_REVISED",
   "SELECTED_TEXT_CORRECTED",
+  "SELECTED_ANNOTATION_CORRECTED",
   "SELECTED_NEWER_RESULT",
   "PLAN_RESTORED",
 ]);
@@ -98,6 +99,22 @@ function causeSegments(row: DocumentRowView, data: RowSubmissions | null, item: 
         segments: [`${name}${status ? ` (${status})` : ""} corrects the text of the final result.`],
         hint: accepted ? `Keep ${finalName}, or choose a result on ${name} once one exists (assign work in Text versions).` : undefined,
       };
+    }
+    case "SELECTED_ANNOTATION_CORRECTED": {
+      const corrected = submissions.find(entry => entry.submission_id === suffix(item.cause_id, item.code));
+      const correction = corrected?.editorial_correction;
+      if (correction) {
+        const who = correction.corrected_by ? (correction.corrected_by.is_me ? "you" : personLabel(correction.corrected_by.pseudonym, false, correction.corrected_by))
+          : correction.corrected_by_label || "a lead";
+        return {
+          segments: [
+            `The selected annotation was editorially corrected by ${who} (`,
+            { time: correction.corrected_at },
+            `)${correction.reason?.trim() ? `: ${correction.reason.trim()}` : "."}`,
+          ],
+        };
+      }
+      return { segments: ["A lead made an editorial correction to the selected annotation. Review and confirm the final result."] };
     }
     case "PLAN_RESTORED":
       return { segments: ["This language version returned to the plan. Confirm its earlier final result."] };

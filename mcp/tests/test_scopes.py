@@ -320,6 +320,21 @@ def _arguments(folder: Path) -> dict[str, dict[str, Any]]:
             "expected_text_sha256": "a" * 64,
             "confirm": True,
         },
+        "correct_submitted_annotations": {
+            "project": "p",
+            "document_id": "d",
+            "submission_id": "s1",
+            "operations": [
+                {
+                    "op": "set_span",
+                    "annotation_id": "a1",
+                    "segments": [{"start": 0, "end": 5}],
+                }
+            ],
+            "reason": "Trim trailing punctuation",
+            "preview_token": "sha256:" + "a" * 64,
+            "confirm": True,
+        },
         "discard_translation": {
             "project": "p",
             "document_id": "d",

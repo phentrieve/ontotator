@@ -90,6 +90,37 @@ HINTS: dict[str, str] = {
         "The reason says why (the dry run shows it too). A replacement that is"
         " not found, ambiguous or overlapping names its index."
     ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE": (
+        "The submitted annotation cannot be editorially corrected; check reason"
+        " and checks in the dry run."
+    ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/task_open": (
+        "The task is still open or in progress. Let the annotator finish and"
+        " submit it before making a formal editorial correction."
+    ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/task_reopened": (
+        "The task is reopened. Wait until it is submitted again, or undo the"
+        " reopen first."
+    ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/task_revoked": (
+        "The task was withdrawn and cannot be editorially corrected."
+    ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/not_latest": (
+        "Only the latest live submission of the task and round can be"
+        " corrected. Read the latest submission_id and run the dry run again."
+    ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/consolidation_open": (
+        "An open consolidation currently uses this submission. Finish or"
+        " withdraw the consolidation before correcting it."
+    ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/validation_failed": (
+        "One or more validation checks failed (see checks in the dry run):"
+        " check segment bounds, word boundaries (or allow_partial_words),"
+        " modifier overlap and exact-duplicate requirements."
+    ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/unchanged": (
+        "The operations leave the submission unchanged; nothing was saved."
+    ),
     "DOCUMENT_NOT_FOUND": (
         "No such text version in this project, or the token's owner may not read"
         " it. list_texts names the document_id of each text; a case ID is not a"

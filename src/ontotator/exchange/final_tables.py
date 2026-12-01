@@ -660,8 +660,13 @@ def agreement_pairs(
     results are no annotation of their own and are left out.
     """
     context = SubmissionFacts(payload)
+    # Issue 688: agreement uses the original pre-editorial-correction submission
+    # (included as provenance) rather than the editorially corrected copy.
+    replaced = set(payload.get("editorial_correction_roots", {}).keys())
     by_text: dict[str, list[ExportedUnit]] = defaultdict(list)
     for item in units:
+        if item.submission_id in replaced:
+            continue
         if context.kind(item.submission_id) in ANNOTATION_KINDS:
             by_text[context.document_id(item.submission_id)].append(item)
     pairs = []

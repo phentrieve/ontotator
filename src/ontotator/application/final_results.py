@@ -1327,6 +1327,11 @@ class FinalResultService:
             person = (row.document_id, row.annotator_id)
             if person not in held:
                 groups.setdefault(person, []).append(row)
+        from ontotator.application.annotation_editorial_corrections import (
+            editorial_correction_roots,
+        )
+
+        editorial_roots = editorial_correction_roots(conn, pid)
         chosen = []
         for _person, group in sorted(groups.items()):
             recorded = {row.submission_id: row.recorded_at for row in group}
@@ -1334,7 +1339,10 @@ class FinalResultService:
                 latest_submissions(Submission.model_validate(r.payload) for r in group),
                 key=lambda s: (recorded[s.submission_id], s.draft_revision),
             )
-            chosen.append(latest.submission_id)
+            # Issue 688: agreement compares the annotator's original pre-correction submission.
+            chosen.append(
+                editorial_roots.get(latest.submission_id, latest.submission_id)
+            )
         _, inputs, kinds = human_input_closure(self.repo, key, chosen)
         compared = sorted(sid for sid in chosen if not inputs.get(sid))
         round_kinds.update({sid: kinds[sid] for sid in compared if sid in kinds})
@@ -1348,6 +1356,10 @@ class FinalResultService:
         texts accepted directly, the immutable content and the source reviews.
         The final export (``freeze``) and the project agreement read the same
         selection through this one method."""
+        from ontotator.application.annotation_editorial_corrections import (
+            editorial_correction_roots,
+        )
+
         selected_ids = [item["submission_id"] for item in state["selections"]]
         closure_ids, round_inputs, round_kinds = human_input_closure(
             self.repo, key, selected_ids
@@ -1360,7 +1372,41 @@ class FinalResultService:
             closure_ids,
             round_kinds,
         )
-        content = self.repo.t1_export_content_exact(key, [*closure_ids, *compared_ids])
+        # Issue 688: agreement statistics use the original pre-editorial-correction
+        # submission while the selected bundle exports the corrected version.
+        editorial_roots = editorial_correction_roots(conn, pid)
+        corrected_in_closure = [sid for sid in closure_ids if sid in editorial_roots]
+        agreement_roots: dict[str, str] = {}
+        if corrected_in_closure:
+            modes = dict(
+                conn.execute(
+                    select(SubmissionRow.submission_id, SubmissionRow.mode).where(
+                        SubmissionRow.project_id == pid,
+                        SubmissionRow.submission_id.in_(corrected_in_closure),
+                    )
+                )
+                .tuples()
+                .all()
+            )
+            for sid in corrected_in_closure:
+                kind = submission_kind(
+                    {
+                        "submission_id": sid,
+                        "origin_key": {"mode": modes[sid]},
+                    },
+                    round_kinds,
+                )
+                if kind in ANNOTATION_KINDS:
+                    agreement_roots[sid] = editorial_roots[sid]
+        extra_root_ids = sorted(
+            set(agreement_roots.values()) - set(closure_ids) - set(compared_ids)
+        )
+        for root_id in extra_root_ids:
+            work_round = self.repo.get_round_for_submission(key, root_id)
+            if work_round is not None:
+                round_kinds[root_id] = work_round.kind
+        all_submission_ids = [*closure_ids, *compared_ids, *extra_root_ids]
+        content = self.repo.t1_export_content_exact(key, all_submission_ids)
         immutable = [
             {
                 "submission_id": sub.submission_id,
@@ -1409,7 +1455,7 @@ class FinalResultService:
             for sid, at in conn.execute(
                 select(SubmissionRow.submission_id, SubmissionRow.recorded_at).where(
                     SubmissionRow.project_id == pid,
-                    SubmissionRow.submission_id.in_([*closure_ids, *compared_ids]),
+                    SubmissionRow.submission_id.in_(all_submission_ids),
                 )
             ).all()
         }
@@ -1418,9 +1464,7 @@ class FinalResultService:
         # is left out and reads as unknown.
         proposals_seen = {
             sid: {"seen": seen, "at": _utc(at) if at is not None else None}
-            for sid, (seen, at) in stored_facts(
-                conn, pid, [*closure_ids, *compared_ids]
-            ).items()
+            for sid, (seen, at) in stored_facts(conn, pid, all_submission_ids).items()
         }
         project_name = conn.execute(
             select(ProjectRow.name).where(ProjectRow.id == pid)
@@ -1434,6 +1478,11 @@ class FinalResultService:
             "selected_submission_ids": selected_ids,
             # Additive (#295): other annotations of the selected texts.
             "compared_submission_ids": compared_ids,
+            **(
+                {"editorial_correction_roots": agreement_roots}
+                if agreement_roots
+                else {}
+            ),
             "project_name": project_name,
             "submission_recorded_at": recorded_at,
             "submission_proposals_seen": proposals_seen,

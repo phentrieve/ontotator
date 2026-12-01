@@ -40,6 +40,7 @@ export const FINAL_CAUSE_TEXT: Readonly<Record<string, string>> = {
   SELECTED_NEWER_RESULT: "newer result",
   PLAN_RESTORED: "returned to plan",
   SELECTED_TEXT_CORRECTED: "text corrected",
+  SELECTED_ANNOTATION_CORRECTED: "annotation corrected",
   SELECTED_RESULT_REVISED: "result revised",
   SELECTED_ROUND_ABANDONED: "round abandoned",
   SELECTED_ROUND_SUPERSEDED: "round replaced",

@@ -92,6 +92,7 @@ const auditActions: Readonly<Record<string, string>> = {
   "translation.correction_reason_added": "Added to the reason of a translation correction",
   "translation.correction_requested": "Translation correction requested",
   "translation.editorial_correction": "Typo fix in a translation",
+  "submission.editorial_correction": "Editorial correction of an annotation",
   "translation.lead_correction_started": "Lead correction of a translation started",
   "translation.query_decided": "Query on a translation decided",
   "translation.review": "Translation reviewed",
@@ -125,6 +126,7 @@ const VIA_LABELS: Readonly<Record<string, string>> = {
   bulk_accept_single: "More actions › Accept single submissions…",
   bulk_accept_single_undo: "Undo of Accept single submissions…",
   accept_agreeing: "More actions › Accept agreeing results…",
+  lead_editorial_correction: "Lead editorial correction",
 };
 /**
  * Changed fields by the names of the screens: a project's Settings (General, Workflow, Annotation, Ontology) and a

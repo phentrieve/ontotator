@@ -142,6 +142,15 @@ ROUTE_SCOPES: Mapping[tuple[str, str], RouteScope] = {
     ("GET", f"{P}/typography-hints"): "read",
     ("GET", f"{P}/documents/{{doc:path}}/submissions"): "read",
     ("GET", f"{P}/documents/{{doc:path}}/submissions/{{submission_id:path}}"): "read",
+    # Issue 688: formal editorial correction of a submitted annotation by a lead.
+    (
+        "POST",
+        f"{P}/documents/{{doc:path}}/submissions/{{submission_id:path}}/editorial-correction/preview",
+    ): "project-admin",
+    (
+        "POST",
+        f"{P}/documents/{{doc:path}}/submissions/{{submission_id:path}}/editorial-correction",
+    ): "project-admin",
     ("GET", f"{P}/documents/{{doc:path}}/translation-reviews"): "read",
     ("GET", f"{P}/translation-reviews"): "read",
     # Issue 483: the lead's list of translation reviews (leads only).

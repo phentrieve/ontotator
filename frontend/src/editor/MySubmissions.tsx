@@ -68,6 +68,11 @@ export function MySubmissions({ assignmentId, projectKey, currentRound, document
             <span>{`${submissionName(row)}, ${findings(row.finding_count)}`}</span>{" "}
             <Button type="button" variant="secondary" size="sm" loading={opening === row.submission_id}
               aria-label={`View ${submissionName(row)}`} onClick={() => { if (!opening) void view(row); }}>View</Button>
+            {row.editorial_correction && (
+              <p className="cell-secondary">
+                {`Editorial correction by ${row.editorial_correction.corrected_by_label || "the lead"} on ${formatTime(row.editorial_correction.corrected_at)}: ${row.editorial_correction.reason}`}
+              </p>
+            )}
           </li>)}
           {pending && <li className="my-submissions__pending">{`Round ${currentRound.ordinal}, not submitted yet`}</li>}
         </ul>}

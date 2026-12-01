@@ -3354,6 +3354,152 @@
         "x-ontotator-project-token": true
       }
     },
+    "/api/v1/projects/{key}/documents/{doc}/submissions/{submission_id}/editorial-correction/preview": {
+      "post": {
+        "tags": [
+          "annotation-editorial-correction"
+        ],
+        "summary": "Preview Annotation Editorial Correction",
+        "description": "Issue 688, read only: dry run formal editorial corrections on a submitted annotation.",
+        "operationId": "preview_annotation_editorial_correction_api_v1_projects__key__documents__doc__submissions__submission_id__editorial_correction_preview_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "doc",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc"
+            }
+          },
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnotationEditorialCorrectionPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnotationEditorialCorrectionPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-ontotator-scope": "project-admin",
+        "x-ontotator-project-token": true
+      }
+    },
+    "/api/v1/projects/{key}/documents/{doc}/submissions/{submission_id}/editorial-correction": {
+      "post": {
+        "tags": [
+          "annotation-editorial-correction"
+        ],
+        "summary": "Annotation Editorial Correction",
+        "description": "Issue 688: confirm formal editorial corrections on a submitted annotation.",
+        "operationId": "annotation_editorial_correction_api_v1_projects__key__documents__doc__submissions__submission_id__editorial_correction_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "doc",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc"
+            }
+          },
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnotationEditorialCorrectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnotationEditorialCorrectionResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-ontotator-scope": "project-admin",
+        "x-ontotator-project-token": true
+      }
+    },
     "/api/v1/projects/{key}/documents/{doc}/submissions/{submission_id}": {
       "get": {
         "tags": [
@@ -13878,6 +14024,513 @@
         "title": "Annotation",
         "description": "Annotation entity referencing ontology term, layer, type, context axes and evidence."
       },
+      "AnnotationCorrectionCheckView": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "violations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Violations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "passed",
+          "message"
+        ],
+        "title": "AnnotationCorrectionCheckView"
+      },
+      "AnnotationCorrectionConsequencesView": {
+        "properties": {
+          "final_selection_follows": {
+            "type": "boolean",
+            "title": "Final Selection Follows"
+          },
+          "agreement_unchanged": {
+            "type": "boolean",
+            "title": "Agreement Unchanged"
+          },
+          "agreement_source_submission_id": {
+            "type": "string",
+            "title": "Agreement Source Submission Id"
+          },
+          "original_submission_preserved": {
+            "type": "boolean",
+            "title": "Original Submission Preserved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "final_selection_follows",
+          "agreement_unchanged",
+          "agreement_source_submission_id",
+          "original_submission_preserved"
+        ],
+        "title": "AnnotationCorrectionConsequencesView"
+      },
+      "AnnotationCorrectionDiffView": {
+        "properties": {
+          "annotation_id": {
+            "type": "string",
+            "title": "Annotation Id"
+          },
+          "term_id": {
+            "type": "string",
+            "title": "Term Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "span_changed",
+              "modifier_linked",
+              "span_and_modifier_changed",
+              "duplicate_removed"
+            ],
+            "title": "Kind"
+          },
+          "before_segments": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionSegment"
+            },
+            "type": "array",
+            "title": "Before Segments"
+          },
+          "after_segments": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionSegment"
+            },
+            "type": "array",
+            "title": "After Segments"
+          },
+          "before_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Text"
+          },
+          "after_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Text"
+          },
+          "modifiers": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionModifierDiffView"
+            },
+            "type": "array",
+            "title": "Modifiers"
+          },
+          "duplicate_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of"
+          },
+          "evidence_copied": {
+            "type": "boolean",
+            "title": "Evidence Copied",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "annotation_id",
+          "term_id",
+          "kind",
+          "before_segments",
+          "after_segments"
+        ],
+        "title": "AnnotationCorrectionDiffView"
+      },
+      "AnnotationCorrectionModifierDiffView": {
+        "properties": {
+          "term_id": {
+            "type": "string",
+            "title": "Term Id"
+          },
+          "before_segments": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionSegment"
+            },
+            "type": "array",
+            "title": "Before Segments"
+          },
+          "after_segments": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionSegment"
+            },
+            "type": "array",
+            "title": "After Segments"
+          },
+          "before_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Text"
+          },
+          "after_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term_id",
+          "before_segments",
+          "after_segments"
+        ],
+        "title": "AnnotationCorrectionModifierDiffView"
+      },
+      "AnnotationCorrectionSegment": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "AnnotationCorrectionSegment",
+        "description": "Zero-based Unicode codepoint interval [start, end)."
+      },
+      "AnnotationEditorialCorrectionPreview": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "submission_id": {
+            "type": "string",
+            "title": "Submission Id"
+          },
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "annotator_id": {
+            "type": "string",
+            "title": "Annotator Id"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "submission_sha256": {
+            "type": "string",
+            "title": "Submission Sha256"
+          },
+          "preview_token": {
+            "type": "string",
+            "title": "Preview Token"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "allow_partial_words": {
+            "type": "boolean",
+            "title": "Allow Partial Words"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionCheckView"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionDiffView"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "consequences": {
+            "$ref": "#/components/schemas/AnnotationCorrectionConsequencesView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "submission_id",
+          "case_id",
+          "language",
+          "version",
+          "annotator_id",
+          "mode",
+          "submission_sha256",
+          "preview_token",
+          "available",
+          "reason",
+          "allow_partial_words",
+          "checks",
+          "changes",
+          "consequences"
+        ],
+        "title": "AnnotationEditorialCorrectionPreview",
+        "description": "Dry-run result: availability, validation checks, per-annotation diff and consequences."
+      },
+      "AnnotationEditorialCorrectionPreviewRequest": {
+        "properties": {
+          "operations": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SetSpanCorrectionOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/LinkModifierCorrectionOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveDuplicateCorrectionOperation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "op",
+                "mapping": {
+                  "link_modifier": "#/components/schemas/LinkModifierCorrectionOperation",
+                  "remove_duplicate": "#/components/schemas/RemoveDuplicateCorrectionOperation",
+                  "set_span": "#/components/schemas/SetSpanCorrectionOperation"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Operations"
+          },
+          "allow_partial_words": {
+            "type": "boolean",
+            "title": "Allow Partial Words",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operations"
+        ],
+        "title": "AnnotationEditorialCorrectionPreviewRequest",
+        "description": "Dry run of formal editorial corrections on a submitted annotation."
+      },
+      "AnnotationEditorialCorrectionRequest": {
+        "properties": {
+          "operations": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SetSpanCorrectionOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/LinkModifierCorrectionOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveDuplicateCorrectionOperation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "op",
+                "mapping": {
+                  "link_modifier": "#/components/schemas/LinkModifierCorrectionOperation",
+                  "remove_duplicate": "#/components/schemas/RemoveDuplicateCorrectionOperation",
+                  "set_span": "#/components/schemas/SetSpanCorrectionOperation"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Operations"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "preview_token": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$",
+            "title": "Preview Token"
+          },
+          "allow_partial_words": {
+            "type": "boolean",
+            "title": "Allow Partial Words",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operations",
+          "reason",
+          "preview_token"
+        ],
+        "title": "AnnotationEditorialCorrectionRequest",
+        "description": "Confirm formal editorial corrections on a submitted annotation."
+      },
+      "AnnotationEditorialCorrectionResult": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "previous_submission_id": {
+            "type": "string",
+            "title": "Previous Submission Id"
+          },
+          "submission_id": {
+            "type": "string",
+            "title": "Submission Id"
+          },
+          "correction_id": {
+            "type": "integer",
+            "title": "Correction Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "corrected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Corrected At"
+          },
+          "operations_count": {
+            "type": "integer",
+            "title": "Operations Count"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionDiffView"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "final_selection_followed": {
+            "type": "boolean",
+            "title": "Final Selection Followed"
+          },
+          "final_selection_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Selection Revision"
+          },
+          "agreement_source_submission_id": {
+            "type": "string",
+            "title": "Agreement Source Submission Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "case_id",
+          "language",
+          "version",
+          "previous_submission_id",
+          "submission_id",
+          "correction_id",
+          "reason",
+          "corrected_at",
+          "operations_count",
+          "changes",
+          "final_selection_followed",
+          "final_selection_revision",
+          "agreement_source_submission_id"
+        ],
+        "title": "AnnotationEditorialCorrectionResult",
+        "description": "Confirmed result of a formal editorial correction on a submitted annotation."
+      },
       "AnnotationModeView": {
         "properties": {
           "mode": {
@@ -14980,6 +15633,16 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "editorial_correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubmissionEditorialCorrectionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -22168,6 +22831,16 @@
             ],
             "title": "Proposals Seen At"
           },
+          "editorial_correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RowSubmissionEditorialCorrectionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "eligible": {
             "type": "boolean",
             "title": "Eligible",
@@ -24344,6 +25017,44 @@
         ],
         "title": "LeadPauseView",
         "description": "A lead paused the work on the text: its tasks in progress cannot be\nsaved, also tasks assigned later, until a lead releases the text.\nSubmitted work and final results are untouched."
+      },
+      "LinkModifierCorrectionOperation": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "link_modifier",
+            "title": "Op"
+          },
+          "annotation_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Annotation Id"
+          },
+          "term_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Term Id"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionSegment"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Segments"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "annotation_id",
+          "term_id",
+          "segments"
+        ],
+        "title": "LinkModifierCorrectionOperation",
+        "description": "Set text segments for an existing modifier on an annotation."
       },
       "LoginRequest": {
         "properties": {
@@ -30417,6 +31128,28 @@
         ],
         "title": "RefusedAssignment"
       },
+      "RemoveDuplicateCorrectionOperation": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "remove_duplicate",
+            "title": "Op"
+          },
+          "annotation_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Annotation Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "annotation_id"
+        ],
+        "title": "RemoveDuplicateCorrectionOperation",
+        "description": "Remove an annotation that is an exact duplicate of another remaining annotation."
+      },
       "RepinReport": {
         "properties": {
           "project_key": {
@@ -31614,7 +32347,8 @@
               "correction_requested",
               "correction_reason_added",
               "question_asked",
-              "question_answered"
+              "question_answered",
+              "annotation_corrected"
             ],
             "title": "Kind"
           },
@@ -32173,6 +32907,58 @@
         ],
         "title": "RowStagesView"
       },
+      "RowSubmissionEditorialCorrectionView": {
+        "properties": {
+          "previous_submission_id": {
+            "type": "string",
+            "title": "Previous Submission Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "corrected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Corrected At"
+          },
+          "corrected_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberRefView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corrected_by_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected By Label"
+          },
+          "operations_count": {
+            "type": "integer",
+            "title": "Operations Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "previous_submission_id",
+          "reason",
+          "corrected_at",
+          "operations_count"
+        ],
+        "title": "RowSubmissionEditorialCorrectionView",
+        "description": "Lead formal editorial correction on a submission (issue 688)."
+      },
       "RowSubmissionView": {
         "properties": {
           "submission_id": {
@@ -32340,6 +33126,16 @@
               }
             ],
             "title": "Proposals Seen At"
+          },
+          "editorial_correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RowSubmissionEditorialCorrectionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -33162,6 +33958,50 @@
         ],
         "title": "SessionState",
         "description": "Who this browser is logged in as, if anyone, for the login page."
+      },
+      "SetSpanCorrectionOperation": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "set_span",
+            "title": "Op"
+          },
+          "annotation_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Annotation Id"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionSegment"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Segments"
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "annotation_id",
+          "segments"
+        ],
+        "title": "SetSpanCorrectionOperation",
+        "description": "Replace the segments of one annotation's mention (copy-on-write if shared)."
       },
       "SingleAnnotatorCount": {
         "properties": {
@@ -34107,6 +34947,47 @@
         "title": "Submission",
         "description": "Immutable local submission record."
       },
+      "SubmissionEditorialCorrectionView": {
+        "properties": {
+          "previous_submission_id": {
+            "type": "string",
+            "title": "Previous Submission Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "corrected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Corrected At"
+          },
+          "corrected_by_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected By Label"
+          },
+          "operations_count": {
+            "type": "integer",
+            "title": "Operations Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "previous_submission_id",
+          "reason",
+          "corrected_at",
+          "operations_count"
+        ],
+        "title": "SubmissionEditorialCorrectionView",
+        "description": "Editorial correction metadata when a lead formally corrected this submission (issue 688)."
+      },
       "SubmissionHistoryDetail": {
         "properties": {
           "summary": {
@@ -34314,6 +35195,16 @@
               }
             ],
             "title": "Proposals Seen At"
+          },
+          "editorial_correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubmissionEditorialCorrectionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -34778,6 +35669,51 @@
               }
             ],
             "title": "Review Decision"
+          },
+          "editorial_corrected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editorial Corrected At"
+          },
+          "editorial_correction_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editorial Correction Reason"
+          },
+          "editorial_corrected_by_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editorial Corrected By Label"
+          },
+          "editorial_correction_operations_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editorial Correction Operations Count"
           },
           "report_answered": {
             "type": "boolean",
