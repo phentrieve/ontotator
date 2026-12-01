@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a task or case after a transient network error no longer leaves the **Versions** bar hidden for the rest of the visit (#682): the version-access check now retries transient failures automatically and retries again on window focus, reconnect, or session restore, and skips requesting projects before a project key is known.
+
 ## [0.17.0] - 2026-11-30
 
 ### Added
