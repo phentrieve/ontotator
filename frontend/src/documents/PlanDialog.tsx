@@ -226,6 +226,17 @@ export function PlanDialog({ projectKey, caseIds, rows, initial, onClose, onSave
     void submit(false);
   };
 
+  // Issue 690: Save is greyed until something changes ("Nothing to change yet."), so once the choices are loaded
+  // focus moves from the greyed Save (and its popped reason) to the first choice, as in LeadCorrectionPanel.
+  const body = useRef<HTMLDivElement>(null);
+  const focusedChoices = useRef(false);
+  useEffect(() => {
+    if (focusedChoices.current || !preview) return;
+    focusedChoices.current = true;
+    if (!blocked || document.activeElement !== saveButton.current) return;
+    body.current?.querySelector<HTMLElement>(".work-plan-language input:checked, .work-plan-language input, textarea")?.focus();
+  }, [preview, blocked]);
+
   const confirming = step.kind === "confirm";
   const groups = confirming ? consequenceGroups(step.consequences) : [];
   const withdrawing = confirming && step.consequences.withdrawn.length > 0;
@@ -238,7 +249,7 @@ export function PlanDialog({ projectKey, caseIds, rows, initial, onClose, onSave
   </>;
 
   return <Dialog open title={title} size="md" onClose={onClose} footer={footer} initialFocus={saveButton}>
-    <div className="work-plan-dialog">
+    <div ref={body} className="work-plan-dialog">
       {notice && <InlineMessage tone="info">{notice}</InlineMessage>}
       {!preview && previewError === undefined && <p className="field-hint">{CHECKING}</p>}
       {previewError !== undefined && <><ErrorNotice error={previewError} /><Button size="sm" onClick={() => setReload(value => value + 1)}>Retry</Button></>}

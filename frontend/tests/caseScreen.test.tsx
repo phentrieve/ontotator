@@ -3576,6 +3576,8 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
         } else if (p.command === "set_modifier_segments") {
           const ann = find(p.annotation_id);
           ann.modifiers = (ann.modifiers ?? []).map((m: Mod) => m.term_id === p.term_id ? { term_id: p.term_id, segments: p.segments } : m);
+        } else if (p.command === "set_annotation_note") {
+          find(p.annotation_id).note = p.note;
         }
         return current;
       });
@@ -4064,6 +4066,25 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
             .find(r => r.dataset.listKey?.includes("prop-hypotonia"))!;
           expect(secondRow.getAttribute("aria-pressed")).toBe("true");
         });
+        // Issue 696 follow-up: the advance note says where you are, and focus is on the next proposal, not the page.
+        await waitFor(() => expect(strip(container)).toMatch(/^Replaced .+\. Next open proposal: 2 of 2 K: back to .+$/));
+        expect(document.activeElement).not.toBe(document.body);
+        expect((document.activeElement as HTMLElement).dataset.listKey ?? "").toContain("prop-hypotonia");
+      });
+
+      it("a note typed in the copy counts as a change before it is saved, so blur does not re-lay the strip (issue 696 follow-up)", async () => {
+        const { container, apply } = await start();
+        expect(replacementStrip(container).textContent).toContain("No changes yet");
+        const note = within(container.querySelector<HTMLElement>("#details-column")!).getByRole("textbox", { name: /^Note/ });
+        fireEvent.change(note, { target: { value: "Seen on the second day" } });
+        const typing = replacementStrip(container);
+        expect(typing.textContent).toContain("Changes: Note changed.");
+        expect(within(typing).getByRole("button", { name: "Back to the proposal" })).toBeDefined();
+        const buttons = within(typing).getAllByRole("button").map(button => button.textContent);
+        fireEvent.blur(note);
+        await waitFor(() => expect(within(replacementStrip(container)).getAllByRole("button").map(button => button.textContent)).toEqual(buttons));
+        await waitFor(() => expect(apply.mock.calls.map(([, envelope]) => (envelope.payload as { command: string }).command)).toContain("set_annotation_note"));
+        expect(replacementStrip(container).textContent).toContain("Changes: Note changed.");
       });
 
       it("read-only copy keeps secondary Back to the proposal and hides editable actions (#612, #695)", async () => {

@@ -34,8 +34,11 @@ export interface CorrectVersionDialogProps {
 }
 
 export function CorrectVersionDialog({ row, version, projectKey, onNavigate, onClose, returnFocus }: CorrectVersionDialogProps): JSX.Element {
-  return <Dialog open size="md" title={`Correct it myself, ${row.case_id} ${versionLabel(row, version)}, accepted`} onClose={onClose} returnFocus={returnFocus}>
-    <LeadCorrectionPanel row={row} projectKey={projectKey} documentId={version.document_id} inDialog
+  // Issue 690: Cancel and Open sit in the footer, where a greyed Open's reason floats above it and moves nothing.
+  const [footer, setFooter] = useState<HTMLSpanElement | null>(null);
+  return <Dialog open size="md" title={`Correct it myself, ${row.case_id} ${versionLabel(row, version)}, accepted`} onClose={onClose} returnFocus={returnFocus}
+    footer={<span ref={setFooter} className="modal-actions-slot" />}>
+    <LeadCorrectionPanel row={row} projectKey={projectKey} documentId={version.document_id} inDialog actionsSlot={footer}
       onNavigate={route => { onClose(); onNavigate(route); }} onCancel={onClose} />
   </Dialog>;
 }

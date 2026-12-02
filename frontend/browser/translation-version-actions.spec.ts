@@ -59,6 +59,10 @@ test("b: the correction of an accepted version names the annotation work that st
   await expect(dialog.getByText("Annotation has work on v1.", { exact: true })).toBeVisible();
   await expect(dialog).toContainText("2 annotations (1 submitted, 1 open) stay on v1. After saving, the row offers Handle text change… once v2 is accepted.");
   await evidence(page, "341-correct-dialog");
+  // Issue 690: Cancel and Open sit in the footer; the body around the reason of a greyed Open does not move them.
+  const footer = dialog.locator(".modal-actions");
+  await expect(footer.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await expect(footer.getByRole("button", { name: "Open translation review", exact: true })).toBeVisible();
 
   await dialog.getByRole("button", { name: "Open translation review", exact: true }).click();
   await expect(page).toHaveURL(/#\/tasks\/\d+$/);

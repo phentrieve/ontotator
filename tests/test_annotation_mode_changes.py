@@ -307,6 +307,22 @@ def test_discarded_work_leaves_rows_finalization_and_export(tmp_path):
     assert body["lede"]["to_assign"] >= 1
 
 
+def test_a_change_that_only_revoked_assignments_shows_on_the_row(tmp_path):
+    """Issue 690: no submission is discarded, yet the row reports the change
+    so the card can offer Restore… after a reload; a restore clears it."""
+    env = proposal_env(tmp_path)
+    assign(env, env.c1, "anno")
+    response = change(env, ids=[])
+    assert response.status_code == 200, response.text
+    change_id = response.json()["change"]["change_id"]
+    assert response.json()["change"]["restorable"] is True
+    row = rows(env)[("c1", "en")]
+    assert row["annotation_mode"]["discarded_count"] == 0
+    assert row["annotation_mode"]["mode_change"] is True
+    assert restore(env, change_id).status_code == 200
+    assert rows(env)[("c1", "en")]["annotation_mode"]["mode_change"] is False
+
+
 def test_new_work_after_the_change_counts(tmp_path):
     env = submitted_text(tmp_path)
     change(env)

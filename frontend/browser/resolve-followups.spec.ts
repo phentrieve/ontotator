@@ -138,7 +138,7 @@ test("1440 px: the correction step repeats its label; a greyed Discard has its r
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`1440 px ${scheme}: Edit the translation… opens Fix typos and the correction with focus on their primary action (defect 3, rules 4 and 6)`, async ({ page }) => {
+  test(`1440 px ${scheme}: Edit the translation… opens Fix typos on its text (Save greyed, issue 690) and the correction on its primary action (defect 3, rules 4 and 6)`, async ({ page }) => {
     await page.setViewportSize(WIDE);
     await page.emulateMedia({ colorScheme: scheme });
     const errors = consoleErrors(page);
@@ -157,7 +157,9 @@ for (const scheme of ["light", "dark"] as const) {
     const fix = page.getByRole("dialog", { name: `Fix typos (no review), ${caseId} de v1`, exact: true });
     await expect(fix.getByRole("textbox", { name: "Corrected text", exact: true })).toBeVisible();
     const save = fix.getByRole("button", { name: "Save as v2 (stays Accepted)", exact: true });
-    await expect(save).toBeFocused();
+    // Issue 690: Save is greyed at open, so focus starts in the text instead.
+    await expect(fix.getByRole("textbox", { name: "Corrected text", exact: true })).toBeFocused();
+    await save.focus();
     await expect(save).toHaveAttribute("aria-disabled", "true");
     await expect(save).toHaveAccessibleDescription("Change the text first.");
     await expect(save).toHaveAttribute("title", "Change the text first.");

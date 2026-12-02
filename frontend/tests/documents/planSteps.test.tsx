@@ -204,4 +204,41 @@ describe("CardPlanSelect mode change focus (issue 683)", () => {
     const restore = await screen.findByRole("button", { name: "Restore…" });
     await waitFor(() => expect(document.activeElement).toBe(restore));
   });
+
+  it("issue 690: restores a change that only removed unsubmitted assignments and lands focus on Change mode…", async () => {
+    const lead = { pseudonym: "lead-0001", display_name: "Project Lead", is_me: true };
+    const change: ModeChangeResult["change"] = {
+      change_id: 2, case_id: "case-0101", language: "de", from_mode: "proposals", to_mode: "scratch",
+      reason: "Wrong proposal model", changed_at: "2026-10-21T12:00:00Z", changed_by: lead,
+      restored_at: null, restored_by: null, restorable: true, restore_blocked: null,
+      submissions: [], revoked_assignment_ids: [7],
+    };
+    const list = vi.spyOn(api, "listModeChanges").mockResolvedValue({ case_id: "case-0101", language: "de", changes: [change] });
+    vi.spyOn(api, "restoreModeChange").mockResolvedValue({ change: { ...change, restored_at: "2026-10-22T09:00:00Z", restorable: false }, revision: 5 });
+
+    function CardHarness() {
+      // After a reload: the text is unlocked in the new mode, no submission discarded, only the change on the row.
+      const [restored, setRestored] = useState(false);
+      const { toast, show, dismiss } = useToast();
+      const saves = usePlanSaves({ projectKey: "p", onAnnounce: () => undefined, onChanged: () => undefined, showToast: show });
+      const current = restored
+        ? de(mode({ mode: "proposals", source: "locked", locked: true }))
+        : de(mode({ mode: "scratch", source: "plan", discarded_count: 0, mode_change: true }));
+      return <>
+        <CardPlanSelect row={current} step="annotation" groupRevision={3} saves={saves}
+          modeChange={{ projectKey: "p", onChanged: () => { setTimeout(() => setRestored(true), 20); } }} />
+        <Toast toast={toast} onDismiss={dismiss} />
+      </>;
+    }
+
+    render(<CardHarness />);
+    expect(await screen.findByText(/now annotated from scratch; removed 1 unsubmitted assignment\./)).toBeDefined();
+    expect(list).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Restore…" }));
+    const box = await screen.findByRole("dialog", { name: "Restore discarded work?" });
+    fireEvent.click(within(box).getByRole("button", { name: "Restore" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const trigger = await screen.findByRole("button", { name: "Change mode…" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
 });

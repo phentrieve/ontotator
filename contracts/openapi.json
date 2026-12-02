@@ -14695,6 +14695,10 @@
           "discarded_count": {
             "type": "integer",
             "title": "Discarded Count"
+          },
+          "mode_change": {
+            "type": "boolean",
+            "title": "Mode Change"
           }
         },
         "additionalProperties": false,

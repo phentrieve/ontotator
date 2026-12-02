@@ -1435,7 +1435,8 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       { term: termLabel(source.annotation.layer_id, source.annotation.term_id) ?? source.annotation.term_id, axes: source.annotation.axes_values ?? {},
         quotes: quotes(source.evidence ?? []), note: source.annotation.note, modifiers: copiedModifiers.current.get(copy.annotation.annotation_id) ?? modifiersKey(source.annotation.modifiers) },
       { term: termLabel(layer, copy.annotation.term_id) ?? copy.annotation.term_id, axes: copy.annotation.axes_values ?? {},
-        quotes: quotes(copyEvidence), note: copy.annotation.note, modifiers: modifiersKey(copy.annotation.modifiers) },
+        // A note still being typed counts already, so the strip has its changed layout before the note saves on blur.
+        quotes: quotes(copyEvidence), note: annotationNoteDraftsRef.current[copy.annotation.annotation_id] ?? copy.annotation.note, modifiers: modifiersKey(copy.annotation.modifiers) },
       axesConfig);
   };
 
@@ -5049,7 +5050,12 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                   ) : (<>
                     {changes.length > 0 && nextOpenProposal && (
                       <Button type="button" variant="primary" size="sm" onClick={() => {
-                        void leaveReplacementCopy(() => { selectProposal(nextOpenProposal); });
+                        // As after a decision: the next proposal gets focus and the advance note says where you are.
+                        void leaveReplacementCopy(() => {
+                          returnToProposal(nextOpenProposal);
+                          setAdvanceStatus({ listKey: `target:${refKey(nextOpenProposal)}`, decidedKey: refKey(replaced), decidedTerm: proposalName,
+                            text: `Replaced ${proposalName}. Next open proposal: ${nextOpenIndex! + 1} of ${reviewTargets.length}` });
+                        });
                       }}>Next open proposal</Button>
                     )}
                     {changes.length > 0 && (

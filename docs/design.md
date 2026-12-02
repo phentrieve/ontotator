@@ -191,7 +191,9 @@ every new screen; existing screens follow them as they are changed.
 5. **Bigger decisions open a dialog.** A decision that needs the text, a reason
    or more than two ways opens a dialog. It does not expand a table row.
 6. **Keyboard and screen reader.** Focus goes to the primary action when a
-   dialog opens and back to the opener when it closes. Other ways… is a menu
+   dialog opens and back to the opener when it closes. While the primary action
+   is greyed at open, focus goes to the first field or choice instead (Close in
+   a dialog that only says why nothing can be done). Other ways… is a menu
    button (arrow keys, Escape). The descriptions of menu items and choices are
    their accessible descriptions.
 7. **Help on demand is a visible (?).** An explanation that is needed only

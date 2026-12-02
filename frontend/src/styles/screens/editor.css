@@ -2435,6 +2435,14 @@
   margin-inline: var(--space-3);
 }
 
+/* Its buttons sit apart and wrap as a row, as in other button rows (issue 696 follow-up). */
+.replacement-strip .review-actions__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .review-actions__block-head {
   display: flex;
   justify-content: space-between;

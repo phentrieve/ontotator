@@ -37,7 +37,7 @@ import { AskReviewerDialog } from "../variants/TranslationCorrectionAction";
 import { DecisionBlock } from "../documents/FinalPanel";
 import { StageActions, type StageActionsProps } from "../documents/StageActions";
 import { WithdrawFinalDialog } from "../documents/WithdrawFinalDialog";
-import { TextCard, type CardStep } from "../documents/textCard/TextCard";
+import { cardFocusTarget, TextCard, type CardStep } from "../documents/textCard/TextCard";
 import type { CardView, SegmentId } from "../documents/textCard/cardModel";
 import { CardPlanSelect, TextPlanDialog } from "../documents/PlanSteps";
 import { HandleTextChangeDialog } from "../documents/HandleTextChangeDialog";
@@ -406,7 +406,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
     const card = document.querySelector<HTMLElement>(".ui-dialog.text-card");
     const active = document.activeElement;
     if (!card || (active && active !== document.body && card.contains(active))) return;
-    (card.querySelector<HTMLElement>(".text-card-steps :is(button, a[href])") ?? card).focus();
+    cardFocusTarget(card).focus();
   });
   const textVersionTools = useMemo<TextVersionsTools | undefined>(() => {
     if (!inventory) return undefined;
@@ -1016,7 +1016,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
       onAccepted={message => { setVersionAction(null); void refreshAll().then(() => showToast({ message })); }} />}
     {versionAction?.kind === "upload" && <UploadVersionDialog row={versionAction.row} version={versionAction.version} projectKey={projectKey}
       onClose={() => setVersionAction(null)}
-      onUploaded={message => { setVersionAction(null); void refreshAll().then(() => showToast({ message })); }} />}
+      onUploaded={message => { setVersionAction(null); void refreshAll().then(() => { showToast({ message }); focusCardNext(); }); }} />}
     {versionAction?.kind === "editorial" && <EditorialCorrectionDialog row={versionAction.row} version={versionAction.version} projectKey={projectKey}
       onClose={() => setVersionAction(null)} returnFocus={versionReturnFocus}
       onCorrected={message => { setVersionAction(null); void refreshAll().then(() => { showToast({ message }); focusCardNext(); }); }} />}

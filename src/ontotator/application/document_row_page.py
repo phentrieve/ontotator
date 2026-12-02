@@ -746,7 +746,8 @@ def _annotation_mode(
         for v in versions
         for found in facts.annotation_submissions.get(v.document_id, ())
     ]
-    if not planned and not work:
+    changed = PlanKey(*key) in facts.mode_changes
+    if not planned and not work and not changed:
         return None
     override = facts.mode_overrides.get(PlanKey(*key))
     mode = text_mode(
@@ -765,6 +766,7 @@ def _annotation_mode(
         "discarded_count": sum(
             facts.discarded_counts.get(v.document_id, 0) for v in versions
         ),
+        "mode_change": changed,
     }
 
 

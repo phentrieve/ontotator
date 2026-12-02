@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, ApiError, type AssignmentView, type LeadCorrectionPreview, type VariantSummary } from "../../src/api/client";
 import { annotationConsequence, correctionConsequences, LeadCorrectionPanel, reviewedAgain } from "../../src/documents/LeadCorrectionPanel";
+import { CorrectVersionDialog } from "../../src/documents/VersionDialogs";
 import { planRow, rejectedRow, stepOf, version } from "./fixtures";
 
 const assignment = (id: number) => ({ id, project_key: "p", document_id: "case-0101-de", task: "translation_review", status: "open", lead_correction: true }) as AssignmentView;
@@ -218,4 +219,20 @@ it("issue 683: in a dialog, blocked Open moves initial focus to the language che
   render(<LeadCorrectionPanel row={acceptedRow()} projectKey="p" documentId="case-0101-de" inDialog onNavigate={vi.fn()} onCancel={vi.fn()} />);
   await screen.findByText(/A translation review of this version is open/);
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" })));
+});
+
+it("issue 690: Correct it myself… has Cancel and Open in the dialog footer, so a greyed Open's reason floats above it", async () => {
+  vi.spyOn(api, "getLeadCorrectionPreview").mockResolvedValue(preview({ missing_languages: ["es"] }));
+  const row = acceptedRow();
+  render(<CorrectVersionDialog row={row} version={row.versions[0]} projectKey="p" onNavigate={vi.fn()} onClose={vi.fn()} />);
+  const dialog = screen.getByRole("dialog");
+  const footer = dialog.querySelector(".modal-actions")!;
+  const open = await within(dialog).findByRole("button", { name: "Open translation review" });
+  expect(footer.contains(open)).toBe(true);
+  expect(footer.contains(within(dialog).getByRole("button", { name: "Cancel" }))).toBe(true);
+  expect(dialog.querySelector(".ui-dialog-body")!.contains(open)).toBe(false);
+  // Blocked at open: focus starts on the missing-languages checkbox, not on the greyed Open.
+  const checkbox = await within(dialog).findByRole("checkbox", { name: "Correct despite missing es in your profile" });
+  await waitFor(() => expect(document.activeElement).toBe(checkbox));
+  expect(open.closest(".ui-reason-anchor")!.getAttribute("data-tip")).toBe("above");
 });

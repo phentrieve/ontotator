@@ -269,14 +269,27 @@ export function EditorialCorrectionDialog({ row, version, projectKey, onCorrecte
   const close = busy ? undefined : onClose;
   // Rule 6 of docs/design.md › Panels and actions: focus on the primary action when the dialog opens (issue 591).
   const primary = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const ready = state !== null && original !== null;
+  const stopped = loadError !== undefined || blocked !== null;
+  // Issue 690: the loaded text turns the dialog into its blocked form (focus to Close) or, as the primary is greyed
+  // until the text changes, into the editor (focus to the text, not to a greyed Save that pops its reason).
+  const focusedOnLoad = useRef(false);
+  useEffect(() => {
+    if (focusedOnLoad.current || (!ready && !stopped)) return;
+    focusedOnLoad.current = true;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== primary.current) return;
+    if (stopped) closeButton.current?.focus();
+    else document.getElementById(`${id}-text`)?.focus();
+  }, [ready, stopped, id]);
 
-  if (loadError !== undefined || blocked !== null) {
-    return <Dialog open size="sm" title={title} onClose={onClose} returnFocus={returnFocus} footer={<Button onClick={onClose}>Close</Button>}>
+  if (stopped) {
+    return <Dialog open size="sm" title={title} onClose={onClose} returnFocus={returnFocus} initialFocus={closeButton} footer={<Button ref={closeButton} onClick={onClose}>Close</Button>}>
       {loadError !== undefined ? <ErrorNotice error={loadError} /> : <InlineMessage tone="warning">{blocked}</InlineMessage>}
     </Dialog>;
   }
 
-  const ready = state !== null && original !== null;
   // Rule 4: the greyed Save says why; a press also shows what is missing at the field.
   const saveReason = busy ? null : !ready ? "Loading the text…" : refusedCheck ?? (!changed ? "Change the text first."
     : !value.trim() ? "Enter the corrected text first." : missingReason ? "Choose what you fixed first." : null);

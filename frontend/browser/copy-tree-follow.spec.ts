@@ -550,6 +550,15 @@ for (const size of SIZES) {
       await expect(confirm.getByRole("button", { name: "Confirm" })).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page.getByText(/^Your replacement for the proposal/)).toBeVisible();
+      // Issue 696 follow-up: the strip's buttons sit apart and wrap as a row, as in other button rows.
+      const stripRow = page.locator("[data-replacement-strip] .review-actions__row");
+      await expect(stripRow.getByRole("button")).not.toHaveCount(0);
+      const layout = await stripRow.evaluate(row => {
+        const boxes = [...row.querySelectorAll("button")].map(button => button.getBoundingClientRect());
+        return { display: getComputedStyle(row).display, gaps: boxes.slice(1).flatMap((box, index) => Math.abs(box.top - boxes[index].top) < 2 ? [box.left - boxes[index].right] : []) };
+      });
+      expect(layout.display).toBe("flex");
+      for (const gap of layout.gaps) expect(gap).toBeGreaterThanOrEqual(7.5);
       await expect(page.locator(".inspector-pane h2")).toContainText(AREFLEXIA);
       // The tree stays with the copy, which now takes a term directly.
       await expect(treeItem(page, AREFLEXIA)).toHaveAttribute("aria-current", "true");
