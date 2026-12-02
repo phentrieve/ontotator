@@ -48,11 +48,16 @@ export function unlinkedModifierCount(modifiers: readonly { segments?: readonly 
   return (modifiers ?? []).filter(modifier => !(modifier.segments && modifier.segments.length > 0)).length;
 }
 
-/** "Modifiers: Recurrent · HP:0031796 (no span), Severe · HP:0012828" (label order) under a finding or proposal row; nothing without modifiers. */
-export function ModifierLine({ modifiers, layerId, termLabel }: {
+/** "1 modifier without text span" / "2 modifiers without text span": the row badge (issue 693). */
+export const unlinkedModifierBadge = (count: number): string => count === 1 ? "Modifier without text span" : `${count} modifiers without text span`;
+
+/** "Modifiers: Recurrent · HP:0031796 (no text span), Severe · HP:0012828" (label order) under a finding or proposal row; nothing without modifiers. */
+export function ModifierLine({ modifiers, layerId, termLabel, markUnlinked = true }: {
   modifiers: readonly { term_id: string; segments?: readonly { start: number; end: number }[] }[] | null | undefined;
   layerId: string;
   termLabel: (layer: string | undefined, term: string) => string | null;
+  /** False on a rejected or replaced proposal: nothing of it is submitted, so nothing is flagged (issue 693). */
+  markUnlinked?: boolean;
 }) {
   const showTermId = useTermIdDisplay();
   const sorted = sortByLabel(modifiers ?? [], id => {
@@ -63,10 +68,10 @@ export function ModifierLine({ modifiers, layerId, termLabel }: {
   // Issue 693: mark modifiers without a linked text span so missing spans are visible at a glance in the list.
   return sorted.length > 0 ? <p className="mod-lines">Modifiers: {sorted.map((modifier, index) => {
     const label = termLabel(layerId, modifier.term_id);
-    const unlinked = !(modifier.segments && modifier.segments.length > 0);
+    const unlinked = markUnlinked && !(modifier.segments && modifier.segments.length > 0);
     return <span key={modifier.term_id}>{index > 0 && ", "}<b>{label ?? showTermId(modifier.term_id)}</b>
       {label && <span className="mod-line-code" title={modifier.term_id}> · {showTermId(modifier.term_id)}</span>}
-      {unlinked && <span className="mod-line-nospan"> (no span)</span>}</span>;
+      {unlinked && <span className="mod-line-nospan"> (no text span)</span>}</span>;
   })}</p> : null;
 }
 
@@ -106,14 +111,15 @@ export function FindingRow({ snapshot: annSnap, selected: isSelected, termLabel,
       <div className="doc-id doc-row">
         <TermName termId={termId} label={termLabel(annSnap.annotation.layer_id, termId)} />
         {evCount === 0 && <StatusBadge tone="warning">No text span</StatusBadge>}
-        {unlinkedMods > 0 && <StatusBadge tone="warning">{unlinkedMods === 1 ? "Modifier without span" : `${unlinkedMods} modifiers without span`}</StatusBadge>}
+        {unlinkedMods > 0 && <StatusBadge tone="warning">{unlinkedModifierBadge(unlinkedMods)}</StatusBadge>}
         {defaulted && <StatusBadge tone="warning">Defaults to confirm</StatusBadge>}
         {layerName && showLayer && (
           <span className="decision-tag decision-tag--open">{layerName}</span>
         )}
       </div>
       <div className="doc-meta">
-        {copy && "Your copy, "}{evCount === 0 ? "Spanless" : plural(evCount, "mention")}
+        {/* Issue 693: a finding without a span says so once, in its "No text span" badge. */}
+        {copy && (evCount === 0 ? "Your copy" : "Your copy, ")}{evCount > 0 && plural(evCount, "mention")}
         {" "}<AiBadge provenance={annSnap.annotation.provenance} source={proposal} />
       </div>
       {copy && <div className="doc-meta copy-replaces">

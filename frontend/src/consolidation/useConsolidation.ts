@@ -25,6 +25,9 @@ export type AxisWarning = {
   modifiers: number;
   /** Findings with a modifier that has no linked text span (issue 693). */
   unlinkedModifiers?: number;
+  /** One entry per modifier without a text span: its finding's annotation id and the modifier's term, so the dialog
+   *  can name them (issue 693). */
+  unlinkedModifierIds?: { annotationId: string; termId: string | null }[];
   /** Findings whose term is a modifier term (`modifier_as_finding`, #57). */
   asFinding: number;
   /** The annotation ids of those findings, so the dialog can name them (issue 470). */
@@ -51,7 +54,7 @@ export function axisWarningOf(error: unknown): AxisWarning | null {
   const acknowledgement = error.details.acknowledgement as AxisWarning["acknowledgement"] | undefined;
   if (!acknowledgement || !Number.isSafeInteger(acknowledgement.draft_revision) || !Number.isSafeInteger(acknowledgement.policy_revision)
     || typeof acknowledgement.warning_digest !== "string" || !acknowledgement.warning_digest) return null;
-  const warnings = (Array.isArray(error.details.warnings) ? error.details.warnings : []) as { annotation_id?: string; rule?: string }[];
+  const warnings = (Array.isArray(error.details.warnings) ? error.details.warnings : []) as { annotation_id?: string; rule?: string; detail?: { term_id?: unknown } }[];
   const modifiers = warnings.filter(warning => MODIFIER_RULES.has(warning?.rule ?? ""));
   const findings = (rule: (name: string) => boolean) => new Set(modifiers.filter(warning => rule(warning.rule ?? "")).map(warning => warning.annotation_id));
   const asFinding = findings(rule => rule === "modifier_as_finding");
@@ -59,6 +62,8 @@ export function axisWarningOf(error: unknown): AxisWarning | null {
   return { acknowledgement, count: warnings.length - modifiers.length,
     modifiers: findings(rule => rule === "cohort_modifier" || rule === "exclusive_modifier_class").size,
     unlinkedModifiers: unlinkedModifiers.size,
+    unlinkedModifierIds: modifiers.filter(warning => warning.rule === "modifier_without_span" && typeof warning.annotation_id === "string")
+      .map(warning => ({ annotationId: warning.annotation_id!, termId: typeof warning.detail?.term_id === "string" ? warning.detail.term_id : null })),
     asFinding: asFinding.size, asFindingIds: [...asFinding].filter((id): id is string => typeof id === "string") };
 }
 

@@ -66,8 +66,8 @@ describe("modifierChoices and the selection rule", () => {
   it("S6: with and without text are exclusive variants", () => {
     const choices = modifierChoices([ana(SEVERE), ben(SEVERE_NO_TEXT)]);
     expect(choices.toggles).toHaveLength(2);
-    expect(modifierText(SEVERE_NO_TEXT, TEXT, new Set(["HP:0012828"]))).toBe("Severe (no text)");
-    expect(modifierText(SEVERE_NO_TEXT, TEXT)).toBe("Severe");
+    // Issue 693: a modifier without a text span is always marked, also when no other member linked it.
+    expect(modifierText(SEVERE_NO_TEXT, TEXT)).toBe("Severe (no text span)");
     const first = press(none, modifierKey(SEVERE), choices);
     const second = press(first, modifierKey(SEVERE_NO_TEXT), choices);
     expect([...second]).toEqual([modifierKey(SEVERE_NO_TEXT)]);

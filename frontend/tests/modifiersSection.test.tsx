@@ -119,8 +119,16 @@ describe("ModifiersSection", () => {
     expect(severe.querySelector(".mod-row-label")!.textContent).toBe("Severe");
     expect(severe.querySelector(".mod-row-code")!.textContent).toBe(" · HP:0012828");
     expect(severe.querySelector(".mod-row-label")!.nextElementSibling!.className).toBe("mod-row-code");
-    expect(unknown.textContent).toBe("HP:9999999");
+    expect(unknown.querySelector(".mod-row-main")!.textContent).toBe("HP:9999999");
     expect(unknown.querySelector(".mod-row-code")).toBeNull();
+  });
+
+  it("marks a modifier without a text span also read-only, without the link (issue 693)", () => {
+    renderSection({ readOnly: true, modifiers: [SEVERE, { term_id: "HP:9999999" }] });
+    const [unknown, severe] = chips();
+    expect(unknown.querySelector(".mod-row-nospan")!.textContent).toBe("no text span");
+    expect(severe.querySelector(".mod-row-nospan")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Link a text span" })).toBeNull();
   });
 
   it("a modifier inside the finding's span: the row hint and the menu item open the exclusion (issue 535)", async () => {

@@ -160,7 +160,7 @@ export type RowKind = "term" | "axis" | "text" | "modifiers" | "note";
 export interface ModifierToggleCell {
   /** Toggle id (modifierSets `modifierKey`) or `NO_MODIFIERS`. */
   id: string;
-  /** "Severe “schwere”", "Severe (no text)", "No modifiers". */
+  /** "Severe “schwere”", "Severe (no text span)", "No modifiers". */
   label: string;
   /** "(2 of 3)" or null. */
   majority: string | null;
@@ -300,29 +300,24 @@ const withSelection = (choices: Choices, selection: ReadonlySet<string>): Choice
   return selection.size ? { ...rest, modifiers: [...selection].join(" ") } : rest;
 };
 
-/** Terms some member linked to a text: their spanless variants read "Severe (no text)". */
-const linkedTerms = (sets: readonly MemberSet[]) =>
-  new Set(sets.flatMap(set => set.modifiers.filter(modifier => modifier.segments.length).map(modifier => modifier.term_id)));
-
 function modifiersRow(group: ConsolidationGroupView, people: readonly ConsolidationPersonView[], text: string, choices: Choices): ComparisonRow | null {
   if (!hasModifiers(group)) return null;
   const sets = memberSets(group, people);
   const options = modifierChoices(sets);
   const selection = modifierSelection(choices);
   const other = otherTextChosen(selection, options);
-  const linked = linkedTerms(sets);
   const conflict = modifiersConflict(group);
   const cells = sets.map(set => {
     const own = options.toggles.filter(toggle => toggle.inputIds.includes(set.inputId));
     const toggles: ModifierToggleCell[] = own.length ? own.map(toggle => {
-      const label = modifierText(toggle.modifier, text, linked);
+      const label = modifierText(toggle.modifier, text);
       return { id: toggle.id, label, majority: toggle.majority, cohort: toggle.modifier.kind === "cohort", pressed: selection.has(toggle.id),
         otherText: other.has(toggle.id), name: toggleName(label, set.personName, toggle.majority),
         term: { id: toggle.modifier.term_id, label: toggle.modifier.term_label } };
     }) : [{ id: NO_MODIFIERS, label: "No modifiers", majority: options.none?.majority ?? null, cohort: false, pressed: selection.has(NO_MODIFIERS),
       otherText: false, name: toggleName("No modifiers", set.personName, options.none?.majority ?? null) }];
     return { inputId: set.inputId, value: toggles.map(toggle => toggle.id).join(" "), toggles,
-      display: own.length ? setText(own.map(toggle => toggle.modifier), text, linked) : "No modifiers", chosen: toggles.some(toggle => toggle.pressed) };
+      display: own.length ? setText(own.map(toggle => toggle.modifier), text) : "No modifiers", chosen: toggles.some(toggle => toggle.pressed) };
   });
   const same = cells.every(cell => cell.value === cells[0].value);
   const shown = conflict ? chosenModifiers(selection, options) ?? [] : sets[0].modifiers;
@@ -383,7 +378,7 @@ export function resultLine(group: ConsolidationGroupView, people: readonly Conso
   if (hasModifiers(group)) {
     const chosen = resultModifiers(group, choices, group.members.find(member => member.input_id === group.keep_input_id));
     parts.push({ text: chosen === null ? "modifiers not chosen yet" : chosen.length
-      ? `modifiers: ${setText(chosen, text, linkedTerms(memberSets(group)))}` : "no modifiers" });
+      ? `modifiers: ${setText(chosen, text)}` : "no modifiers" });
   }
   const finding = parts.map(part => part.text).join(", ");
   const names = peopleOf(people, group.members);
@@ -492,6 +487,28 @@ export function modifierFindings(groups: readonly ConsolidationGroupView[], adde
     if (group) return [group.result ? { label: labelWithQuote(group.result.term_label || group.result.term_id, groupName(group, text)), groupId: group.group_id } : ofGroup(group)];
     const finding = added.find(value => value.annotation_id === id);
     return finding ? [{ label: `${termLabel(finding)}, ${finding.spans.length ? quoted(passage(text, finding.spans)) : "no text span"}, added by you`, groupId: null }] : [];
+  });
+}
+
+/**
+ * The findings of the submit warning "a modifier without a text span" (issue 693): per server warning (annotation id and
+ * modifier term), the modifier on its group's or added finding, e.g. "Severity on Seizure “Krampfanfälle”". An id the
+ * view does not hold is left out.
+ */
+export function unlinkedModifierFindings(groups: readonly ConsolidationGroupView[], added: readonly ConsolidationMemberView[], text: string,
+  warnings: readonly { annotationId: string; termId: string | null }[]): ModifierFinding[] {
+  return warnings.flatMap(({ annotationId, termId }): ModifierFinding[] => {
+    const group = groups.find(value => value.annotation_ids.includes(annotationId));
+    const finding = group ? undefined : added.find(value => value.annotation_id === annotationId);
+    const kept = group && (group.members.find(member => member.input_id === group.keep_input_id) ?? group.members[0]);
+    const modifiers = group ? group.result?.modifiers ?? kept?.modifiers ?? [] : finding?.modifiers ?? [];
+    const modifier = termId ? modifiers.find(value => value.term_id === termId) : undefined;
+    const name = modifier ? `${modifier.term_label || modifier.term_id} on ` : termId ? `${termId} on ` : "";
+    if (group) {
+      const base = group.result ? labelWithQuote(group.result.term_label || group.result.term_id, groupName(group, text)) : standaloneText(group, text);
+      return [{ label: `${name}${base}`, groupId: group.group_id }];
+    }
+    return finding ? [{ label: `${name}${termLabel(finding)}, added by you`, groupId: null }] : [];
   });
 }
 

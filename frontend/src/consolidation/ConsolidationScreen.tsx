@@ -19,7 +19,7 @@ import { useShortcut } from "../ui/shortcuts";
 import { StagePath } from "../ui/StagePath";
 import { AddedFindings } from "./AddedFindings";
 import { addedHeading, duplicatesText, finalizationState, headerTitle, readOnlyText, submittedText, summaryText } from "./consolidationText";
-import { duplicateTerms, groupName, modifierFindings, passage, termLabel } from "./groupModel";
+import { duplicateTerms, groupName, modifierFindings, passage, termLabel, unlinkedModifierFindings } from "./groupModel";
 import { ASK_LABEL } from "../questions/labels";
 import { TaskQuestionList } from "../questions/TaskQuestionList";
 import { TaskQuestionNotice } from "../questions/TaskQuestionNotice";
@@ -482,6 +482,7 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
       initialQuery={range ? prefillQuery(view.text, [range]) : undefined} onClose={() => setAdding(false)} onPick={(candidate, searchId) => { void addFinding(candidate, searchId); }} />}
     <SummaryDialog open={dialog.open} lead={!!isLead} practice={props.practice} summary={summaryText(groups, added.length)} duplicates={duplicatesText(duplicateTerms(groups))} busy={dialog.busy} warning={dialog.warning} error={dialog.error}
       modifierFindings={modifierFindings(groups, view.added ?? [], view.text, dialog.warning?.asFindingIds)}
+      unlinkedFindings={unlinkedModifierFindings(groups, view.added ?? [], view.text, dialog.warning?.unlinkedModifierIds ?? [])} fullEditor={!!editInEditor}
       onShowGroup={groupId => { setDialog({ open: false, busy: false, warning: null, error: null }); select(groupId, true); }}
       onSubmit={acknowledged => { void submit(acknowledged); }} onClose={() => setDialog({ open: false, busy: false, warning: null, error: null })} />
     <p className="visually-hidden" role="status" aria-live="polite">{announcement}</p>

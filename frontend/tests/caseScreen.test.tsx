@@ -723,7 +723,7 @@ describe("CaseScreen integration", () => {
 
     // Check that the annotation appears in the list
     expect(screen.getByText("HP:0001252")).toBeDefined();
-    expect(screen.getAllByText(/Spanless|Spanlos/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("No text span").length).toBeGreaterThanOrEqual(1);
   });
 
   it("offers the search languages of the layer's ontology and remembers the annotator's choice", async () => {
@@ -3274,10 +3274,20 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
         .mockResolvedValue(submitted(view) as never);
       const dialog = await openSubmit();
       const section = await within(dialog).findByRole("region", { name: "Modifier warnings" });
-      expect(section.textContent).toContain("Severe has no text span linked.");
+      expect(section.textContent).toContain("Severe has no text span.");
       fireEvent.click(within(dialog).getByRole("button", { name: "Submit with 1 warning" }));
       await screen.findByText(/^Submitted/);
       expect(submit).toHaveBeenCalledTimes(2);
+    });
+
+    it("Go to an unlinked modifier lands on that modifier's Link a text span, not the first modifier (issue 693)", async () => {
+      const TWO: Finding[] = [["seizure", "HP:0001250", "Krampfanfälle", [{ term_id: "HP:0031796", segments: [pos("Krampfanfälle")] }, { term_id: "HP:0012828", segments: [] }]]];
+      await setup(modView(TWO));
+      const dialog = await openSubmit();
+      const section = await within(dialog).findByRole("region", { name: "Modifier warnings" });
+      fireEvent.click(within(section).getByRole("button", { name: /^Go to / }));
+      await waitFor(() => expect((document.activeElement as HTMLElement | null)?.textContent).toBe("Link a text span"));
+      expect(document.activeElement!.closest("[data-modifier-chip]")!.getAttribute("data-modifier-chip")).toBe("HP:0012828");
     });
   });
 
@@ -3787,7 +3797,7 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
       });
 
       it("a decided proposal keeps read-only rows", async () => {
-        const { view, target } = checkView();
+        const { view, target } = checkView([{ term_id: "HP:0012828", segments: [pos("schwere")] }]);
         view.draft.decisions = [{ decision_id: "d0", target, outcome: "confirmed", reviewer_id: "ann" }] as never;
         historyNone();
         const { container } = await setup(view, recurrentHits, false);
@@ -3796,6 +3806,29 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
         expect(within(panel).getByRole("list", { name: "Modifiers of Seizure" })).toBeDefined();
         expect(within(panel).queryByRole("button", { name: "+ Add modifier…" })).toBeNull();
         expect(within(panel).queryByRole("button", { name: /^Actions,/ })).toBeNull();
+      });
+
+      it("a confirmed proposal with a modifier without a text span links it: the decision is reset after asking (issue 693)", async () => {
+        historyNone();
+        const { view, target } = checkView();
+        view.draft.decisions = [{ decision_id: "d0", target, outcome: "confirmed", reviewer_id: "ann" }] as never;
+        const { container } = await setup(view, recurrentHits, false);
+        const { apply, decide } = draftSpy(view);
+        await openProposal(container);
+        const panel = proposalPanel();
+        expect(panel.textContent).toContain("Linking a text span resets your decision and makes your copy of the proposal (Edit & Replace).");
+        expect(within(panel).queryByRole("button", { name: "+ Add modifier…" })).toBeNull();
+        fireEvent.click(within(panel).getByRole("button", { name: "Link a text span" }));
+        expect(payloads(apply)).toEqual([]);
+        mark(container, "wiederholt");
+        const confirm = await screen.findByRole("dialog", { name: "Replace existing decision?" });
+        fireEvent.click(within(confirm).getByRole("button", { name: "Reset decision and edit copy" }));
+        await waitFor(() => expect(payloads(apply).some(payload => payload.command === "set_modifier_segments")).toBe(true));
+        const create = payloads(apply).find(payload => payload.command === "create_annotation")!;
+        expect(create).toEqual(expect.objectContaining({ source_annotation_id: "prop-seizure" }));
+        expect(payloads(apply).find(payload => payload.command === "set_modifier_segments"))
+          .toEqual({ command: "set_modifier_segments", annotation_id: create.annotation_id, term_id: "HP:0031796", segments: [pos("wiederholt")] });
+        await waitFor(() => expect(decide).toHaveBeenCalledWith("ws-mod", expect.objectContaining({ payload: expect.objectContaining({ target, outcome: "changed" }) })));
       });
 
       it("+ Add modifier… writes exactly what Edit & Replace and then + Add modifier… on the copy writes, in one step", async () => {

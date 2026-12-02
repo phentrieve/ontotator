@@ -778,6 +778,31 @@ describe("ConsolidationScreen, modifier term kept as a finding (issue 470)", () 
     expect(within(dialog).getByRole("button", { name: "Submit with 1 warning" })).toBeTruthy();
   });
 
+  it("names each modifier without a text span with its group and Go to group; the button counts them (issue 693)", async () => {
+    const decided = decidedView();
+    const hypo = decided.groups.find(value => value.group_id === "g-hypo")!;
+    load(withGroup(decided, "g-hypo", { result: { term_id: "HP:0001252", term_label: "Hypotonia", layer_id: "phenotype", axes: hypo.members[0].axes,
+      spans: hypo.members[0].spans, modifiers: [{ term_id: "HP:0012828", term_label: "Severe", kind: "modifier", exclusive_class: "severity", segments: [] }] } }));
+    vi.spyOn(api, "submitWorkspace").mockRejectedValueOnce(new ApiError(409, "Check values", "AXIS_CONFIRMATION_WARNING", {
+      acknowledgement: { draft_revision: 3, policy_revision: 1, warning_digest: "abc" }, warnings: [
+        { annotation_id: "cons-1", rule: "modifier_without_span", detail: { term_id: "HP:0012828" } },
+        { annotation_id: "cons-3", rule: "modifier_without_span", detail: { term_id: "HP:0031796" } },
+      ] }));
+    await renderScreen({ assignmentId: 42 });
+    fireEvent.click(screen.getByRole("button", { name: "Submit consolidation" }));
+    const dialog = screen.getByRole("dialog", { name: "Submit consolidation?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Submit" }));
+    const item = (await within(dialog).findByText(/^2 modifiers have no text span:/)).closest("li")!;
+    expect([...item.querySelectorAll(".cons-warning-findings li")].map(entry => entry.textContent)).toEqual([
+      expect.stringMatching(/^Severe on Hypotonia “.+” Go to group$/),
+      "HP:0031796 on Microcephaly “below the 3rd percentile” Go to group",
+    ]);
+    expect(item.textContent).toContain("To link a span, use Open in full editor.");
+    expect(within(dialog).getByRole("button", { name: "Submit with 2 warnings" })).toBeTruthy();
+    fireEvent.click(within(item).getByRole("button", { name: "Go to group, HP:0031796 on Microcephaly “below the 3rd percentile”" }));
+    expect(screen.queryByRole("dialog", { name: "Submit consolidation?" })).toBeNull();
+  });
+
   it("a consolidation without such a finding shows no warning before Submit", async () => {
     load(decidedView());
     await renderScreen({ assignmentId: 42 });
@@ -901,7 +926,8 @@ describe("ConsolidationScreen, modifiers", () => {
     expect(within(item).getByRole("button", { name: "Go to group, Microcephaly “below the 3rd percentile”" })).toBeTruthy();
     expect(within(dialog).getByText("2 findings have a modifier warning: a cohort term, or two of one kind.")).toBeTruthy();
     expect(within(dialog).queryByText(/filled in by default/)).toBeNull();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Submit with 2 warnings" }));
+    // Issue 693: the button counts the findings the lines count (1 + 2), not the lines.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Submit with 3 warnings" }));
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
     expect(submit.mock.calls[1][1].payload).toMatchObject({ warning_acknowledgement: { warning_digest: "abc" } });
   });

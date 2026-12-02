@@ -463,13 +463,15 @@ describe("Unconfirmed values section", () => {
     const standalone = collectOpenItems({ carried: [], evidence: [], reanchor: [], unconfirmed: [], openTargets: [], defaulted: [],
       modifierWarnings: [{ annotationId: "sev", term: "Severe", kind: "modifier-as-finding", key: "term:HP:0012828", labels: ["Severe"] }] });
 
-    it("lists the warnings in their own group after the values and counts them in the primary button", () => {
+    it("lists the warnings in their own group before the values, names both groups first and counts them in the primary button", () => {
       const onGoTo = vi.fn();
       render(<SubmitCaseDialog {...dialogProps({ items: warnings, unconfirmed: threeRows().slice(0, 1), onGoTo })} />);
       const section = screen.getByRole("region", { name: "Modifier warnings" });
       expect(within(section).getAllByRole("listitem").map(item => [item.querySelector(".submit-item__what")!.textContent, item.querySelector(".submit-item__line")!.textContent]))
         .toEqual([["Seizure", "Two severities: Mild, Severe."], ["Seizure", "Frequent is a cohort term."]]);
-      expect(document.querySelector("[data-unconfirmed-values]")!.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Issue 693: the modifier warnings come first, and a line above the list names both groups.
+      expect(section.compareDocumentPosition(document.querySelector("[data-unconfirmed-values]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(document.querySelector("[data-submit-warning-groups]")!.textContent).toBe("Warnings: 2 modifier warnings, 1 finding with values not chosen yet.");
       expect(document.querySelectorAll('[data-open-item]:not([data-modifier-warnings] *)')).toHaveLength(0);
       fireEvent.click(within(section).getAllByRole("button", { name: "Go to Seizure" })[0]);
       expect(onGoTo).toHaveBeenCalledWith(warnings[0]);
@@ -481,6 +483,8 @@ describe("Unconfirmed values section", () => {
     it("with only modifier warnings (also under the project rule) one click on Submit with N warnings submits", () => {
       const onConfirm = vi.fn();
       render(<SubmitCaseDialog {...dialogProps({ items: warnings, unconfirmed: [], requireChosenAxes: true, onConfirm })} />);
+      // One group only: no line naming the groups.
+      expect(document.querySelector("[data-submit-warning-groups]")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Submit with 2 warnings" }));
       expect(onConfirm).toHaveBeenCalledWith(true);
     });
@@ -503,11 +507,11 @@ describe("Unconfirmed values section", () => {
       const { rerender } = render(<SubmitCaseDialog {...dialogProps({ items: unlinked, unconfirmed: [], spanlessCount: 1, onGoTo })} />);
       const section = screen.getByRole("region", { name: "Modifier warnings" });
       const item = section.querySelector<HTMLElement>('[data-open-item="modifier-without-span"]')!;
-      expect(item.textContent).toContain("Severe has no text span linked.");
-      expect(document.querySelector("[data-submit-spanless-notice]")!.textContent).toContain("1 finding has no text span linked.");
+      expect(item.textContent).toContain("Severe has no text span.");
+      expect(document.querySelector("[data-submit-spanless-notice]")!.textContent).toContain("1 finding has no text span.");
       expect(submitButton().textContent).toBe("Submit with 1 warning");
       rerender(<SubmitCaseDialog {...dialogProps({ items: [], unconfirmed: [], spanlessCount: 2 })} />);
-      expect(document.querySelector("[data-submit-spanless-notice]")!.textContent).toContain("2 findings have no text span linked.");
+      expect(document.querySelector("[data-submit-spanless-notice]")!.textContent).toContain("2 findings have no text span.");
     });
   });
 });

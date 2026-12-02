@@ -54,8 +54,9 @@ test("the modifier acceptance round takes 10 clicks; axe is clean on a card with
   const axe = await new AxeBuilder({ page }).include(".cons-group-expanded").analyze();
   expect(axe.violations.flatMap(v => v.nodes.map(n => `${v.id} ${n.target.join(" ")}: ${n.failureSummary ?? ""}`))).toEqual([]);
   await click(take(page, "Recurrent", "Ana Weber"));
-  await click(take(page, "Severe", "Ben Roth"));
-  await expect(expanded(page).locator(".cons-result")).toContainText("modifiers: Recurrent, Severe");
+  // Ben's Severe has no text span: it says so (issue 693).
+  await click(take(page, "Severe (no text span)", "Ben Roth"));
+  await expect(expanded(page).locator(".cons-result")).toContainText("modifiers: Recurrent, Severe (no text span)");
   await evidence(page, "consolidation-modifiers.png");
   await click(expanded(page).getByRole("button", { name: "Keep", exact: true }));
 
@@ -76,15 +77,16 @@ test("the modifier acceptance round takes 10 clicks; axe is clean on a card with
   await expect(expandedTitle(page)).toHaveText("Reduced reflexes");
   await click(expanded(page).getByRole("button", { name: "Keep Ana Weber's finding", exact: true }));
   await expect(expandedTitle(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^focal seizures decided: .*modifiers: Recurrent, Severe/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^focal seizures decided: .*modifiers: Recurrent, Severe \(no text span\)/ })).toBeVisible();
 
   await click(page.getByRole("button", { name: "Submit consolidation", exact: true }));
   const dialog = page.getByRole("dialog", { name: "Submit consolidation?" });
   await expect(dialog.getByText("5 groups, 5 findings, 0 not in result", { exact: true })).toBeVisible();
   await click(dialog.getByRole("button", { name: "Submit", exact: true }));
   // S4 (Severe) and S13 (Bilateral) keep unlinked modifiers, raising an acknowledgeable modifier warning (issue 693).
-  await expect(dialog.getByText("2 findings have a modifier without a linked text span.", { exact: true })).toBeVisible();
-  await click(dialog.getByRole("button", { name: "Submit with 1 warning", exact: true }));
+  await expect(dialog.locator(".cons-warning-list > li")).toContainText(["2 modifiers have no text span:"]);
+  await expect(dialog.getByRole("button", { name: /^Go to group, (Severe|Bilateral) on / })).toHaveCount(2);
+  await click(dialog.getByRole("button", { name: "Submit with 2 warnings", exact: true }));
   await expect(page.getByText("Consolidation submitted. Accept the result in Documents.", { exact: true })).toBeVisible();
   expect(clicks).toBe(11);
 });

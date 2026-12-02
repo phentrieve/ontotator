@@ -50,15 +50,15 @@ test("Mild and Severe: Two severities and unlinked modifiers are listed, one cli
   await open(page, { with_finding: "1" });
   await addModifiers(page, ["Mild", "Severe"]);
   const row = page.locator('[data-list-key="annotation:seizure"]');
-  await expect(row).toContainText("2 modifiers without span");
-  await expect(row).toContainText("(no span)");
+  await expect(row).toContainText("2 modifiers without text span");
+  await expect(row).toContainText("(no text span)");
   await page.getByRole("button", { name: /^Finish & submit/ }).click();
   const dialog = submitDialog(page);
   const warnings = dialog.getByRole("region", { name: "Modifier warnings", exact: true });
   await expect(warnings.locator("[data-open-item]")).toHaveCount(3);
   await expect(warnings).toContainText("Seizure");
-  await expect(warnings).toContainText("Mild has no text span linked.");
-  await expect(warnings).toContainText("Severe has no text span linked.");
+  await expect(warnings).toContainText("Mild has no text span.");
+  await expect(warnings).toContainText("Severe has no text span.");
   await expect(warnings).toContainText("Two severities: Mild, Severe.");
   await expect(warnings.getByRole("button", { name: "Go to Seizure" }).first()).toBeVisible();
   // The finding's default values and the modifier warnings: one click acknowledges all of them.
@@ -86,4 +86,26 @@ test("a standalone modifier only warns; Go to Severe focuses Turn into modifierâ
   await page.getByRole("button", { name: /^Finish & submit/ }).click();
   await dialog.getByRole("button", { name: /^Submit with \d+ warnings?$/ }).click();
   await expectSubmitted(page);
+});
+
+test("the modifier warnings come first and both warning groups are named before the list, at desktop and phone size (issue 693)", async ({ page }) => {
+  await open(page, { with_finding: "1", standalone: "1" });
+  await addModifiers(page, ["Mild"]);
+  for (const size of [{ width: 1280, height: 600 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    const finish = page.getByRole("button", { name: /^Finish & submit/ });
+    await finish.click();
+    const dialog = submitDialog(page);
+    const warnings = dialog.getByRole("region", { name: "Modifier warnings", exact: true });
+    const values = dialog.locator("[data-unconfirmed-values]");
+    await expect(values).toBeVisible();
+    await expect(dialog.locator("[data-submit-warning-groups]")).toHaveText(/^Warnings: \d+ modifier warnings?, \d+ findings? with values not chosen yet\.$/);
+    // The group only "Submit with N warnings" acknowledges is in view without scrolling, before the values.
+    await expect(warnings.getByRole("heading", { name: "Modifier warnings" })).toBeInViewport({ ratio: 1 });
+    expect(await warnings.evaluate((section, other) => !!(section.compareDocumentPosition(other!) & Node.DOCUMENT_POSITION_FOLLOWING), await values.elementHandle())).toBe(true);
+    // No inner scroll area: the dialog body scrolls as one.
+    expect(await dialog.locator(".submit-open").evaluate(box => getComputedStyle(box).overflowY)).toBe("visible");
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
 });
