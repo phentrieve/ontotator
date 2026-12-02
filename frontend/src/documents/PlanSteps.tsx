@@ -234,6 +234,11 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
   const modeNoticeRef = useRef<HTMLDivElement>(null);
   const restoreButtonRef = useRef<HTMLButtonElement>(null);
   const focusAfterChange = useRef(false);
+  const changeModeRef = useRef<HTMLButtonElement>(null);
+  // Restore… unmounts with its notice: focus moves to the plan control, then to "Change mode…" once the refetched
+  // row brings it back (issue 690).
+  const [afterRestore, setAfterRestore] = useState(false);
+  const rowAtRestore = useRef(row);
   // The refetched row carries the saved plan: the local choice gives way to it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setChosen(previous => (saved ? null : previous)); }, [row]);
@@ -245,6 +250,16 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
     const target = restoreButtonRef.current ?? modeNoticeRef.current ?? planGroupRef.current?.querySelector<HTMLElement>("input:checked") ?? planGroupRef.current;
     target?.focus();
   }, [changingMode, recentChange]);
+  useEffect(() => {
+    if (!afterRestore) return;
+    const active = document.activeElement;
+    const free = !active || active === document.body || !!planGroupRef.current?.contains(active);
+    if (!free) { setAfterRestore(false); return; }
+    if (changeModeRef.current) { changeModeRef.current.focus(); setAfterRestore(false); return; }
+    (planGroupRef.current?.querySelector<HTMLElement>("input:checked") ?? planGroupRef.current)?.focus();
+    // The refetched row is in: without "Change mode…" the plan control keeps focus.
+    if (row !== rowAtRestore.current) setAfterRestore(false);
+  }, [afterRestore, row]);
   const textMode = row.annotation_mode ?? null;
   // "no_proposals": the text's current version has none (counts may come from other versions).
   const count = textMode?.source === "no_proposals" ? 0 : textMode?.proposal_count ?? row.proposal_count ?? 0;
@@ -326,14 +341,14 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
         {!lockLine && count === 0 && selected !== "proposals" && selected !== "scratch" ? ` ${NO_PROPOSALS_REASON}` : ""}</p>}
 
     {canChangeMode && <div className="text-card-actions">
-      <Button size="sm" onClick={() => setChangingMode(true)}>Change mode…</Button>
+      <Button ref={changeModeRef} size="sm" onClick={() => setChangingMode(true)}>Change mode…</Button>
     </div>}
     {changingMode && modeChange && otherMode && <ChangeModeDialog projectKey={modeChange.projectKey} row={row} mode={otherMode} revision={revision}
       onCancel={() => { focusAfterChange.current = false; setChangingMode(false); }}
       returnFocus={() => (focusAfterChange.current ? (restoreButtonRef.current ?? modeNoticeRef.current ?? planGroupRef.current?.querySelector<HTMLElement>("input:checked") ?? planGroupRef.current) : undefined)}
       onChanged={(change, next) => { focusAfterChange.current = true; setRecentChange(change); setChangingMode(false); saves.noteRevision(row.case_id, next); modeChange.onChanged(); }} />}
     {step === "annotation" && modeChange && <ModeChangeNotice projectKey={modeChange.projectKey} row={row} revision={revision}
-      recentChange={recentChange} onRestored={() => setRecentChange(null)} noticeRef={modeNoticeRef} restoreRef={restoreButtonRef}
+      recentChange={recentChange} onRestored={() => { rowAtRestore.current = row; setRecentChange(null); setAfterRestore(true); }} noticeRef={modeNoticeRef} restoreRef={restoreButtonRef}
       onChanged={modeChange.onChanged} />}
 
     {plan.open && <div className="text-card-plan-refusal">

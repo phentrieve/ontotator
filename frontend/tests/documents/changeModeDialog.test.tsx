@@ -167,4 +167,21 @@ describe("restore", () => {
     expect(await screen.findByText("New annotation work has started, so the discarded work cannot be restored.")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Restore…" })).toBeNull();
   });
+
+  it("issue 690: ModeChangeNotice loads a change that only removed assignments, and only while it is restorable", async () => {
+    const only = change({ submissions: [], revoked_assignment_ids: [4, 5] });
+    const list = vi.spyOn(api, "listModeChanges").mockResolvedValue({ case_id: "case-7", language: "de", changes: [only] });
+    const mode = { mode: "scratch" as const, source: "plan" as const, locked: false, override: "scratch" as const, proposal_count: 3, discarded_count: 0, mode_change: true };
+    const { unmount } = render(<ModeChangeNotice projectKey="demo" row={{ ...row, annotation_mode: mode }} revision={5} onChanged={vi.fn()} now={new Date("2026-10-28T00:00:00Z")} />);
+    expect(await screen.findByText("Mode changed on 21 Oct: now annotated from scratch; removed 2 unsubmitted assignments.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Restore…" })).toBeDefined();
+    expect(list).toHaveBeenCalledTimes(1);
+    unmount();
+    list.mockResolvedValue({ case_id: "case-7", language: "de", changes: [{ ...only, restorable: false, restore_blocked: "ANNOTATION_MODE_LOCKED" }] });
+    const { container } = render(<ModeChangeNotice projectKey="demo" row={{ ...row, annotation_mode: mode }} revision={5} onChanged={vi.fn()} />);
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(container.textContent).toBe("");
+  });
 });
+

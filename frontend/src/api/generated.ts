@@ -4792,6 +4792,8 @@ export interface components {
             proposal_count: number;
             /** Discarded Count */
             discarded_count?: number;
+            /** Mode Change */
+            mode_change?: boolean;
         };
         /**
          * AnnotationRef

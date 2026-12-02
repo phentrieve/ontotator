@@ -191,8 +191,10 @@ const BLOCKED: Record<string, string> = {
 
 /**
  * Under the card's annotation plan: the latest unrestored mode change of the text, whose work it discarded and
- * "Restore…" (or why not). Loads only when the row says work was discarded, or shows `recentChange` right after
- * confirming Change mode… so focus can move straight to Restore… / the notice without waiting for a reload (issue 683).
+ * "Restore…" (or why not). Loads only when the row says work was discarded or a change is unrestored (one that only
+ * removed unsubmitted assignments discards no submission), or shows `recentChange` right after confirming Change mode…
+ * so focus can move straight to Restore… / the notice without waiting for a reload (issue 683). A change that only
+ * removed assignments shows while it can be restored: there is no discarded work to explain otherwise.
  */
 export function ModeChangeNotice({ projectKey, row, revision, onChanged, now = new Date(), recentChange = null, onRestored, noticeRef, restoreRef }: {
   projectKey: string;
@@ -206,26 +208,29 @@ export function ModeChangeNotice({ projectKey, row, revision, onChanged, now = n
   restoreRef?: RefObject<HTMLButtonElement>;
 }): JSX.Element | null {
   const discardedCount = row.annotation_mode?.discarded_count ?? 0;
+  const unrestored = discardedCount > 0 || !!row.annotation_mode?.mode_change;
   const [change, setChange] = useState<ModeChangeView | null>(null);
   const [restoring, setRestoring] = useState(false);
   useEffect(() => {
-    if (discardedCount <= 0) { setChange(null); return; }
+    if (!unrestored) { setChange(null); return; }
     let live = true;
     api.listModeChanges(projectKey, row.case_id, row.language)
       .then(found => { if (live) setChange(found.changes.find(item => item.restored_at == null) ?? null); })
       .catch(() => { if (live) setChange(null); });
     return () => { live = false; };
-  }, [projectKey, row.case_id, row.language, discardedCount]);
+  }, [projectKey, row.case_id, row.language, discardedCount, unrestored]);
   const shown = change ?? recentChange;
-  if (!shown) return null;
+  if (!shown || (shown.submissions.length === 0 && !shown.restorable)) return null;
   const names = [...new Set(shown.submissions.map(item => shortName(item.author)))];
   const day = new Date(shown.changed_at);
   const when = day.getFullYear() === now.getFullYear()
     ? day.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
     : day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const removed = shown.revoked_assignment_ids.length;
+  const lost = names.length ? `; discarded work of ${names.join(", ")}` : removed ? `; removed ${plural(removed, "unsubmitted assignment")}` : "";
   const blocked = shown.restore_blocked ? BLOCKED[shown.restore_blocked] ?? errorMessage(new ApiError(409, shown.restore_blocked, shown.restore_blocked)) : null;
   return <div ref={noticeRef} tabIndex={-1} className="text-card-mode-change">
-    <p className="text-card-muted">{`Mode changed on ${when}: now annotated ${MODE_WORDS[shown.to_mode]}${names.length ? `; discarded work of ${names.join(", ")}` : ""}.`}</p>
+    <p className="text-card-muted">{`Mode changed on ${when}: now annotated ${MODE_WORDS[shown.to_mode]}${lost}.`}</p>
     {blocked ? <p className="text-card-muted">{blocked}</p>
       : shown.restorable && <Button ref={restoreRef} size="sm" onClick={() => setRestoring(true)}>Restore…</Button>}
     {restoring && <RestoreModeDialog projectKey={projectKey} change={shown} revision={revision} onCancel={() => setRestoring(false)}

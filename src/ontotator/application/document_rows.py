@@ -57,7 +57,10 @@ from ontotator.storage import work_plan_store
 from ontotator.storage.database import Database
 from ontotator.storage.final_tables import FinalSelectionRow
 from ontotator.storage.live_submissions import live_submission, live_submission_ref
-from ontotator.storage.mode_change_tables import DiscardedSubmissionRow
+from ontotator.storage.mode_change_tables import (
+    AnnotationModeChangeRow,
+    DiscardedSubmissionRow,
+)
 from ontotator.storage.overview_tables import TextChangeResolutionRow
 from ontotator.storage.plan_tables import (
     DiscardedVariantRow,
@@ -402,6 +405,9 @@ class RowFacts:
     )
     # Submissions discarded by an annotation-mode change, per document (#109).
     discarded_counts: dict[str, int] = field(default_factory=dict)
+    # Texts with an unrestored annotation-mode change: it may have revoked
+    # unsubmitted assignments only, so no submission counts as discarded.
+    mode_changes: frozenset[RowKey] = frozenset()
     # Issue 422: texts whose "Annotations per text" overrides the project's.
     per_text_overrides: dict[tuple[str, str], int] = field(default_factory=dict)
     # Issue 464: texts a lead paused, with the reason, the lead and the time.
@@ -1272,6 +1278,22 @@ def _discarded_counts(conn: Connection, pid: int) -> dict[str, int]:
     }
 
 
+def _unrestored_mode_changes(conn: Connection, pid: int) -> frozenset[RowKey]:
+    """Texts whose annotation-mode change is not restored yet (restorable or
+    not; the card asks for the details)."""
+    return frozenset(
+        RowKey(row.case_id, row.language)
+        for row in conn.execute(
+            select(AnnotationModeChangeRow.case_id, AnnotationModeChangeRow.language)
+            .where(
+                AnnotationModeChangeRow.project_id == pid,
+                AnnotationModeChangeRow.restored_at.is_(None),
+            )
+            .distinct()
+        )
+    )
+
+
 def _draft_decisions(conn: Connection, pid: int, round_id: str) -> list[ReviewDecision]:
     """The decisions of the round's live draft, read like
     ``consolidation._draft``: nothing decided while no draft exists (a read
@@ -1546,6 +1568,7 @@ def load_facts(
         mode_overrides=_mode_overrides(conn, pid),
         annotation_submissions=_annotation_submissions(conn, pid),
         discarded_counts=_discarded_counts(conn, pid),
+        mode_changes=_unrestored_mode_changes(conn, pid),
         per_text_overrides=per_text_overrides(conn, pid),
         lead_pauses=lead_pauses,
         **_proposal_set_facts(conn, pid, summary=summary),

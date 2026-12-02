@@ -452,6 +452,9 @@ class AnnotationModeView(_View):
     # Submissions of the text discarded by a mode change (restorable, #109).
     # A factory default keeps it optional in the generated types.
     discarded_count: int = Field(default_factory=int)
+    # An unrestored mode change of the text, also one that revoked unsubmitted
+    # assignments only (discarded_count 0): the card loads it for Restore….
+    mode_change: bool = Field(default_factory=bool)
 
     @classmethod
     def of(
