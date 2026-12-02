@@ -492,3 +492,8 @@ def test_a_query_on_the_accepted_reviewer_text_is_decided_there(
     assert done.status_code == 200, done.text
     assert lead.document(v2)[2] == "accepted"
     assert "resolve_queried" not in codes(lead.row())
+    # v2 shows the later decision (Ben's query, kept as it is), not the one
+    # that took Ana's text as v2: both accepted v2.
+    (version,) = [v for v in lead.row()["versions"] if v["document_id"] == v2]
+    assert version["query_decision"]["kind"] == "unchanged"
+    assert version["query_decision"]["decided_document_id"] == v2

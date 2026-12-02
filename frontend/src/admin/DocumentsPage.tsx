@@ -397,7 +397,13 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
   const [versionAction, setVersionAction] = useState<{ kind: "edit" | "correct" | "accept" | "upload" | "editorial"; row: DocumentRowView; version: DocumentVersionView } | null>(null);
   /** Issue 555: "Edit the translation…" opens the choice, then the dialog of the chosen way; focus goes back to the button. */
   const editOpener = useRef<HTMLElement | null>(null);
-  const versionReturnFocus = () => (editOpener.current?.isConnected ? editOpener.current : null);
+  const versionReturnFocus = () => {
+    if (editOpener.current?.isConnected) return editOpener.current;
+    // Fix typos saved: the refreshed card can drop "Edit the translation…" before the dialog has closed (a busy page
+    // renders both in one go). Focus then goes to the card's next step, not to the page.
+    const card = editOpener.current ? document.querySelector<HTMLElement>(".ui-dialog.text-card") : null;
+    return card ? cardFocusTarget(card) : null;
+  };
   /**
    * Issue 613: after Fix typos saves, the refreshed card no longer holds the button that opened it. Focus goes to the
    * card's next step (for example Assign annotation…), else to the card, instead of falling to the page.

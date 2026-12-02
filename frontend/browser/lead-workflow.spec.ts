@@ -251,8 +251,12 @@ test("ANNOTATION_BATCH: later annotation batch via To assign (5 clicks) while 6 
   await expect(dialog.getByText(new RegExp(`^Annotation${SEP}de${SEP}14 texts$`))).toBeVisible();
   await clicks.click(dialog.getByRole("checkbox", { name: person(s, "annotator"), exact: true }));
   await expect(dialog.getByRole("status", { name: "Summary" })).toHaveText("Cy Annotator gets 14 annotations (de). Open tasks: 0 → 14.");
+  // The 14 assignments are one server write (over 3 s on a CI runner); after it the dialog checks the next step and
+  // what is left unassigned (4 requests in a row) before it closes. The close is checked from the write's answer on.
+  const committed = page.waitForResponse(r => r.request().method() === "POST" && /\/assignments\/batch$/.test(new URL(r.url()).pathname));
   await clicks.click(dialog.getByRole("button", { name: "Assign 14 tasks", exact: true }));
   expect(clicks.total).toBe(5);
+  expect((await committed).ok()).toBe(true);
   await expect(dialog).toHaveCount(0);
   await expect(toast(page).locator(".ui-toast-message")).toHaveText("14 annotations assigned to Cy Annotator");
   await expect(documentsTab(page, "To assign", 0)).toBeVisible();
