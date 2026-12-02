@@ -1,4 +1,4 @@
-import{i as e,n as t,r as n,s as r,t as i}from"./index-BsEZ00MX.js";import{n as a,t as o}from"./lib-ozyvmMpc.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
+import{i as e,n as t,r as n,s as r,t as i}from"./index-B2LbGNwx.js";import{n as a,t as o}from"./lib-BZ0hcKvv.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
 
 This handbook explains how to work with Ontotator in the browser. It is for everyone who uses the app: annotators, translation reviewers, consolidators, leads and system administrators. It describes the version of Ontotator that you open it from. If you run the server, read the [server operations guide (for server operators)](../operations.md) instead.
 
@@ -753,6 +753,14 @@ To see which passages the correction changed, tick **Show changes since** v1 abo
 ### After a typo fix by the lead
 
 When the lead fixes only spacing or a typo in a text you already submitted (a typo fix, without a review), your annotation can move to the new version by itself: when every one of your findings is placed on the new text without doubt and no number in the text changed. You do nothing. In **My tasks** the text then shows its new version, for example *case-0465 de v2 corrected*, as **Submitted**, with the day you were assigned; the task on the old version is gone. The task keeps the time you submitted, in its *Submitted* status and in **My submissions**. **View** shows the corrected text with your findings, placed on it, and the round reads *Round 1, moved to v2 after a typo fix*; your findings are not shown as carried findings to check, as you checked nothing. **Show changes since** v1 shows what the lead changed. It is still your annotation: nothing was added or removed. If a finding marked words the lead changed, or a number changed, your annotation stays on the old version and the lead moves it the usual way; you then check the carried findings ([Review carried findings](#review-carried-findings)).
+
+### After a correction by the lead
+
+A lead may fix a small formal error in an annotation you submitted without reopening your task: a mention one word too long or too short, a modifier linked to its words, or an exact duplicate removed. You do nothing. Your original submission stays, and agreement still compares it.
+
+- **My tasks** says it under the submitted task, for example *Editorial correction by Project lead on 2 Dec, 10:14: Trim the full stop*; after several corrections *Corrected 2 times by a lead, last by …*.
+- **My submissions** in the task lists the corrected version with the same line; **View** opens it.
+- **Submissions** in the text view lists your original and each corrected version, all with the time you submitted. A corrected version says *Corrected by a lead, 2 Dec, 10:14* and the reason; only the newest is *latest*. In the text view's list of annotations to show, it reads, for example, *My annotation, from scratch, 1 Dec, 15:52, corrected by a lead 2 Dec, 10:14*.
 
 ## Submit the text
 
@@ -2820,6 +2828,30 @@ What for: take a final result back, for example before finished texts are annota
 4. Enter the **Reason**, tick **I understand** and click **Withdraw final result**.
 
 The text asks for a final result again, and its submitted annotations can get a new work round again: **More actions** › **Start a round…** skips texts with a final result ([Start a new round for several texts](lead-documents.md#start-a-new-round-for-several-texts)), and so does **More actions** › **Change mode…** ([Change the annotation mode of several texts](lead-documents.md#change-the-annotation-mode-of-several-texts)). **History** in the text card shows the withdrawal with your reason. If someone changed the final result meanwhile, nothing is withdrawn: the dialog says *This final result changed. Nothing was withdrawn.* and loads the current one. Check it, then tick **I understand** again to withdraw it, or click **Cancel**.
+
+### Correct a submitted annotation without reopening it
+
+What for: fix a small formal error in a submitted annotation yourself, without sending the task back. Ontotator calls this an editorial correction of the annotation. The web interface has no button for it yet: use the MCP tool \`correct_submitted_annotations\` ([MCP server guide](../../mcp/README.md)) or \`POST /api/v1/projects/{key}/documents/{document_id}/submissions/{submission_id}/editorial-correction\` (dry run: the same path with \`/preview\`), with a project token of a lead that has the scope *Project administration*.
+
+What can be corrected:
+
+- A mention boundary: the finding marks one word too many or too few. The new mention must overlap or touch the old one; a finding cannot be moved to another passage this way.
+- A modifier the finding already has gets its words in the text.
+- A finding that is an exact duplicate of another one in the same submission is removed.
+
+Anything else changes the content of the annotation: another term, other values, a finding added or removed, a modifier added or removed, or a finding moved to another passage. For that, reopen the task ([Remove, reassign or reopen an assignment](lead-documents.md#remove-reassign-or-reopen-an-assignment)). The correction is refused while the task is open or reopened, for a submission that is not the latest of its task, and while an open consolidation uses the submission.
+
+1. Run the dry run without operations. It lists the annotations of the submission: their IDs, terms and the offsets of their mentions and modifiers, without the text.
+2. Run it with the operations. It checks them and names each problem, for example a new mention that would move the finding (*reopen the task instead*), and returns a \`preview_token\` only when the correction can be made.
+3. Confirm with the \`preview_token\` and a reason. The annotator reads the reason.
+
+What follows:
+
+- The corrected annotation is saved as a new version of the annotator's submission; the original stays. Agreement keeps comparing the annotation as the annotator submitted it.
+- The corrected version keeps the time the annotator submitted. **Submissions** in the text card and in the text view name the correction under it, for example *Corrected by a lead, 2 Dec, 10:14: Trim the full stop*, and only the newest version is *latest*. **History** has a line for it with your reason, for example *annotation of Ana Weber (ann-0003) corrected by you*.
+- If the text's final result is the corrected submission, the final result follows the corrected version, and **Finalization** reads *Check changes, annotation corrected*. **Review changes…** names who corrected it, when and why; **Keep the current final result** confirms it. Choosing a submission that was corrected before as the final result asks for nothing more.
+- The final export names the correction in \`index.csv\` (\`corrected_at\`, \`corrected_by\`, \`correction_reason\`), and its README explains the columns ([scientific workflow](../scientific-workflow.md#a-leads-editorial-correction-of-a-submitted-annotation)).
+- The annotator sees the correction in **My tasks**, under **My submissions** in the task and in the text view's **Submissions** ([After a correction by the lead](annotator.md#after-a-correction-by-the-lead)).
 
 ### Accept or change the final result of several texts
 
