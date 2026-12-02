@@ -1,4 +1,4 @@
-import{i as e,n as t,r as n,s as r,t as i}from"./index-DZ3rfVll.js";import{n as a,t as o}from"./lib-B4F70Ha0.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
+import{i as e,n as t,r as n,s as r,t as i}from"./index-CQ9BG9vs.js";import{n as a,t as o}from"./lib-2Om7M-L-.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
 
 This handbook explains how to work with Ontotator in the browser. It is for everyone who uses the app: annotators, translation reviewers, consolidators, leads and system administrators. It describes the version of Ontotator that you open it from. If you run the server, read the [server operations guide (for server operators)](../operations.md) instead.
 
@@ -486,7 +486,8 @@ If the text was changed elsewhere, a **Revision conflict** notice appears; click
 | **Being replaced** | A proposal with your copy from **Edit & Replace** that has no changes yet. |
 | **Defaults to confirm** | The finding still has prefilled values you have not confirmed. |
 | **Check needed** | A carried finding you have not checked yet. |
-| **Spanless** | A finding without a text passage. |
+| **No text span** | A finding without a text passage. |
+| **Modifier without text span** | A modifier of the finding is not linked to the words that state it. With several: *2 modifiers without text span*. |
 
 ## When is a task done?
 
@@ -611,7 +612,7 @@ Before you start: the project must allow findings without a text span. Otherwise
 1. In the **Findings** header, click **Add finding without a text span**.
 2. In the panel **New finding without a text span**, fill in **Reason for no text span** (if the project requires a reason).
 3. Search and choose the term. If you chose the term first, click **Add finding**.
-4. The finding is listed as **Spanless** with a **No text span** badge in the findings list, and the submit dialog reminds you before you submit.
+4. The finding is listed with a **No text span** badge in the findings list, and the submit dialog reminds you before you submit.
 
 Click **Cancel** to stop. The reason is kept as the finding's note.
 
@@ -636,7 +637,7 @@ What for: add severity, onset, pattern and similar details to a finding.
 1. Select the finding. In **Modifiers**, click **+ Add modifier…**, type into **Search modifier** and choose the modifier.
 2. Recommended: to link the modifier to the words that state it, click **Link a text span** and mark the text. The span is linked as soon as you let go of the mouse (with the keyboard: of \`Shift\`); you do not need to press Enter. Esc or **Cancel** stops without a change.
 
-Every modifier row names the modifier and its code, for example *Severe · HP:0012828*, followed by the linked words. The line *Modifiers:* in the findings list names the codes too, as do the text view and the consolidation. A modifier without a linked text span is flagged in the findings list with a **Modifier without span** badge and *(no span)* next to the modifier, and raises an acknowledgeable warning under **Modifier warnings** when you submit.
+Every modifier row names the modifier and its code, for example *Severe · HP:0012828*, followed by the linked words. The line *Modifiers:* in the findings list names the codes too, as do the text view and the consolidation. A modifier without a linked text span is flagged in the findings list with a **Modifier without text span** badge and *(no text span)* next to the modifier, in the finding's details with *no text span* (also in a read-only task), and raises an acknowledgeable warning under **Modifier warnings** when you submit. On a rejected or replaced proposal nothing is flagged: it is not submitted.
 
 You can also start from the text:
 
@@ -691,7 +692,7 @@ Tools make mistakes. Check every proposal as if you had marked it yourself: the 
 4. Decide:
    - **Confirm**: the passage, term and all values are right. Values tagged **Defaulted** were not set by the tool but prefilled; Confirm accepts them as shown, so check them too.
    - **Reject**: the proposal is wrong and nothing should replace it.
-   - A wrong or missing modifier: change it right in the proposal's **Modifiers**, with **+ Add modifier…**, **Remove modifier** or **Link a text span…**, as on your own finding. The line *A change makes your copy of the proposal (Edit & Replace).* says what happens: the first change makes your copy (as **Edit & Replace** does), the change goes to the copy, and the proposal is **Replaced**. The copy's details open with the line *Your change made a copy; the proposal is decided as Replaced.* and **Undo**, which takes back the copy and the change together: the proposal is open again. For **Link a text span…**, the copy is made once you mark the text. A decided proposal, or one with a copy, lists its modifiers without these controls.
+   - A wrong or missing modifier: change it right in the proposal's **Modifiers**, with **+ Add modifier…**, **Remove modifier** or **Link a text span…**, as on your own finding. The line *A change makes your copy of the proposal (Edit & Replace).* says what happens: the first change makes your copy (as **Edit & Replace** does), the change goes to the copy, and the proposal is **Replaced**. The copy's details open with the line *Your change made a copy; the proposal is decided as Replaced.* and **Undo**, which takes back the copy and the change together: the proposal is open again. For **Link a text span…**, the copy is made once you mark the text. A decided proposal, or one with a copy, lists its modifiers without these controls. One exception: on a confirmed or unresolved proposal, a modifier without a text span keeps *no text span · Link a text span*, with the line *Linking a text span resets your decision and makes your copy of the proposal (Edit & Replace).* Once you mark the text, the editor asks **Replace existing decision?**; **Reset decision and edit copy** makes the copy with the linked span, and the proposal is **Replaced**.
    - **Edit & Replace**: the proposal is nearly right. You get an editable copy that replaces it; correct the term, values or text span in the copy. The copy is listed indented under its proposal in **Review Proposals**, as *Your copy*, with the line *replaces this proposal*, not under **Your own findings**. The row shows *No changes yet* or what you changed, for example *Assertion: Present → Absent*. The proposal reads **Being replaced** until the copy differs, then **Replaced**. In the details, the editor names the proposal it replaces and what you changed. Changes are saved as you edit: once the copy differs, click **Next open proposal** to move on to the next undecided proposal, or **Back to the proposal** to view the replaced proposal (which reads *Replaced by* with the term and your changes). While the copy has no changes yet, only **Discard copy** is shown: clicking it removes the copy without asking and opens the proposal again. Confirming a default in the copy changes no value, so the proposal is not replaced by that alone. While the copy exists, the proposal's button reads **Open your copy**.
    - **Unresolved**: only if you really cannot decide; the other three decisions are the normal case. Write a **Reviewer note** saying why, then click **Save decision**. Until you save, the panel reads *Unresolved decision not saved yet.*; without a note, **Save decision** is greyed and says *Enter a reason first.* The proposal is submitted with your note and a reviewer flag. It does not block submitting. Another annotator's Confirm does not settle it: the finding does not count as agreed, and whoever decides, the consolidator or the lead, sees your flag and note. Only **Confirm** confirms a proposal's prefilled values: on an unresolved proposal they stay recorded as defaults, and its row shows **Defaults not confirmed**. The result line under **Your own findings** counts such a proposal as unresolved, for example "1 confirmed proposal, 1 unresolved proposal, 1 own finding".
 5. After each decision, the next open proposal is selected. Press \`k\` right after a decision to go back to it.
@@ -773,9 +774,9 @@ What for: finish prefilled values and modifier warnings without leaving the dial
 
 Check each value before you confirm it. **Confirm as shown** says "I checked this value and it is right"; it is not a way to make the warning go away. A value you leave unconfirmed is submitted as shown, but recorded as *defaulted*, not chosen. The lead and the export see this difference.
 
-1. The group **Values not chosen yet** lists findings with prefilled values.
-2. Click **Go to** to check a finding in the text and change a value. If the shown values are right, click **Confirm as shown** on the row, or, with more than one row, **Confirm all as shown**.
-3. The group **Modifier warnings** lists, for example, a modifier without a linked text span, a modifier used as a finding or two severities on one finding. Click **Go to** to fix one. If allowed findings without a text span are present, a notice names how many before you submit.
+1. The group **Modifier warnings** comes first. It lists, for example, a modifier without a linked text span (*Severe has no text span.*), a modifier used as a finding or two severities on one finding. Click **Go to** to fix one: for a modifier without a text span you land on its **Link a text span**, also on a confirmed proposal. If allowed findings without a text span are present, a notice names how many before you submit.
+2. The group **Values not chosen yet** lists findings with prefilled values. When both groups are there, a line above them names both, for example *Warnings: 1 modifier warning, 4 findings with values not chosen yet.* The dialog scrolls as a whole; scroll down to see every row.
+3. Click **Go to** to check a finding in the text and change a value. If the shown values are right, click **Confirm as shown** on the row, or, with more than one row, **Confirm all as shown**.
 4. Click the submit button. Warnings you leave are submitted as they are; the group **Values not chosen yet** says so in one line.
 
 If the project requires chosen values, unconfirmed values block submitting instead of warning.
@@ -1242,7 +1243,7 @@ Before you start: after you submit, you cannot change the consolidation.
 2. Click **Submit consolidation**.
 3. The dialog **Submit consolidation?** says who accepts the result (*The lead then accepts the result.*; if you are the lead yourself: *Then accept the result in Documents.*) and shows how many groups and findings the result has, and how many are not in the result. If you kept a modifier term as a finding, it already names that finding, for example *1 finding uses a modifier term (such as Severe) as the finding itself: Neonatal onset "since birth"*. Click **Go to group** to close the dialog and open its group.
 4. Click **Submit**.
-5. If there are warnings (values filled in by default, a modifier used as a finding, two severities, a modifier without a linked text span), the dialog now lists them under **Check before you submit**, and the button reads **Submit with** and the number of warnings. A modifier used as a finding is named with **Go to group**, as before the first click; a finding you added yourself is named with its passage and *added by you*. Click **Back** to fix them, or submit with warnings only if you checked that the values are right.
+5. If there are warnings (values filled in by default, a modifier used as a finding, two severities, a modifier without a linked text span), the dialog now lists them under **Check before you submit**, and the button reads **Submit with** and the number of warnings. A modifier used as a finding is named with **Go to group**, as before the first click; a finding you added yourself is named with its passage and *added by you*. A modifier without a text span is named with its finding, for example *2 modifiers have no text span: Severe on Focal-onset seizure "focal seizures"* with **Go to group**; the comparison and the decided group mark it *(no text span)*. The group cannot link a span: use **Open in full editor** for that, as the dialog says. The button counts every finding and modifier the lines name. Click **Back** to fix them, or submit with warnings only if you checked that the values are right.
 6. The screen confirms: *Consolidation submitted. The lead then accepts the result.* (If you are the lead yourself: *Consolidation submitted. Accept the result in Documents.*) Open your next task or click **Back to my tasks**.
 
 While groups are open, **Submit consolidation** stays inactive and says how many groups are left.
@@ -1368,7 +1369,7 @@ Some findings still have prefilled values you did not confirm. Click **Confirm a
 
 ### The submit dialog shows "Modifier warnings"
 
-A finding uses a modifier term (such as a severity) as the finding itself, or has two modifiers of one kind. Check it with **Go to**. If it is correct, submit anyway with the button that names the number of warnings. See [Add modifiers to a finding](annotator.md#add-modifiers-to-a-finding).
+A finding uses a modifier term (such as a severity) as the finding itself, has two modifiers of one kind, or has a modifier without a linked text span. Check it with **Go to**; for a missing span you land on **Link a text span**. If it is correct, submit anyway with the button that names the number of warnings. See [Add modifiers to a finding](annotator.md#add-modifiers-to-a-finding).
 
 ### Submitting fails with "Replace obsolete terms" or "Replace unknown terms"
 
