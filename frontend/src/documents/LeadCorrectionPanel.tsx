@@ -7,6 +7,7 @@
  * is saved it lists the annotation work that stays on the accepted version (`getLeadCorrectionPreview`).
  */
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, ApiError, type DocumentRowView, type LeadCorrectionPreview } from "../api/client";
 import { textLabel } from "../app/identity";
 import type { Route } from "../app/router";
@@ -126,9 +127,15 @@ export interface LeadCorrectionPanelProps {
   documentId?: string;
   /** Inside a dialog whose title names the action: no heading of its own. */
   inDialog?: boolean;
+  /**
+   * The dialog's footer to render Cancel and Open in (issue 690): there a greyed Open shows its reason above the
+   * button, as in every dialog footer, so nothing in the scrolling body moves under the pointer. `null` while the
+   * footer is not mounted yet (nothing renders then); left out, the buttons close the panel's body.
+   */
+  actionsSlot?: HTMLElement | null;
 }
 
-export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, headingLevel = 3, documentId: chosen, inDialog = false }: LeadCorrectionPanelProps): JSX.Element {
+export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, headingLevel = 3, documentId: chosen, inDialog = false, actionsSlot }: LeadCorrectionPanelProps): JSX.Element {
   const Heading = `h${headingLevel}` as "h3";
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -166,11 +173,13 @@ export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, hea
   const primary = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const languageCheck = useRef<HTMLInputElement>(null);
-  useEffect(() => { (inDialog ? primary : heading).current?.focus(); }, [inDialog]);
+  const inFooter = actionsSlot !== undefined;
+  const actionsReady = !inFooter || actionsSlot !== null;
+  useEffect(() => { if (actionsReady) (inDialog ? primary : heading).current?.focus(); }, [inDialog, actionsReady]);
   useEffect(() => {
     if (!inDialog || !blocked || document.activeElement !== primary.current) return;
     (unconfirmed ? languageCheck.current : cancel.current)?.focus();
-  }, [inDialog, blocked, unconfirmed]);
+  }, [inDialog, blocked, unconfirmed, actionsReady]);
   // Issue 341 b: the consequences for the work on an accepted version (or its rejected correction), before saving.
   // Issue 629: loaded for every correction, for the missing languages; its failure is shown only where the
   // consequences depend on it (an accepted version or its correction), else start reports what is wrong.
@@ -196,6 +205,16 @@ export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, hea
   const next = preview?.next_version ?? version + 1;
   const consequences = preview && again ? correctionConsequences(preview) : [];
   const annotated = preview && again ? preview.annotations.submitted + preview.annotations.open > 0 : false;
+  const actions = <>
+    <Button ref={cancel} size={inFooter ? undefined : "sm"} onClick={onCancel}>Cancel</Button>
+    {/* Rule 4 of docs/design.md › Panels and actions: a greyed Open names its reason as description and tooltip, not as a
+        line. A missing qualification or a refusal is already said in the notice above; the button points to it. */}
+    <ReasonButton ref={primary} size={inFooter ? undefined : "sm"} variant="primary" loading={busy} aria-disabled={blocked || busy ? true : undefined}
+      reason={!busy && !noQualification && unavailable === null && unconfirmed ? "Confirm the missing languages." : null}
+      aria-describedby={busy ? undefined : noQualification ? `${id}-qualification` : unavailable !== null ? `${id}-unavailable` : undefined}
+      title={busy ? undefined : noQualification ? "Add your qualification in your profile first." : unavailable ?? undefined}
+      onClick={() => { void start(); }}>Open translation review</ReasonButton>
+  </>;
   return <div className="documents-resolve" role="group" aria-labelledby={inDialog ? undefined : `${id}-title`} aria-label={inDialog ? `Correct it myself, ${textLabel(row)} v${version}` : undefined}>
     {/* Rule 2: the step repeats the label of the action that opened it. */}
     {!inDialog && <Heading id={`${id}-title`} ref={heading} tabIndex={-1} className="inline-confirm-title">{`${correctLabel(again).replace(/…$/, "")}, ${textLabel(row)}`}</Heading>}
@@ -217,15 +236,8 @@ export function LeadCorrectionPanel({ row, projectKey, onNavigate, onCancel, hea
     </InlineMessage>}
     {failure?.kind === "not_available" && <InlineMessage tone="warning">{failure.text}</InlineMessage>}
     {failure?.kind === "error" && <ErrorNotice error={failure.error} />}
-    <div className="documents-resolve-actions">
-      <Button ref={cancel} size="sm" onClick={onCancel}>Cancel</Button>
-      {/* Rule 4 of docs/design.md › Panels and actions: a greyed Open names its reason as description and tooltip, not as a
-          line. A missing qualification or a refusal is already said in the notice above; the button points to it. */}
-      <ReasonButton ref={primary} size="sm" variant="primary" loading={busy} aria-disabled={blocked || busy ? true : undefined}
-        reason={!busy && !noQualification && unavailable === null && unconfirmed ? "Confirm the missing languages." : null}
-        aria-describedby={busy ? undefined : noQualification ? `${id}-qualification` : unavailable !== null ? `${id}-unavailable` : undefined}
-        title={busy ? undefined : noQualification ? "Add your qualification in your profile first." : unavailable ?? undefined}
-        onClick={() => { void start(); }}>Open translation review</ReasonButton>
-    </div>
+    {!inFooter && <div className="documents-resolve-actions">{actions}</div>}
+    {inFooter && actionsSlot && createPortal(actions, actionsSlot)}
   </div>;
 }
+
