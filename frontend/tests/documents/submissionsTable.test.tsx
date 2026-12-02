@@ -221,3 +221,18 @@ it("notes an annotation from scratch whose author had seen the tool proposals be
   renderTable({ layout: "list", rows: [submission({ submission_id: "a", document_id: "d1", proposals_seen_before: true, proposals_seen_at: seenAt })] });
   expect(screen.getByText(/^Had seen the tool proposals before/)).toBeTruthy();
 });
+
+// Issue 688: a submission a lead corrected says so under its submission time, in the table and the list layout.
+it("names a lead's editorial correction under the submission time", () => {
+  const rows = [
+    submission({ submission_id: "orig", document_id: "d", round_id: "r1", round_ordinal: 1, is_latest_in_round: false, recorded_at: "2026-10-18T09:00:00Z" }),
+    submission({ submission_id: "fixed", document_id: "d", round_id: "r1", round_ordinal: 1, is_latest_in_round: true, recorded_at: "2026-10-18T09:00:00Z",
+      editorial_correction: { previous_submission_id: "orig", reason: "Trim the full stop", corrected_at: "2026-10-19T08:30:00Z", operations_count: 1 } }),
+  ];
+  renderTable({ rows });
+  expect(screen.getAllByRole("link").map(link => link.textContent)).toEqual(["Round 1, earlier submission", "Round 1, latest"]);
+  expect(screen.getAllByText(/^Corrected by a lead/).map(note => note.textContent)).toEqual([`Corrected by a lead, ${time("2026-10-19T08:30:00Z")}: Trim the full stop`]);
+  cleanup();
+  renderTable({ rows, layout: "list" });
+  expect(screen.getAllByText(/^Corrected by a lead/)).toHaveLength(1);
+});

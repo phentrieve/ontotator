@@ -326,7 +326,10 @@ def derive_final_state(
     )
     for row in rows:
         acknowledged = set(row["acknowledged_cause_ids"])
-        if row["submission_id"] in editorial_corrected:
+        correction = editorial_corrected.get(row["submission_id"])
+        # Only a correction made after the result was chosen changes what the
+        # lead chose; choosing an already corrected submission chose it as is.
+        if correction is not None and correction["corrected_at"] > row["selected_at"]:
             cause_id = f"SELECTED_ANNOTATION_CORRECTED:{row['submission_id']}"
             if cause_id not in acknowledged:
                 causes.append(

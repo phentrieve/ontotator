@@ -47,9 +47,11 @@ export function formatTime(value: string | number | Date, options: FormatTimeOpt
  * Label of a text view layer or an annotation version. The server names a submission without its time
  * ("My annotation, from scratch"); the local time is added here, so no raw timestamp reaches the screen.
  */
-export function versionRefLabel(ref: { kind: string; label: string; created_at: string }, options: FormatTimeOptions = {}): string {
-  if (ref.kind === "own") return `${ref.label}, ${formatTime(ref.created_at, options)}`;
-  if (ref.kind === "submission") return `${ref.label} · ${formatTime(ref.created_at, options)}`;
+export function versionRefLabel(ref: { kind: string; label: string; created_at: string; corrected_at?: string | null }, options: FormatTimeOptions = {}): string {
+  // Issue 688: a version a lead corrected editorially keeps the submission time and names the correction.
+  const corrected = ref.corrected_at ? `, corrected by a lead ${formatTime(ref.corrected_at, options)}` : "";
+  if (ref.kind === "own") return `${ref.label}, ${formatTime(ref.created_at, options)}${corrected}`;
+  if (ref.kind === "submission") return `${ref.label} · ${formatTime(ref.created_at, options)}${corrected}`;
   return ref.label;
 }
 

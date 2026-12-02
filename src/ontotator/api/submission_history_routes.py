@@ -147,7 +147,9 @@ def _history(
         rows = (
             conn.execute(
                 query.order_by(
-                    SubmissionRow.created_at.desc(), SubmissionRow.submission_id.desc()
+                    SubmissionRow.created_at.desc(),
+                    SubmissionRow.recorded_at.desc(),
+                    SubmissionRow.submission_id.desc(),
                 )
             )
             .mappings()
@@ -200,12 +202,22 @@ def _history(
         }
         # Issue 575: a typo-fix copy is the person's own submission: their
         # submission time, and no carried findings (as in their editor).
-        moves = typo_fix_moves(conn, pid) if rows else {}
-        submitted_at = submitted_times(
-            moves, {row["submission_id"]: row["created_at"] for row in rows}
-        )
         from ontotator.application.annotation_editorial_corrections import (
+            editorial_root_times,
             submission_editorial_corrections,
+        )
+
+        moves = typo_fix_moves(conn, pid) if rows else {}
+        # Issue 688: a lead's editorial correction keeps the person's time.
+        submitted_at = submitted_times(
+            moves,
+            {row["submission_id"]: row["created_at"] for row in rows},
+            editorial_root_times(
+                conn,
+                pid,
+                [row["submission_id"] for row in rows],
+                SubmissionRow.created_at,
+            ),
         )
 
         corrections = (

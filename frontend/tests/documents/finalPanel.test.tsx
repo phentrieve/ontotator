@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError, AuthError, ConflictError, type DocumentRowView, type DocumentRowsPage, type FinalPanelView, type RowSubmissions, type WorkRoundView } from "../../src/api/client";
 import { formatTime } from "../../src/app/submissionLabels";
 import { DecisionBlock, type DecisionBlockProps } from "../../src/documents/FinalPanel";
-import { AGREEMENT_EXPLANATION, agreementText, compareSummary, consolidateHint, detailDifferenceLines, relatedTermLines, consolidationBreakdown, remainingText, noMoreFinalsText, consolidationStartedToast, keepLabel, nextFinalDecision, nextOtherDecision, unresolvedLines } from "../../src/documents/finalPanelText";
+import { AGREEMENT_EXPLANATION, agreementText, compareSummary, consolidateHint, detailDifferenceLines, relatedTermLines, consolidationBreakdown, remainingText, noMoreFinalsText, consolidationStartedToast, keepLabel, nextFinalDecision, nextOtherDecision, submissionLine, unresolvedLines } from "../../src/documents/finalPanelText";
 import { notifyFinalSelectionChanged } from "../../src/variants/finalSelectionState";
 import { refKey } from "../../src/variants/versionState";
 import { guidelineListing, guidelineSummary } from "../projectFixtures";
@@ -861,4 +861,14 @@ describe("noMoreFinalsText", () => {
     expect(noMoreFinalsText({ groups: rows(1), bar: { all: 140, needs_decision: 0 } } as never)).toBe("No more final results to decide.");
     expect(noMoreFinalsText({ groups: rows(140), bar: { all: 140, needs_decision: 9 } } as never)).toBe("No more final results to decide.");
   });
+});
+
+// Issue 688: the line keeps the annotator's submission time and names a lead's correction after it.
+it("names a lead's editorial correction in the submission line", () => {
+  const now = new Date("2026-12-02T12:00:00Z");
+  const corrected = panelSubmission({ submission_id: "s2", document_id: "d", round_ordinal: 1, finding_count: 5, recorded_at: "2026-12-01T14:52:00Z",
+    editorial_correction: { previous_submission_id: "s1", reason: "Trim", corrected_at: "2026-12-01T14:54:00Z", operations_count: 1 } });
+  expect(submissionLine(corrected, "de", false, now)).toBe(
+    `Round 1, 5 findings, submitted ${formatTime("2026-12-01T14:52:00Z", { now })}, on de v1, corrected by a lead ${formatTime("2026-12-01T14:54:00Z", { now })}`);
+  expect(submissionLine({ ...corrected, editorial_correction: null }, "de", false, now)).not.toContain("corrected");
 });

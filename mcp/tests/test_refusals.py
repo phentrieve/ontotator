@@ -17,7 +17,7 @@ from fake_api import PT_A, FakeApi, marked, refusal
 from mcp import Client
 from shapes import build, panel, submission
 
-from ontotator_mcp.errors import HINTS, api_error, hint_for
+from ontotator_mcp.errors import HINTS, HINTS_WITHOUT_CONTENT, api_error, hint_for
 from ontotator_mcp.tooling import TOOL_MESSAGES, TOOL_SCOPES, tool_message
 
 pytestmark = pytest.mark.anyio
@@ -89,7 +89,11 @@ def test_a_reason_without_its_own_sentence_gets_the_codes() -> None:
 async def test_hints_and_reasons_name_tools_that_exist(mcp_client: Client) -> None:
     """A sentence that sends the reader to a tool must name a real one."""
     words = set()
-    for text in [*HINTS.values(), *TOOL_MESSAGES.values()]:
+    for text in [
+        *HINTS.values(),
+        *HINTS_WITHOUT_CONTENT.values(),
+        *TOOL_MESSAGES.values(),
+    ]:
         words |= set(re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", text))
     arguments = {
         "include_started",
@@ -109,6 +113,8 @@ async def test_hints_and_reasons_name_tools_that_exist(mcp_client: Client) -> No
         "take_proposed_text",
         "submission_id",
         "allow_partial_words",
+        "annotation_id",
+        "last_submission_id",
     }
     unknown = {
         word

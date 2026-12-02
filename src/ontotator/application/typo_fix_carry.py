@@ -744,17 +744,34 @@ def submission_order_times(
     ordered by their random ids. The views show this time as the copy's
     submission time too (issue 575).
     """
+    from ontotator.application.annotation_editorial_corrections import (
+        editorial_root_times,
+    )
+
     moves = typo_fix_moves(conn, pid) if recorded_at else {}
-    return submitted_times(moves, recorded_at)
+    corrected = editorial_root_times(conn, pid, recorded_at)
+    return submitted_times(moves, recorded_at, corrected)
 
 
 def submitted_times(
-    moves: Mapping[str, TypoFixMove], recorded_at: Mapping[str, datetime]
-) -> dict[str, datetime]:
+    moves: Mapping[str, TypoFixMove],
+    recorded_at: Mapping[str, Any],
+    corrected: Mapping[str, tuple[str, Any]] | None = None,
+) -> dict[str, Any]:
     """``submission_order_times`` with the moves already read: what every
     view shows as the time a copy was submitted (issue 575), the time the
-    person submitted the work it stands for."""
-    return {
-        sid: moves[sid].first_recorded_at if sid in moves else at
-        for sid, at in recorded_at.items()
-    }
+    person submitted the work it stands for.
+
+    ``corrected`` (``editorial_root_times``) names the copies a lead's
+    editorial correction made (issue 688): they, too, show the time the
+    person submitted their own submission."""
+    times: dict[str, Any] = {}
+    for sid, at in recorded_at.items():
+        if corrected and sid in corrected:
+            sid_of_person, at = corrected[sid]
+        else:
+            sid_of_person = sid
+        times[sid] = (
+            moves[sid_of_person].first_recorded_at if sid_of_person in moves else at
+        )
+    return times

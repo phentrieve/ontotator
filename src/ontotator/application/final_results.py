@@ -1366,6 +1366,8 @@ class FinalResultService:
         selection through this one method."""
         from ontotator.application.annotation_editorial_corrections import (
             editorial_correction_roots,
+            editorial_root_times,
+            submission_editorial_corrections,
         )
 
         selected_ids = [item["submission_id"] for item in state["selections"]]
@@ -1467,6 +1469,27 @@ class FinalResultService:
                 )
             ).all()
         }
+        # Issue 688: a submission a lead corrected editorially keeps the time
+        # its author submitted; the correction is named apart.
+        recorded_at.update(
+            {
+                sid: _utc(at)
+                for sid, (_root, at) in editorial_root_times(
+                    conn, pid, all_submission_ids
+                ).items()
+            }
+        )
+        editorial = {
+            sid: {
+                "previous_submission_id": item["previous_submission_id"],
+                "corrected_at": _utc(item["corrected_at"]),
+                "corrected_by": item["corrected_by_pseudonym"],
+                "reason": item["reason"],
+            }
+            for sid, item in submission_editorial_corrections(
+                conn, pid, all_submission_ids
+            ).items()
+        }
         # Issue 602: whether each author had read the text's tool proposals
         # before submitting; a submission without the fact (older, imported)
         # is left out and reads as unknown.
@@ -1494,6 +1517,8 @@ class FinalResultService:
             "project_name": project_name,
             "submission_recorded_at": recorded_at,
             "submission_proposals_seen": proposals_seen,
+            # Additive (issue 688): only when a lead corrected a submission.
+            **({"submission_editorial_corrections": editorial} if editorial else {}),
         }
 
     def agreement(self, key: str) -> dict[str, Any]:

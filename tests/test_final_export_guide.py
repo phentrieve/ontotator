@@ -161,6 +161,9 @@ def test_index_has_one_row_per_selection_omission_and_provenance_in_order():
         "guideline_version": "",
         "proposals_seen_before": "",
         "proposals_seen_at": "",
+        "corrected_at": "",
+        "corrected_by": "",
+        "correction_reason": "",
     }
     assert provenance["archive_file"] == "provenance-results.ontospan.zip"
     assert provenance["bundle_entry"] == "documents/00000.json"

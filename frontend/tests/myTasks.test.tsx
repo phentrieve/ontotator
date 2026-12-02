@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError, notifySessionRestored, type ProjectSummary, type TaskSummary } from "../src/api/client";
-import { memberHint, MyTasks } from "../src/tasks/MyTasks";
+import { formatTime } from "../src/app/submissionLabels";
+import { editorialCorrectionText, memberHint, MyTasks } from "../src/tasks/MyTasks";
 import { NOTIFICATIONS_ARRIVED } from "../src/notifications/notificationsEvents";
 import { guidelineListing, guidelineSummary, withdrawnGuideline } from "./projectFixtures";
 
@@ -755,4 +756,14 @@ describe("My tasks guideline links", () => {
     expect(screen.queryByRole("link", { name: /^Project guidelines/ })).toBeNull();
     expect(screen.queryByText("Network down")).toBeNull();
   });
+});
+
+// Issue 688: several corrections are counted; the time has the short format of the page.
+it("counts a lead's editorial corrections and names the last in the short time format", () => {
+  const now = new Date("2026-12-02T12:00:00Z");
+  const task = { editorial_corrected_at: "2026-12-01T14:54:00Z", editorial_corrected_by_label: "Lea Lead", editorial_correction_reason: "Trim", editorial_correction_count: 2 };
+  const when = formatTime("2026-12-01T14:54:00Z", { now });
+  expect(editorialCorrectionText(task, now)).toBe(`Corrected 2 times by a lead, last by Lea Lead on ${when}: Trim`);
+  expect(editorialCorrectionText({ ...task, editorial_correction_count: 1 }, now)).toBe(`Editorial correction by Lea Lead on ${when}: Trim`);
+  expect(editorialCorrectionText({ ...task, editorial_correction_count: null, editorial_correction_reason: null }, now)).toBe(`Editorial correction by Lea Lead on ${when}.`);
 });

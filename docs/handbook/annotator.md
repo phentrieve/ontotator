@@ -351,6 +351,14 @@ To see which passages the correction changed, tick **Show changes since** v1 abo
 
 When the lead fixes only spacing or a typo in a text you already submitted (a typo fix, without a review), your annotation can move to the new version by itself: when every one of your findings is placed on the new text without doubt and no number in the text changed. You do nothing. In **My tasks** the text then shows its new version, for example *case-0465 de v2 corrected*, as **Submitted**, with the day you were assigned; the task on the old version is gone. The task keeps the time you submitted, in its *Submitted* status and in **My submissions**. **View** shows the corrected text with your findings, placed on it, and the round reads *Round 1, moved to v2 after a typo fix*; your findings are not shown as carried findings to check, as you checked nothing. **Show changes since** v1 shows what the lead changed. It is still your annotation: nothing was added or removed. If a finding marked words the lead changed, or a number changed, your annotation stays on the old version and the lead moves it the usual way; you then check the carried findings ([Review carried findings](#review-carried-findings)).
 
+### After a correction by the lead
+
+A lead may fix a small formal error in an annotation you submitted without reopening your task: a mention one word too long or too short, a modifier linked to its words, or an exact duplicate removed. You do nothing. Your original submission stays, and agreement still compares it.
+
+- **My tasks** says it under the submitted task, for example *Editorial correction by Project lead on 2 Dec, 10:14: Trim the full stop*; after several corrections *Corrected 2 times by a lead, last by …*.
+- **My submissions** in the task lists the corrected version with the same line; **View** opens it.
+- **Submissions** in the text view lists your original and each corrected version, all with the time you submitted. A corrected version says *Corrected by a lead, 2 Dec, 10:14* and the reason; only the newest is *latest*. In the text view's list of annotations to show, it reads, for example, *My annotation, from scratch, 1 Dec, 15:52, corrected by a lead 2 Dec, 10:14*.
+
 ## Submit the text
 
 What for: hand your finished work to the lead.

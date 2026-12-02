@@ -326,11 +326,14 @@ def test_frozen_snapshot_keeps_references(review_env) -> None:
 
 
 def test_index_csv_guideline_version_before_the_proposals_seen_columns() -> None:
-    # Columns are only ever appended: #602 added the last two.
-    assert INDEX_COLUMNS[-3:] == (
+    # Columns are only ever appended: #602 added two, issue 688 three more.
+    assert INDEX_COLUMNS[-6:] == (
         "guideline_version",
         "proposals_seen_before",
         "proposals_seen_at",
+        "corrected_at",
+        "corrected_by",
+        "correction_reason",
     )
     data = guide_payload()
     data["content"]["guideline_versions"] = {"final": 3}
@@ -342,7 +345,7 @@ def test_index_csv_guideline_version_before_the_proposals_seen_columns() -> None
             )
         )
     )
-    assert list(table[0])[-3] == "guideline_version"
+    assert list(table[0])[-6] == "guideline_version"
     by_type = {row["row_type"]: row["guideline_version"] for row in table}
     # "earlier" has no recorded version; omissions have no submission.
     assert by_type == {"selected": "3", "provenance": "", "omitted": ""}

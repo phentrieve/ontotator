@@ -89,6 +89,16 @@ export function proposalsSeenNote(row: Pick<RowSubmissionView, "mode" | "proposa
   </span>;
 }
 
+/** Issue 688: "Corrected by a lead, 2 Dec, 10:14: Trim the full stop" under a submission a lead corrected editorially. */
+export function correctionNote(row: Pick<RowSubmissionView, "editorial_correction">, now?: Date): ReactNode {
+  const correction = row.editorial_correction;
+  if (!correction) return null;
+  const reason = correction.reason?.trim();
+  return <span className="cell-secondary submission-correction">
+    Corrected by a lead, <Time iso={correction.corrected_at} now={now} />{reason ? `: ${reason}` : ""}
+  </span>;
+}
+
 function roundSuffixes(row: RowSubmissionView, rows: readonly RowSubmissionView[]): string[] {
   const suffixes: string[] = [];
   if (row.round_id != null && rows.filter(other => other.round_id === row.round_id).length > 1) {
@@ -154,6 +164,7 @@ export function SubmissionsTable({
   </span>;
   // Issue 602: an annotation from scratch whose author had been given the text's tool proposals before.
   const seenNote = (row: RowSubmissionView) => proposalsSeenNote(row, now);
+  const correctedNote = (row: RowSubmissionView) => correctionNote(row, now);
   const roundCellContent = (row: RowSubmissionView) => viewLink(row, [roundName(row), ...roundSuffixes(row, rows)].join(", "));
 
   const columns: Column<RowSubmissionView>[] = [
@@ -162,7 +173,7 @@ export function SubmissionsTable({
     { id: "kind", header: "Kind", cell: row => kindLabels[row.kind] },
     ...(showVersion ? [{ id: "version", header: "Version", cell: (row: RowSubmissionView) => versionCell(row) }] : []),
     { id: "by", header: "By", cell: row => personLabel(row.author_label, row.is_me, row.author) },
-    { id: "submitted", header: "Submitted", cell: row => <><Time iso={row.recorded_at} now={now} seconds={needsSeconds(row)} />{guidelineLabel(row)}{seenNote(row)}</> },
+    { id: "submitted", header: "Submitted", cell: row => <><Time iso={row.recorded_at} now={now} seconds={needsSeconds(row)} />{guidelineLabel(row)}{seenNote(row)}{correctedNote(row)}</> },
     { id: "findings", header: "Findings", align: "end", cell: row => row.finding_count },
     ...(actions ? [{ id: "actions", header: "Actions", cell: (row: RowSubmissionView) => <div className="submission-actions">{actions(row, { labelId: labelId(row), label: labelOf(row), isFinal: isFinal(row) })}</div> }] : []),
   ];
@@ -192,6 +203,7 @@ export function SubmissionsTable({
                   <span className="submissions-list-findings">{plural(row.finding_count, "finding")}</span>
                   {guidelineLabel(row)}
                   {seenNote(row)}
+                  {correctedNote(row)}
                   {actions && <div className="submission-actions">{actions(row, { labelId: labelId(row), label: labelOf(row), isFinal: isFinal(row) })}</div>}
                 </div>
                 {confirm != null && <div className="submissions-list-confirm">{confirm}</div>}

@@ -121,13 +121,18 @@ export function acceptQuestion(submission: FinalPanelSubmissionView): string {
   return submission.is_me ? "Accept your annotation as the result?" : `Accept ${personName(submission)}’s annotation as the result?`;
 }
 
-/** "Round 1, 3 findings, submitted 20 Oct, 12:01, on de v1" (the compact choice's line, without the link). */
+/**
+ * "Round 1, 3 findings, submitted 20 Oct, 12:01, on de v1" (the compact choice's line, without the link); a submission
+ * a lead corrected editorially adds ", corrected by a lead 21 Oct, 09:30" (issue 688).
+ */
 export function submissionLine(submission: FinalPanelSubmissionView, language: string, parallel: boolean, now?: Date): string {
+  const correction = submission.editorial_correction;
   return [
     roundName(submission),
     plural(submission.finding_count, "finding"),
     `submitted ${formatTime(submission.recorded_at, { now })}`,
     `on ${language} ${submissionVersion(submission.version, submission.chain_name, parallel)}`,
+    ...(correction ? [`corrected by a lead ${formatTime(correction.corrected_at, { now })}`] : []),
   ].join(", ");
 }
 

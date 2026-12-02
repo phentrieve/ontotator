@@ -4600,6 +4600,13 @@ export interface components {
              */
             evidence_copied: boolean;
         };
+        /** AnnotationCorrectionMentionView */
+        AnnotationCorrectionMentionView: {
+            /** Evidence Id */
+            evidence_id: string;
+            /** Segments */
+            segments: components["schemas"]["AnnotationCorrectionSegment"][];
+        };
         /** AnnotationCorrectionModifierDiffView */
         AnnotationCorrectionModifierDiffView: {
             /** Term Id */
@@ -4613,6 +4620,17 @@ export interface components {
             /** After Text */
             after_text?: string | null;
         };
+        /** AnnotationCorrectionModifierView */
+        AnnotationCorrectionModifierView: {
+            /** Term Id */
+            term_id: string;
+            /** Term Label */
+            term_label?: string | null;
+            /** Segments */
+            segments: components["schemas"]["AnnotationCorrectionSegment"][];
+            /** Linked */
+            linked: boolean;
+        };
         /**
          * AnnotationCorrectionSegment
          * @description Zero-based Unicode codepoint interval [start, end).
@@ -4622,6 +4640,24 @@ export interface components {
             start: number;
             /** End */
             end: number;
+        };
+        /**
+         * AnnotationCorrectionTargetView
+         * @description One annotation of the submission, without text: what operations name.
+         */
+        AnnotationCorrectionTargetView: {
+            /** Annotation Id */
+            annotation_id: string;
+            /** Layer Id */
+            layer_id: string;
+            /** Term Id */
+            term_id: string;
+            /** Term Label */
+            term_label?: string | null;
+            /** Mentions */
+            mentions: components["schemas"]["AnnotationCorrectionMentionView"][];
+            /** Modifiers */
+            modifiers: components["schemas"]["AnnotationCorrectionModifierView"][];
         };
         /**
          * AnnotationEditorialCorrectionPreview
@@ -4656,15 +4692,20 @@ export interface components {
             checks: components["schemas"]["AnnotationCorrectionCheckView"][];
             /** Changes */
             changes: components["schemas"]["AnnotationCorrectionDiffView"][];
+            /** Annotations */
+            annotations?: components["schemas"]["AnnotationCorrectionTargetView"][];
             consequences: components["schemas"]["AnnotationCorrectionConsequencesView"];
         };
         /**
          * AnnotationEditorialCorrectionPreviewRequest
          * @description Dry run of formal editorial corrections on a submitted annotation.
+         *
+         *     Without operations the dry run only lists the submission's annotations
+         *     (``annotations``) and is not available for confirming.
          */
         AnnotationEditorialCorrectionPreviewRequest: {
             /** Operations */
-            operations: (components["schemas"]["SetSpanCorrectionOperation"] | components["schemas"]["LinkModifierCorrectionOperation"] | components["schemas"]["RemoveDuplicateCorrectionOperation"])[];
+            operations?: (components["schemas"]["SetSpanCorrectionOperation"] | components["schemas"]["LinkModifierCorrectionOperation"] | components["schemas"]["RemoveDuplicateCorrectionOperation"])[];
             /**
              * Allow Partial Words
              * @default false
@@ -12332,6 +12373,8 @@ export interface components {
             editorial_corrected_by_label?: string | null;
             /** Editorial Correction Operations Count */
             editorial_correction_operations_count?: number | null;
+            /** Editorial Correction Count */
+            editorial_correction_count?: number | null;
             /**
              * Report Answered
              * @default false
@@ -13578,6 +13621,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Corrected At */
+            corrected_at?: string | null;
         };
         /** VersionTypographyHints */
         VersionTypographyHints: {

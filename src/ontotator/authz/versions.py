@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Connection, RowMapping, and_, func, or_, select
@@ -37,6 +37,9 @@ class VersionRef(BaseModel):
     id: str
     label: str
     created_at: datetime
+    # Issue 688: a lead's editorial correction made this version of the
+    # person's submission (``created_at`` stays the time they submitted).
+    corrected_at: datetime | None = None
 
 
 # Own-submission history labels by workspace mode (plan review R9).
@@ -163,7 +166,9 @@ def visible_annotation_versions(
                 live_submission(),
             )
             .order_by(
-                SubmissionRow.created_at.desc(), SubmissionRow.submission_id.desc()
+                SubmissionRow.created_at.desc(),
+                SubmissionRow.recorded_at.desc(),
+                SubmissionRow.submission_id.desc(),
             )
         ).all()
         if exact.all or document_id in exact.document_ids
@@ -216,10 +221,45 @@ def visible_annotation_versions(
             else ref
             for ref in result
         ]
+        result = _with_editorial_corrections(conn, project_id, result, moves)
     if can(fresh, Action.BROWSE_VERSIONS, key) and may_read_proposals(
         conn, fresh, project_id, key, document_id
     ):
         result.extend(_proposal_refs(conn, project_id, document_id))
+    return result
+
+
+def _with_editorial_corrections(
+    conn: Connection, project_id: int, refs: list[VersionRef], moves: Any
+) -> list[VersionRef]:
+    """Issue 688: a version a lead's editorial correction made names when the
+    person submitted (as their own submission) and when it was corrected."""
+    from ontotator.application.annotation_editorial_corrections import (
+        editorial_root_times,
+        submission_editorial_corrections,
+    )
+
+    corrections = submission_editorial_corrections(
+        conn, project_id, [ref.id for ref in refs]
+    )
+    if not corrections:
+        return refs
+    roots = editorial_root_times(conn, project_id, corrections)
+    result = []
+    for ref in refs:
+        correction = corrections.get(ref.id)
+        if correction is None:
+            result.append(ref)
+            continue
+        update: dict[str, Any] = {"corrected_at": correction["corrected_at"]}
+        # An own version's created_at is the person's already (the copy keeps
+        # it); the lead's list reads recorded_at, the correction's time.
+        if ref.kind == "submission" and ref.id in roots:
+            root, at = roots[ref.id]
+            update["created_at"] = (
+                moves[root].first_recorded_at if root in moves else at
+            )
+        result.append(ref.model_copy(update=update))
     return result
 
 

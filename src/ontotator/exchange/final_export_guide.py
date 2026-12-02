@@ -39,6 +39,11 @@ INDEX_COLUMNS = (
     # proposals before the submission, "false" when not, empty when unknown.
     "proposals_seen_before",
     "proposals_seen_at",
+    # Issue 688: a lead's editorial correction of the submission (time, the
+    # lead's pseudonym, reason); empty when it was not corrected.
+    "corrected_at",
+    "corrected_by",
+    "correction_reason",
 )
 _ROW_ORDER = {
     "selected": 0,
@@ -118,6 +123,9 @@ def build_index_csv(
     submissions = {sub["submission_id"]: sub for sub in content["submissions"]}
     lines = {doc_id: number for number, doc_id in enumerate(documents, start=1)}
     recorded: Mapping[str, str] = payload.get("submission_recorded_at", {})
+    corrections: Mapping[str, Mapping[str, str]] = payload.get(
+        "submission_editorial_corrections", {}
+    )
     round_kinds: Mapping[str, str] = payload["round_kinds"]
     guideline_versions: Mapping[str, int] = content["guideline_versions"]
     codes = _warning_codes(payload)
@@ -137,6 +145,7 @@ def build_index_csv(
         sub = submissions[sid]
         variant = documents[document_id]["variant"] or {}
         seen, seen_at = proposals_seen(payload, sid)
+        correction = corrections.get(sid, {})
         return {
             "row_type": row_type,
             "case_id": case_id,
@@ -157,6 +166,9 @@ def build_index_csv(
             "guideline_version": str(guideline_versions.get(sid, "")),
             "proposals_seen_before": seen,
             "proposals_seen_at": seen_at,
+            "corrected_at": correction.get("corrected_at") or "",
+            "corrected_by": correction.get("corrected_by") or "",
+            "correction_reason": correction.get("reason") or "",
         }
 
     selected_index = {sid: index for index, sid in enumerate(selected_order)}
@@ -652,6 +664,22 @@ def build_readme(
             'the bundle then has "blind": false.',
             "- ",
             "  ",
+        ),
+        *(
+            _wrap(
+                "corrected_at, corrected_by and correction_reason in index.csv "
+                "name a formal editorial correction a lead made to a submitted "
+                "annotation (a mention boundary, a modifier linked to its text, "
+                "an exact duplicate removed): when, the lead's pseudonym and why. "
+                "The row's results are the corrected version; submitted_at stays "
+                "the time the author submitted. agreement.csv compares the "
+                "author's submission as submitted, before the correction. The "
+                "columns are empty for a submission no lead corrected.",
+                "- ",
+                "  ",
+            )
+            if payload.get("submission_editorial_corrections")
+            else []
         ),
         *(
             _wrap(

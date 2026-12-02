@@ -110,6 +110,11 @@ def _segments_overlap(a: Segment, b: Segment) -> bool:
     return a.start < b.end and a.end > b.start
 
 
+def _overlaps_or_touches(segment: Segment, start: int, end: int) -> bool:
+    """``segment`` shares text with [start, end) or begins/ends right at it."""
+    return segment.start <= end and segment.end >= start
+
+
 def _snippet(text: str, segments: Sequence[Segment]) -> str | None:
     if not segments:
         return None
@@ -285,6 +290,7 @@ class _Plan:
     updated_round_input_resolutions: list[Any]
     changed: bool
     preview_token: str
+    annotations: list[dict[str, Any]]
 
     @property
     def checks_passed(self) -> bool:
@@ -322,6 +328,8 @@ class _Plan:
             "allow_partial_words": self.allow_partial_words,
             "checks": self.checks,
             "changes": self.changes,
+            # Issue 688 follow-up: what operations can name, without text.
+            "annotations": self.annotations,
             "consequences": {
                 "final_selection_follows": self.final_selection is not None,
                 "agreement_unchanged": True,
@@ -609,6 +617,7 @@ class AnnotationEditorialCorrectionService:
         contiguous_violations: list[dict[str, Any]] = []
         word_boundary_violations: list[dict[str, Any]] = []
         modifier_overlap_violations: list[dict[str, Any]] = []
+        moved_span_violations: list[dict[str, Any]] = []
 
         span_edited: dict[str, str] = {}  # annotation_id -> resulting evidence_id
         evidence_copied_ids: set[str] = set()
@@ -626,13 +635,20 @@ class AnnotationEditorialCorrectionService:
             aid = op["annotation_id"]
             current = working_by_id.get(aid)
             if current is None:
+                valid_ids = list(working_order)
                 op_violations.append(
                     {
                         "index": index,
                         "op": kind,
                         "annotation_id": aid,
                         "code": "annotation_not_found",
-                        "message": f"Annotation '{aid}' was not found in the submission.",
+                        "valid_annotation_ids": valid_ids,
+                        "message": (
+                            f"Annotation '{aid}' was not found in the submission."
+                            " Its annotations are: "
+                            + (", ".join(valid_ids) if valid_ids else "none")
+                            + "."
+                        ),
                     }
                 )
                 continue
@@ -694,6 +710,36 @@ class AnnotationEditorialCorrectionService:
                         )
                         continue
                     target_ev = matched_ev[0]
+
+                # A boundary fix keeps the finding where it is: the new
+                # mention overlaps or touches the old one (from its first to
+                # its last segment). Moving a finding to another passage
+                # changes its content and belongs in a reopened task.
+                old_segments = target_ev.mention.segments
+                if old_segments:
+                    old_start = min(seg.start for seg in old_segments)
+                    old_end = max(seg.end for seg in old_segments)
+                    if not any(
+                        _overlaps_or_touches(seg, old_start, old_end) for seg in segs
+                    ):
+                        moved_span_violations.append(
+                            {
+                                "index": index,
+                                "op": kind,
+                                "annotation_id": aid,
+                                "evidence_id": target_ev.mention.evidence_id,
+                                "code": "span_moved",
+                                "old_span": {"start": old_start, "end": old_end},
+                                "segments": _segment_dicts(segs),
+                                "message": (
+                                    f"The new mention of '{aid}' neither overlaps nor"
+                                    f" touches its mention [{old_start}, {old_end})."
+                                    " Moving a finding to another passage is not a"
+                                    " formal correction: reopen the task instead."
+                                ),
+                            }
+                        )
+                        continue
 
                 # Copy-on-write if another remaining annotation shares this evidence_id.
                 old_ev_id = target_ev.mention.evidence_id
@@ -991,6 +1037,19 @@ class AnnotationEditorialCorrectionService:
                 "violations": word_boundary_violations,
             },
             {
+                "code": "span_stays_in_place",
+                "passed": not moved_span_violations,
+                "message": (
+                    "Every new mention overlaps or touches the mention it replaces."
+                    if not moved_span_violations
+                    else (
+                        f"{len(moved_span_violations)} mention(s) would move to"
+                        " another passage; reopen the task to move a finding."
+                    )
+                ),
+                "violations": moved_span_violations,
+            },
+            {
                 "code": "modifier_outside_term_span",
                 "passed": not modifier_overlap_violations,
                 "message": (
@@ -1271,6 +1330,7 @@ class AnnotationEditorialCorrectionService:
             updated_round_input_resolutions=updated_resolutions,
             changed=changed,
             preview_token=preview_token,
+            annotations=annotation_targets(submission),
         )
 
     def preview(
@@ -1395,7 +1455,9 @@ class AnnotationEditorialCorrectionService:
                 round_input_resolutions=plan.updated_round_input_resolutions,
                 checked_layer_ids=list(prev_sub.checked_layer_ids),
                 document_checked=prev_sub.document_checked,
-                created_at=now.isoformat(),
+                # The annotator's submission time stays theirs: the correction
+                # time is recorded in submission_editorial_corrections.
+                created_at=prev_sub.created_at,
             )
 
             Repository._insert_submission(
@@ -1476,7 +1538,6 @@ class AnnotationEditorialCorrectionService:
                     .values(
                         last_submission_id=new_submission_id,
                         workflow_revision=AssignmentRow.workflow_revision + 1,
-                        updated_at=now,
                     )
                 )
 
@@ -1678,6 +1739,76 @@ def submission_editorial_corrections(
             "operations_count": len(ops),
             "corrected_by": row["corrected_by"],
             "corrected_by_label": label,
+            "corrected_by_pseudonym": row["pseudonym"],
             "corrected_at": row["corrected_at"],
         }
     return result
+
+
+def annotation_targets(submission: Submission) -> list[dict[str, Any]]:
+    """What correction operations can name in ``submission``, without text.
+
+    Per annotation its ID, layer and term, each mention's ``evidence_id`` and
+    offsets, and each modifier with its offsets and whether it is linked to
+    text. Offsets and IDs are no document text, so a client without content
+    access can still pick the annotation to correct.
+    """
+    return [
+        {
+            "annotation_id": snap.annotation.annotation_id,
+            "layer_id": snap.annotation.layer_id,
+            "term_id": snap.annotation.term_id,
+            "mentions": [
+                {
+                    "evidence_id": ev.mention.evidence_id,
+                    "segments": _segment_dicts(ev.mention.segments),
+                }
+                for ev in snap.evidence
+            ],
+            "modifiers": [
+                {
+                    "term_id": mod.term_id,
+                    "segments": _segment_dicts(mod.segments),
+                    "linked": bool(mod.segments),
+                }
+                for mod in snap.annotation.modifiers
+            ],
+        }
+        for snap in submission.snapshots
+    ]
+
+
+def editorial_root_times(
+    conn: Connection,
+    pid: int,
+    submission_ids: Iterable[str],
+    column: Any = SubmissionRow.recorded_at,
+) -> dict[str, tuple[str, Any]]:
+    """Each editorially corrected submission among ``submission_ids`` -> the
+    annotator's own submission it stands for and that submission's time.
+
+    A corrected copy is the annotator's work: every view shows the time they
+    submitted it (``column``, ``recorded_at`` by default), and the correction
+    with its own time apart (``submission_editorial_corrections``).
+    """
+    wanted = set(submission_ids)
+    if not wanted:
+        return {}
+    roots = {
+        sid: root
+        for sid, root in editorial_correction_roots(conn, pid).items()
+        if sid in wanted
+    }
+    if not roots:
+        return {}
+    times = dict(
+        conn.execute(
+            select(SubmissionRow.submission_id, column).where(
+                SubmissionRow.project_id == pid,
+                SubmissionRow.submission_id.in_(sorted(set(roots.values()))),
+            )
+        )
+        .tuples()
+        .all()
+    )
+    return {sid: (root, times[root]) for sid, root in roots.items() if root in times}
