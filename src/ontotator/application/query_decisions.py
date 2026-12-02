@@ -83,7 +83,9 @@ def governing_review(
 
 
 def query_decisions(conn: Connection, project_id: int) -> dict[str, dict[str, Any]]:
-    """The lead's query decision per accepted version (document id)."""
+    """The lead's query decision per accepted version (document id): the
+    latest one, when a decision on a query of that version (it kept it as it
+    is) follows the decision that accepted it as the reviewer's text."""
     rows = conn.execute(
         select(
             QueryDecisionRow.accepted_document_id,
@@ -102,6 +104,8 @@ def query_decisions(conn: Connection, project_id: int) -> dict[str, dict[str, An
             TranslationReviewRow.id == QueryDecisionRow.review_id,
         )
         .where(QueryDecisionRow.project_id == project_id)
+        # Later rows overwrite earlier ones below: the latest decision wins.
+        .order_by(QueryDecisionRow.decided_at, QueryDecisionRow.id)
     ).mappings()
     return {row["accepted_document_id"]: dict(row) for row in rows}
 

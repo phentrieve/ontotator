@@ -32,6 +32,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A translation version accepted twice by query decisions (the reviewer's text taken as v2, then a query on v2 kept as it is) shows the later decision in the text card; before, either one could show.
+- After **Fix typos** saves, focus stays in the text card also when the refreshed card has already dropped **Edit the translation…** as the dialog closes (it fell to the page on a busy browser).
 - **Accept single submissions…** after the acceptance of main dada6b5c (#691):
   - The message with **Undo** after **Accept single submissions…** and **Change final…** stays until it is closed or used, as the Undo works once within an hour and has no other way back in the interface; the consequences step says so. After **Undo** (or **Dismiss**) from the message, focus goes to **More actions** instead of the page body (any toast now returns focus where it came from).
   - A text paused by a lead is skipped with its own reason `paused_by_lead` (*paused by a lead: release the text first*) in the API, the MCP tool and the dialog, instead of *other work on the text is still open or paused*. It stays skipped on purpose.
