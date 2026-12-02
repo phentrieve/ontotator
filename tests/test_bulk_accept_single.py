@@ -281,6 +281,7 @@ def test_skip_reasons_cover_all_blockers(env):
         "several_submissions": 1,
     }
     assert all(s["message"] for s in body["skipped"])
+    assert body["own_results_excluded"] is False
 
 
 def test_open_work_held_task_lead_pause_nothing_submitted_and_open_report(env):
@@ -343,7 +344,7 @@ def test_open_work_held_task_lead_pause_nothing_submitted_and_open_report(env):
     ready = _preview(env, rows=rows(("c1", "en")))
     assert ready["accept_count"] == 1
 
-    # Pause the text as lead -> skipped with open_work
+    # Pause the text as lead -> skipped with its own reason (acceptance of main dada6b5c)
     paused = env.lead.post(
         f"{BASE}/text-pauses/pause",
         json={"rows": rows(("c1", "en")), "preview": True, "reason": "Checking"},
@@ -357,7 +358,11 @@ def test_open_work_held_task_lead_pause_nothing_submitted_and_open_report(env):
             "reason": "Checking",
         },
     )
-    assert _skips(_preview(env, rows=rows(("c1", "en")))) == [("c1", "en", "open_work")]
+    paused_preview = _preview(env, rows=rows(("c1", "en")))
+    assert _skips(paused_preview) == [("c1", "en", "paused_by_lead")]
+    assert paused_preview["skipped"][0]["message"] == (
+        "Paused by a lead: release the text first."
+    )
 
 
 def test_own_result_is_skipped_when_project_forbids_it(env):
@@ -372,6 +377,8 @@ def test_own_result_is_skipped_when_project_forbids_it(env):
     body = _preview(env, rows=rows(("c1", "en"), ("c2", "en")))
     assert [t["case_id"] for t in body["accepted"]] == ["c2"]
     assert _skips(body) == [("c1", "en", "own_result")]
+    # The dialog names the exclusion in its rule (acceptance of main dada6b5c).
+    assert body["own_results_excluded"] is True
 
 
 def test_annotators_filter_by_username_and_pseudonym_and_unknown(env):

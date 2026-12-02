@@ -107,6 +107,8 @@
 .bulk-people ul { margin: 0; padding-inline-start: var(--space-4); }
 .bulk-group-detail,
 .bulk-group-texts { color: var(--text-muted); }
+/* Accept single submissions…: a withdrawn or older guideline version stands out in the breakdown. */
+.bulk-guideline-flag { color: var(--notice-warning-text); font-weight: var(--weight-strong); }
 
 /* Change mode… of one text (issue 683): vertical spacing and indented bullets inside the dialog column. */
 .mode-change-dialog { display: grid; gap: var(--space-2); }

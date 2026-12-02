@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { api, ApiError, type RowRefView } from "../api/client";
+import { api, ApiError, type AcceptSingleView, type RowRefView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { plural } from "../app/labels";
 import { Button, Checkbox, Dialog, InlineMessage } from "../ui";
 import { GroupLine } from "./BulkTaskDialog";
-import { finalApplyLabel, finalConsequences, finalCount, finalGroups, finalSummaryLabel, finalSummaryText, FINAL_TITLES, singleAuthors, singleGuidelinesText, SINGLE_UNREVIEWED_WARNING, type FinalAction, type FinalPreview } from "./bulkFinalModel";
+import { finalApplyLabel, finalConsequences, finalCount, finalGroups, finalSummaryLabel, finalSummaryText, FINAL_TITLES, guidelineBase, guidelineFlag, singleCurrentGuideline, singleRuleText, SINGLE_UNREVIEWED_WARNING, type FinalAction, type FinalPreview } from "./bulkFinalModel";
 
 export interface BulkFinalDialogProps {
   projectKey: string;
@@ -17,6 +17,23 @@ export interface BulkFinalDialogProps {
 }
 
 const CHECKING = "Checking the selected texts…";
+
+/**
+ * "By guideline version: Guidelines 2.0 (v2): 5, Guidelines 1.0 (v1) (withdrawn): 2", inside the accept group so it
+ * is read with what becomes final; "(withdrawn)" and "(older)" are emphasised.
+ */
+function GuidelineBreakdown({ data }: { data: AcceptSingleView }): JSX.Element | null {
+  const list = data.by_guideline_version ?? [];
+  if (!list.length) return null;
+  return <p className="bulk-group-breakdown"><span className="bulk-group-detail">By guideline version: </span>
+    {list.map((entry, index) => {
+      const flag = guidelineFlag(entry);
+      return <span key={`${entry.version ?? "none"}-${index}`}>{index > 0 && ", "}{guidelineBase(entry)}
+        {flag && <> <strong className="bulk-guideline-flag">({flag})</strong></>}: {entry.count}</span>;
+    })}
+    <span className="bulk-group-detail">{singleCurrentGuideline(data)}</span>
+  </p>;
+}
 const STALE = "The texts changed since the preview. Check the new preview.";
 
 /**
@@ -41,6 +58,8 @@ export function BulkFinalDialog({ projectKey, action, rows, onClose, onApplied }
   const [notice, setNotice] = useState<string | null>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // The consequences step opens on its "I understand" checkbox, the one thing to do there (acceptance of main dada6b5c).
+  useEffect(() => { if (confirming) document.getElementById(`${ids}-understood`)?.focus(); }, [confirming, ids]);
 
   const rowsKey = JSON.stringify(rows);
   const send = async (body: { preview: true } | { preview_token: string }, signal?: AbortSignal): Promise<FinalPreview> => {
@@ -101,18 +120,15 @@ export function BulkFinalDialog({ projectKey, action, rows, onClose, onApplied }
       {!confirming && (action === "accept"
         ? <p className="bulk-rule"><strong>Rule:</strong> a text without a final result gets one when at least two annotations are submitted, nothing else is open on it and all findings agree in full.</p>
         : action === "accept_single"
-          ? <p className="bulk-rule"><strong>Rule:</strong> a text without a final result gets its only submission on the current version when annotation is planned, no problem report is open, no work is open or paused, and it is not a consolidation.</p>
+          ? <p className="bulk-rule"><strong>Rule:</strong> {singleRuleText(preview?.action === "accept_single" && preview.data.own_results_excluded === true)}</p>
           : <p className="bulk-rule"><strong>Rule:</strong> a text&apos;s final result is replaced by its newest submission on the current version when that was submitted after the final result was chosen and is a consolidation, the only submission, or an annotation that agrees in full with the others.</p>)}
       {!confirming && preview?.action === "accept_single" && count > 0 && <InlineMessage tone="warning">{SINGLE_UNREVIEWED_WARNING}</InlineMessage>}
       {!preview && previewError === undefined && <p className="field-hint">{CHECKING}</p>}
       {previewError !== undefined && <><ErrorNotice error={previewError} /><Button size="sm" onClick={() => setReload(value => value + 1)}>Retry</Button></>}
       {preview && groups.length > 0 && <ul className="bulk-groups" aria-label="Preview">
-        {groups.filter(group => !confirming || group.tone === "change").map(group => <GroupLine key={group.id} group={group} id={`${ids}-${group.id}`} />)}
+        {groups.filter(group => !confirming || group.tone === "change").map(group => <GroupLine key={group.id} group={group} id={`${ids}-${group.id}`}
+          extra={!confirming && group.id === "accept-single" && preview.action === "accept_single" ? <GuidelineBreakdown data={preview.data} /> : undefined} />)}
       </ul>}
-      {!confirming && preview?.action === "accept_single" && count > 0 && <div className="bulk-single-breakdown">
-        {(preview.data.by_annotator?.length ?? 0) > 0 && <p className="field-hint"><strong>By annotator:</strong> {singleAuthors(preview.data.by_annotator ?? [])}</p>}
-        {(preview.data.by_guideline_version?.length ?? 0) > 0 && <p className="field-hint"><strong>By guideline version:</strong> {singleGuidelinesText(preview.data)}</p>}
-      </div>}
       {preview && <p className="work-plan-summary" aria-live="polite"><strong>{finalSummaryLabel(action)}</strong> {finalSummaryText(preview, rows.length)}</p>}
       {confirming && preview && <div className="work-plan-confirm">
         <div className="work-plan-warning">

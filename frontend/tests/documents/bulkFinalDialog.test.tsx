@@ -3,7 +3,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, ApiError, type AcceptAgreeingView, type AcceptSingleView, type BulkChangeFinalUndoView, type BulkChangeFinalView, type BulkTaskActionView, type SelectionSummary } from "../../src/api/client";
 import { BulkFinalDialog } from "../../src/documents/BulkFinalDialog";
-import { finalAppliedText, finalConsequences, finalGroups, finalSummaryText, finalUnavailableReason, finalUndoneText, finalUndoRefusal, singleGuidelinesText, taskUndoRefusal } from "../../src/documents/bulkFinalModel";
+import { finalAppliedText, finalConsequences, finalGroups, finalSummaryText, finalUnavailableReason, finalUndoneText, finalUndoRefusal, singleGuidelinesText, singleRuleText, taskUndoRefusal } from "../../src/documents/bulkFinalModel";
 import { SelectionBar } from "../../src/documents/SelectionBar";
 import { Toast, useToast } from "../../src/ui";
 
@@ -55,6 +55,7 @@ function acceptSinglePreview(overrides: Partial<AcceptSingleView> = {}): AcceptS
     accept_count: accepted.length,
     skipped_count: skipped.length,
     skipped_by_reason: {},
+    own_results_excluded: false,
     by_annotator: [
       { person: { ...tom, username: "tom" }, annotator_id: "ann-1", count: 1 },
       { person: { ...roe, username: "roe" }, annotator_id: "ann-2", count: 1 },
@@ -95,7 +96,7 @@ it("groups Change final… by the kind of the new result, with people, and the s
     "change: Use the newest consolidation for 1 text · R. Roe 1",
     "change: Use the newest annotation for 4 texts · Tom Reis 3, R. Roe 1",
     "skip: Skip 1 text · the final result already is the newest submission",
-    "skip: Skip 2 texts · no final result yet: use Accept agreeing results… or the text card",
+    "skip: Skip 2 texts · no final result yet: use Accept agreeing results…, Accept single submissions… for a text with one submission, or the text card",
     "skip: Skip 1 text · submissions differ: compare or consolidate first",
   ]);
   expect(groups[1].texts).toEqual(["EN100023 en", "EN100024 en", "EN100025 en", "EN100026 en"]);
@@ -124,7 +125,7 @@ it("the consequences say how to go back: Undo in the message for Change final…
   expect(lines[0]).toBe("5 texts get the newest submission as final result. The earlier final result stays in each text's history.");
   expect(lines).toHaveLength(3);
   expect(lines.some(line => line.includes("without comparing"))).toBe(false);
-  expect(lines.at(-1)).toBe("Undo in the message brings the earlier final results back while nothing else changed on the texts.");
+  expect(lines.at(-1)).toBe("Undo in the message that follows brings the earlier final results back while nothing else changed on the texts. The message stays until you close it; Undo works once, within an hour.");
   expect(finalConsequences({ action: "accept", data: acceptPreview() }).at(-1)).toBe("This cannot be undone here; use Withdraw final… or Change final… in a text card.");
 });
 
@@ -245,12 +246,12 @@ it("Accept agreeing results… sends the selection and names why nothing can be 
 
 const summary: SelectionSummary = { cases: 8, steps: [], skipped: {}, common: null, not_shown: 0 };
 
-function Harness() {
+function Harness({ durationMs }: { durationMs?: number } = {}) {
   const [keys] = useState<ReadonlySet<string>>(new Set(rows.map(row => `${row.case_id}:${row.language}`)));
   const { toast, show, dismiss } = useToast();
   return <div>
     <SelectionBar projectKey="p" keys={keys} filters={{}} onClear={vi.fn()} onAssign={vi.fn()} showToast={show} onAnnounce={vi.fn()} onChanged={vi.fn()} />
-    <Toast toast={toast} onDismiss={dismiss} />
+    <Toast toast={toast} onDismiss={dismiss} durationMs={durationMs} />
   </div>;
 }
 
@@ -333,7 +334,7 @@ it("Accept single submissions… groups results, shows unreviewed warning and br
   expect(finalUnavailableReason({ action: "accept_single", data: acceptSinglePreview({ accepted: [], accept_count: 0, skipped: [skip("a", "has_final")], skipped_count: 1, skipped_by_reason: { has_final: 1 } }) }, 1))
     .toBe("The selected text already has a final result: use Change final….");
   expect(finalUnavailableReason({ action: "accept_single", data: acceptSinglePreview({ accepted: [], accept_count: 0, skipped: [skip("a", "nothing_submitted")], skipped_count: 1, skipped_by_reason: { nothing_submitted: 1 } }) }, 1))
-    .toBe("The selected text has no single ready submission.");
+    .toBe("Nothing is submitted on the current version of the selected text.");
   expect(finalUndoneText(undoView({ restore_count: 2, exports_since: 1 }), undefined, true))
     .toBe("The final results of 2 texts were taken back. 1 final export made meanwhile stays as it is, with the accepted results.");
 
@@ -346,24 +347,66 @@ it("Accept single submissions… groups results, shows unreviewed warning and br
       { case_id: "EN100029", language: "en", document_id: null, submission_id: null, version: null, from_document_id: "d29", from_submission_id: "s29", from_version: 1, selected_by: null, selected_at: null },
     ],
   }));
-  render(<Harness />);
+  // A short message time: the message with Undo must outlast it (acceptance of main dada6b5c).
+  render(<Harness durationMs={20} />);
   await waitFor(() => expect(api.acceptSingle).toHaveBeenCalledWith("p", { rows, preview: true, summary_only: true }, expect.any(AbortSignal)));
   fireEvent.click(screen.getByRole("button", { name: "More actions" }));
   fireEvent.click(within(screen.getByRole("menu", { name: "More actions" })).getByRole("menuitem", { name: "Accept single submissions…" }));
   const dialog = await screen.findByRole("dialog", { name: "Accept single submissions: 8 texts" });
   expect(await within(dialog).findByText(/These submissions are unreviewed/)).toBeTruthy();
-  expect(within(dialog).getByText("By annotator:").parentElement?.textContent).toBe("By annotator: Tom Reis 1, R. Roe 1");
-  expect(within(dialog).getByText("By guideline version:").parentElement?.textContent).toContain("Guidelines 1.0 (v1) (withdrawn): 1");
-  const apply = within(dialog).getByRole("button", { name: "Accept 2 single submissions" });
+  // The annotators are named once, in the accept group; the guideline versions follow right below in that group.
+  expect(within(dialog).queryByText("By annotator:")).toBeNull();
+  const breakdown = within(dialog).getByText("By guideline version:").closest("li");
+  expect(breakdown?.textContent).toContain("Accept the only submission of 2 texts");
+  expect(breakdown?.textContent).toContain("Guidelines 1.0 (v1) (withdrawn): 1");
+  expect(within(breakdown as HTMLElement).getByText("(withdrawn)").tagName).toBe("STRONG");
+  const apply = within(dialog).getByRole("button", { name: "Accept 2 texts" });
   fireEvent.click(apply);
   expect(within(dialog).getByText("What happens")).toBeTruthy();
   expect(within(dialog).getByText(/without a second annotation or consolidation/)).toBeTruthy();
+  expect(within(dialog).getByText(/2 texts get their only submission/)).toBeTruthy();
+  // The consequences step starts on the checkbox it asks for.
+  await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText("I understand")));
   fireEvent.click(within(dialog).getByLabelText("I understand"));
   vi.mocked(api.acceptSingle).mockResolvedValueOnce(acceptSinglePreview({ applied: true, undo: { id: 55, expires_at: "2026-11-17T12:00:00Z" } }));
   fireEvent.click(apply);
   expect(await screen.findByText("Accepted the only submissions of 2 texts.")).toBeTruthy();
   expect(api.acceptSingle).toHaveBeenLastCalledWith("p", { rows, preview_token: "sha256:s" }, undefined);
-  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await new Promise(resolve => setTimeout(resolve, 60));
+  const undoButton = screen.getByRole("button", { name: "Undo" });
+  undoButton.focus();
+  fireEvent.click(undoButton);
   expect(await screen.findByText("The final results of 2 texts were taken back.")).toBeTruthy();
   expect(undo).toHaveBeenCalledWith("p", 55);
+  // The focused Undo closed with its message: focus is on More actions, not on the page body.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "More actions" })));
+});
+
+it("Accept single submissions… names a lead's pause, the own-work rule and one shared reason in the menu", () => {
+  const none = (reason: string, count = 1) => acceptSinglePreview({
+    accepted: [], accept_count: 0, skipped: Array.from({ length: count }, (_, index) => skip(`c${index}`, reason as "has_final")), skipped_count: count, skipped_by_reason: { [reason]: count },
+  });
+  expect(finalGroups({ action: "accept_single", data: none("paused_by_lead") }).map(group => group.detail)).toEqual(["paused by a lead: release the text first"]);
+  expect(finalUnavailableReason({ action: "accept_single", data: none("paused_by_lead") }, 1)).toBe("The selected text is paused by a lead: release it first.");
+  expect(finalUnavailableReason({ action: "accept_single", data: none("paused_by_lead", 2) }, 2)).toBe("The selected texts are paused by a lead: release them first.");
+  expect(finalUnavailableReason({ action: "accept_single", data: none("own_result") }, 1)).toBe("The only submission of the selected text is your own: another lead must choose it.");
+  expect(finalSummaryText({ action: "accept_single", data: none("own_result") }, 1)).toBe("The only submission of the selected text is your own: another lead must choose it.");
+  // Different reasons: the general sentence.
+  const mixed = acceptSinglePreview({ accepted: [], accept_count: 0, skipped: [skip("a", "own_result"), skip("b", "open_report")], skipped_count: 2, skipped_by_reason: { own_result: 1, open_report: 1 } });
+  expect(finalUnavailableReason({ action: "accept_single", data: mixed }, 2)).toBe("No selected text has a single ready submission.");
+  expect(singleRuleText(false)).not.toContain("own");
+  expect(singleRuleText(true)).toContain("Your own submissions are left out: in this project another lead must choose them.");
+  expect(finalConsequences({ action: "accept_single", data: acceptSinglePreview({ accepted: [acceptSinglePreview().accepted[0]], accept_count: 1 }) })[0])
+    .toBe("1 text gets its only submission as final result, without a second annotation or consolidation.");
+  // The other bulk final actions point to it for a text with one submission.
+  expect(finalGroups({ action: "accept", data: acceptPreview({ skipped: [skip("x", "fewer_than_two")] }) })[1].detail)
+    .toBe("only one submission, nothing to compare: use Accept single submissions…");
+});
+
+it("Accept single submissions… names the own-work exclusion in its rule when the project sets it", async () => {
+  vi.mocked(api.acceptSingle).mockResolvedValue(acceptSinglePreview({ own_results_excluded: true }));
+  render(<BulkFinalDialog projectKey="p" action="accept_single" rows={rows} onClose={vi.fn()} onApplied={vi.fn()} />);
+  const dialog = await screen.findByRole("dialog", { name: "Accept single submissions: 8 texts" });
+  await within(dialog).findByText("Accept the only submission of 2 texts");
+  expect(within(dialog).getByText("Rule:").parentElement?.textContent).toContain("Your own submissions are left out");
 });

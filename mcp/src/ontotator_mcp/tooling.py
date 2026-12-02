@@ -93,6 +93,9 @@ TOOL_MESSAGES: dict[str, str] = {
         " (list_problem_reports, act_on_problem_report)."
     ),
     "consolidation": ("The text has a consolidation; accept it with set_final_result."),
+    "fewer_than_two": (
+        "Only one submission, nothing to compare: use accept_single_submissions."
+    ),
     "several_submissions": (
         "More than one submission on the current version: use"
         " accept_agreeing_texts, set_final_result or start_consolidation."

@@ -87,7 +87,7 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
     await expect(groups.nth(1)).toContainText("EN100024 en");
     await expect(groups.nth(2)).toContainText("Skip 1 text · the final result already is the newest submission");
     await expect(groups.nth(3)).toContainText("Skip 1 text · other work on the text is still open");
-    await expect(groups.nth(4)).toContainText("Skip 3 texts · no final result yet: use Accept agreeing results… or the text card");
+    await expect(groups.nth(4)).toContainText("Skip 3 texts · no final result yet: use Accept agreeing results…, Accept single submissions… for a text with one submission, or the text card");
     await expect(dialog.locator(".work-plan-summary")).toHaveText("Will change: the final result of 2 texts");
     expect(await noHorizontalScroll(page)).toBe(true);
     await shot(page, `336-change-final-dialog-after${suffix}`);
@@ -96,7 +96,9 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
     await apply.click();
     await expect(dialog.getByText("What happens")).toBeVisible();
     await expect(dialog.getByText("without comparing")).toHaveCount(0);
-    await expect(dialog.getByText("Undo in the message brings the earlier final results back while nothing else changed on the texts.")).toBeVisible();
+    await expect(dialog.getByText("Undo in the message that follows brings the earlier final results back while nothing else changed on the texts. The message stays until you close it; Undo works once, within an hour.")).toBeVisible();
+    // The consequences step starts on the checkbox it asks for (acceptance of main dada6b5c).
+    await expect(dialog.getByLabel("I understand")).toBeFocused();
     await expect(apply).toHaveAttribute("aria-disabled", "true");
     await dialog.getByLabel("I understand").check();
     await expect(apply).not.toHaveAttribute("aria-disabled", "true");
@@ -112,9 +114,14 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
     expect(await noHorizontalScroll(page)).toBe(true);
     await shot(page, `336-change-final-toast-after${suffix}`);
 
-    // Undo: both texts have their earlier final result again, so the change is offered again.
-    await undo.click();
+    // Undo: both texts have their earlier final result again, so the change is offered again. The message stayed
+    // (it closes only when used or dismissed), and focus goes to More actions, not to the page body.
+    await page.waitForTimeout(10_500);
+    await expect(undo).toBeVisible();
+    await undo.focus();
+    await page.keyboard.press("Enter");
     await expect(toast).toContainText("The earlier final results of 2 texts are back.");
+    await expect(more).toBeFocused();
     await expect(toast.getByRole("button", { name: "Undo" })).toHaveCount(0);
     await expect(bar).toContainText("8 texts in 8 cases selected");
     expect(await noHorizontalScroll(page)).toBe(true);
@@ -141,7 +148,7 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
     await expect(acceptGroups).toHaveCount(3);
     await expect(acceptGroups.nth(0)).toContainText("Accept the result of 2 texts · all annotations agree in full");
     await expect(acceptGroups.nth(0)).toContainText("EN100027 en, EN100028 en");
-    await expect(acceptGroups.nth(1)).toContainText("Skip 1 text · fewer than two submissions to compare");
+    await expect(acceptGroups.nth(1)).toContainText("Skip 1 text · only one submission, nothing to compare: use Accept single submissions…");
     await expect(acceptGroups.nth(2)).toContainText("Keep 5 final results · already final: use Change final… for them");
     await expect(accept.locator(".work-plan-summary")).toHaveText("Will become final: 2 texts");
     expect(await noHorizontalScroll(page)).toBe(true);

@@ -162,6 +162,16 @@ async def test_the_selection_of_accept_agreeing_texts(
     assert some["selection"] == "1 case (case_ids) of project 'p'"
 
 
+@pytest.mark.parametrize("tool", ["accept_agreeing_texts", "accept_single_submissions"])
+async def test_an_empty_case_ids_list_is_refused_not_read_as_all_texts(
+    tool: str, fake: FakeApi, mcp_client: Client
+) -> None:
+    """``case_ids: []`` was labelled 'all texts of project' (acceptance of main dada6b5c)."""
+    with pytest.raises(ToolFailed):
+        await call(mcp_client, tool, {"project": "p", "case_ids": []})
+    assert fake.calls == []
+
+
 BULK_TOOLS: list[tuple[str, str, str, dict[str, Any]]] = [
     (
         "reopen_texts",

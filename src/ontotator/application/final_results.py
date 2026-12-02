@@ -122,7 +122,8 @@ AGREEING_SKIPS = {
     "not_ready": "The text is not ready for a final result: nothing is"
     " submitted on its current version, or an earlier step is open.",
     "not_in_plan": "Annotation is off for this text in the work plan.",
-    "fewer_than_two": "Fewer than two submissions to compare.",
+    "fewer_than_two": "Only one submission, nothing to compare: use Accept"
+    " single submissions….",
     "consolidation": "The text has a consolidation; accept it on Documents.",
     # Also when only the caller's own submission would match and the project
     # does not let them accept their own work.
@@ -134,8 +135,9 @@ AGREEING_SKIPS = {
 # Why bulk Change final… leaves a text as it is (issue 336, step 2), with the
 # words the dialog and the MCP tool show.
 CHANGE_SKIPS = {
-    "no_final": "No final result yet: use Accept agreeing results… or choose"
-    " one in the text card.",
+    "no_final": "No final result yet: use Accept agreeing results…, Accept"
+    " single submissions… for a text with one submission, or choose one in the"
+    " text card.",
     "open_task": "Other work on the text is still open.",
     "nothing_submitted": "Nothing is submitted on the current version of the text.",
     "already_newest": "The final result is already the newest submission.",
@@ -152,6 +154,9 @@ SINGLE_SKIPS = {
     "has_final": "Already has a final result: use Change final… to replace it.",
     "not_in_plan": "Annotation is off for this text in the work plan.",
     "open_report": "An open problem report is on this text; decide it first.",
+    # A lead paused the text (#691 acceptance): skipped on purpose, as an
+    # unreviewed bulk accept should not reach past a lead's pause.
+    "paused_by_lead": "Paused by a lead: release the text first.",
     "open_work": "Other work on the text is still open or paused.",
     "nothing_submitted": "Nothing is submitted on the current version of the text.",
     "consolidation": "The text has a consolidation; accept it on Documents.",
@@ -953,7 +958,9 @@ class FinalResultService:
                 skipped.append(ref | {"reason": "not_in_plan"})
             elif any(r["state"] == "open" for r in row["problem_reports"]):
                 skipped.append(ref | {"reason": "open_report"})
-            elif row["lead_pause"] is not None or any(
+            elif row["lead_pause"] is not None:
+                skipped.append(ref | {"reason": "paused_by_lead"})
+            elif any(
                 (item["status"] != "submitted" or item["held"])
                 and item.get("moved_to_version") is None
                 for item in row["work"]
@@ -1059,6 +1066,7 @@ class FinalResultService:
             "skipped_by_reason": dict(
                 sorted(Counter(item["reason"] for item in skipped).items())
             ),
+            "own_results_excluded": bool(facts.adjudicator_not_annotator),
             "by_annotator": [],
             "by_guideline_version": [],
             "current_guideline_version": None,

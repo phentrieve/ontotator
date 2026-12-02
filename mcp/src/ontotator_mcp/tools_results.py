@@ -148,7 +148,8 @@ def register_results(server: MCPServer, api: OntotatorClient) -> None:
     async def accept_agreeing_texts(
         project: Project,
         case_ids: Annotated[
-            list[str] | None, Field(description="Only these cases; None: all.")
+            list[str] | None,
+            Field(min_length=1, description="Only these cases; None: all."),
         ] = None,
         confirm: Annotated[
             bool, Field(description="False: dry run. True: accept the listed texts.")
@@ -243,6 +244,7 @@ def register_results(server: MCPServer, api: OntotatorClient) -> None:
         case_ids: Annotated[
             list[str] | None,
             Field(
+                min_length=1,
                 max_length=10000,
                 description=(
                     "Only these cases; not together with texts. None with"
@@ -281,8 +283,9 @@ def register_results(server: MCPServer, api: OntotatorClient) -> None:
 
         For single-annotation workflows (e.g. annotations_per_text = 1): each
         qualifying text has no final result, has annotation planned, has no
-        open problem report and no open or paused work, and has exactly one
-        eligible submission on its current version (not a consolidation, and
+        open problem report and no open or paused work (a text a lead paused
+        is skipped as 'paused_by_lead': release_texts first), and has exactly
+        one eligible submission on its current version (not a consolidation, and
         not your own when the project forbids choosing your own result).
         These submissions are unreviewed (no second annotator or
         consolidation checked them): the dry run reports counts by annotator
