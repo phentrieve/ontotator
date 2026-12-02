@@ -251,3 +251,30 @@ it("the waiting toast is hidden by a style rule, not removed", () => {
   const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../src/styles/components.css"), "utf8");
   expect(css).toMatch(/\.ui-toast-region\[data-behind-dialog\] > \.ui-toast \{ visibility: hidden; \}/);
 });
+it("moves focus on when a focused Undo or Dismiss closes the toast, instead of dropping it to the page body", () => {
+  function FocusHost({ target }: { target?: boolean }) {
+    const { toast, show, dismiss } = useToast();
+    return <><button onClick={() => show({ message: "Changed", actionLabel: "Undo", undo: true, onAction: () => undefined, persist: true, ...(target ? { returnFocus: () => document.getElementById("menu") } : {}) })}>open</button>
+      <button id="menu">More actions</button>
+      <Toast toast={toast} onDismiss={dismiss} /></>;
+  }
+  // With a target: there.
+  render(<FocusHost target />);
+  fireEvent.click(screen.getByText("open"));
+  let undo = screen.getByRole("button", { name: "Undo" });
+  undo.focus();
+  fireEvent.click(undo);
+  act(() => { vi.advanceTimersByTime(50); });
+  expect(document.activeElement?.id).toBe("menu");
+  cleanup();
+  // Without one: back where focus came from.
+  render(<FocusHost />);
+  const opener = screen.getByText("open");
+  opener.focus();
+  fireEvent.click(opener);
+  undo = screen.getByRole("button", { name: "Undo" });
+  undo.focus();
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  act(() => { vi.advanceTimersByTime(50); });
+  expect(document.activeElement).toBe(opener);
+});

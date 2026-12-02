@@ -5018,7 +5018,7 @@
           "final-results"
         ],
         "summary": "Accept Single",
-        "description": "Accept the only submission of texts without a final result (#687).\n\n``preview: true`` lists the qualifying texts, a breakdown by annotator\nand guideline version, every skipped text with the reason it is left out\n(``has_final``, ``not_in_plan``, ``open_report``, ``open_work``,\n``nothing_submitted``, ``consolidation``, ``several_submissions``,\n``own_result``, ``other_annotator``) and a ``preview_token``. Applying\nsends that token: all listed texts become final, or none (409\n``PREVIEW_STALE`` with a fresh ``preview`` in the details when anything\nchanged). Each text is audited like a single selection\n(``via: bulk_accept_single``). An applied action returns ``undo``;\n``final-selections/bulk-change/undo`` takes its ``id`` and removes the\nfinal results again while nothing else changed on the texts.",
+        "description": "Accept the only submission of texts without a final result (#687).\n\n``preview: true`` lists the qualifying texts, a breakdown by annotator\nand guideline version, every skipped text with the reason it is left out\n(``has_final``, ``not_in_plan``, ``open_report``, ``paused_by_lead``,\n``open_work``, ``nothing_submitted``, ``consolidation``, ``several_submissions``,\n``own_result``, ``other_annotator``) and a ``preview_token``. Applying\nsends that token: all listed texts become final, or none (409\n``PREVIEW_STALE`` with a fresh ``preview`` in the details when anything\nchanged). Each text is audited like a single selection\n(``via: bulk_accept_single``). An applied action returns ``undo``;\n``final-selections/bulk-change/undo`` takes its ``id`` and removes the\nfinal results again while nothing else changed on the texts.",
         "operationId": "accept_single_api_v1_projects__key__final_selections_accept_single_post",
         "parameters": [
           {
@@ -12904,6 +12904,11 @@
             },
             "type": "object",
             "title": "Skipped By Reason"
+          },
+          "own_results_excluded": {
+            "type": "boolean",
+            "title": "Own Results Excluded",
+            "default": false
           },
           "by_annotator": {
             "items": {
@@ -34093,6 +34098,7 @@
               "has_final",
               "not_in_plan",
               "open_report",
+              "paused_by_lead",
               "open_work",
               "nothing_submitted",
               "consolidation",

@@ -269,6 +269,7 @@ class SingleSubmissionSkip(BaseModel):
         "has_final",
         "not_in_plan",
         "open_report",
+        "paused_by_lead",
         "open_work",
         "nothing_submitted",
         "consolidation",
@@ -311,6 +312,9 @@ class AcceptSingleView(BaseModel):
     skipped_count: int
     # reason -> number of skipped texts (also with ``summary_only``).
     skipped_by_reason: dict[str, int]
+    # True when the project does not let a lead choose their own result:
+    # the caller's only submission is skipped (``own_result``).
+    own_results_excluded: bool = False
     # Breakdown of qualifying texts by annotator and by guideline version.
     by_annotator: list[SingleAnnotatorCount] = Field(default_factory=list)
     by_guideline_version: list[SingleGuidelineCount] = Field(default_factory=list)
@@ -603,8 +607,8 @@ def accept_single(
 
     ``preview: true`` lists the qualifying texts, a breakdown by annotator
     and guideline version, every skipped text with the reason it is left out
-    (``has_final``, ``not_in_plan``, ``open_report``, ``open_work``,
-    ``nothing_submitted``, ``consolidation``, ``several_submissions``,
+    (``has_final``, ``not_in_plan``, ``open_report``, ``paused_by_lead``,
+    ``open_work``, ``nothing_submitted``, ``consolidation``, ``several_submissions``,
     ``own_result``, ``other_annotator``) and a ``preview_token``. Applying
     sends that token: all listed texts become final, or none (409
     ``PREVIEW_STALE`` with a fresh ``preview`` in the details when anything

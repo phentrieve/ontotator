@@ -32,6 +32,13 @@ export const FINAL_TITLES: Readonly<Record<FinalAction, string>> = {
 export const SINGLE_UNREVIEWED_WARNING =
   "These submissions are unreviewed: each text has only one annotation and was not checked by a second annotator or a consolidation.";
 
+/**
+ * The consequences step's Undo line: the message after the action stays until it is closed or used, and its Undo
+ * works once within an hour (acceptance of main dada6b5c: the message used to close after 10 seconds).
+ */
+const UNDO_LINE = (what: string): string =>
+  `Undo in the message that follows ${what} while nothing else changed on the texts. The message stays until you close it; Undo works once, within an hour.`;
+
 const textsOf = (items: readonly { case_id: string; language: string }[]): string[] => [...new Set(items.map(item => textLabel(item)))];
 
 /** Why "Accept agreeing results…" leaves a text out: the words after the dot. */
@@ -39,7 +46,7 @@ const ACCEPT_SKIPS: Readonly<Record<string, string>> = {
   open_task: "other work on the text is still open",
   not_ready: "nothing submitted on the current version, or an earlier step is open",
   not_in_plan: "annotation is off in the work plan",
-  fewer_than_two: "fewer than two submissions to compare",
+  fewer_than_two: "only one submission, nothing to compare: use Accept single submissions…",
   consolidation: "has a consolidation: accept it in the text card",
   differ: "the results differ: consolidate or choose in the text card",
 };
@@ -49,6 +56,7 @@ const SINGLE_SKIPS: Readonly<Record<string, string>> = {
   has_final: "already final: use Change final… for them",
   not_in_plan: "annotation is off in the work plan",
   open_report: "has an open problem report: decide it first",
+  paused_by_lead: "paused by a lead: release the text first",
   open_work: "other work on the text is still open or paused",
   nothing_submitted: "nothing submitted on the current version",
   consolidation: "has a consolidation: accept it in the text card",
@@ -59,7 +67,7 @@ const SINGLE_SKIPS: Readonly<Record<string, string>> = {
 
 /** Why "Change final…" leaves a text as it is. */
 const CHANGE_SKIPS: Readonly<Record<string, string>> = {
-  no_final: "no final result yet: use Accept agreeing results… or the text card",
+  no_final: "no final result yet: use Accept agreeing results…, Accept single submissions… for a text with one submission, or the text card",
   open_task: "other work on the text is still open",
   nothing_submitted: "nothing submitted on the current version",
   already_newest: "the final result already is the newest submission",
@@ -95,29 +103,37 @@ export function singleAuthors(items: NonNullable<AcceptSingleView["by_annotator"
 
 /** Format one guideline version entry: "Guidelines 2.0 (v2)", "Guidelines v1 (older)", or "No guideline version". */
 export function formatGuidelineVersion(entry: { version?: number | null; label?: string | null; withdrawn?: boolean; outdated?: boolean }): string {
-  const base = entry.version == null
-    ? "No guideline version"
-    : entry.label
-      ? `Guidelines ${entry.label} (v${entry.version})`
-      : `Guidelines v${entry.version}`;
-  if (entry.withdrawn) return `${base} (withdrawn)`;
-  if (entry.outdated) return `${base} (older)`;
-  return base;
+  const flag = guidelineFlag(entry);
+  return flag ? `${guidelineBase(entry)} (${flag})` : guidelineBase(entry);
+}
+
+/** "Guidelines 2.0 (v2)", "Guideline 2026-12 (v2)" (a label that already says it is not prefixed again), "Guidelines v1". */
+export function guidelineBase(entry: { version?: number | null; label?: string | null }): string {
+  if (entry.version == null) return "No guideline version";
+  if (!entry.label) return `Guidelines v${entry.version}`;
+  return /^guidelines?\b/i.test(entry.label) ? `${entry.label} (v${entry.version})` : `Guidelines ${entry.label} (v${entry.version})`;
+}
+
+/** "withdrawn" or "older": a guideline version the dialog emphasises; null for the current one. */
+export function guidelineFlag(entry: { withdrawn?: boolean; outdated?: boolean }): "withdrawn" | "older" | null {
+  return entry.withdrawn ? "withdrawn" : entry.outdated ? "older" : null;
+}
+
+/** " (current: 2.0 (v2))" after a breakdown that names an older or withdrawn version; "" otherwise. */
+export function singleCurrentGuideline(data: Pick<AcceptSingleView, "by_guideline_version" | "current_guideline_version" | "current_guideline_label">): string {
+  const hasOlder = (data.by_guideline_version ?? []).some(entry => entry.outdated || entry.withdrawn);
+  if (!hasOlder || data.current_guideline_version == null) return "";
+  const current = data.current_guideline_label
+    ? `${data.current_guideline_label} (v${data.current_guideline_version})`
+    : `v${data.current_guideline_version}`;
+  return ` (current: ${current})`;
 }
 
 /** "Guidelines 2.0 (v2): 5, Guidelines 1.0 (v1) (withdrawn): 2". */
 export function singleGuidelinesText(data: Pick<AcceptSingleView, "by_guideline_version" | "current_guideline_version" | "current_guideline_label">): string {
   const list = data.by_guideline_version ?? [];
   if (!list.length) return "";
-  const parts = list.map(entry => `${formatGuidelineVersion(entry)}: ${entry.count}`);
-  const hasOlder = list.some(entry => entry.outdated || entry.withdrawn);
-  if (hasOlder && data.current_guideline_version != null) {
-    const current = data.current_guideline_label
-      ? `${data.current_guideline_label} (v${data.current_guideline_version})`
-      : `v${data.current_guideline_version}`;
-    return `${parts.join(", ")} (current: ${current})`;
-  }
-  return parts.join(", ");
+  return list.map(entry => `${formatGuidelineVersion(entry)}: ${entry.count}`).join(", ") + singleCurrentGuideline(data);
 }
 
 /** The preview's groups: what becomes final first, then the skipped texts by reason, then the texts kept as they are. */
@@ -184,16 +200,19 @@ export function finalSummaryText(preview: FinalPreview, selected: number): strin
   const one = selected === 1;
   if (preview.action === "accept") return count ? plural(count, "text")
     : one ? "The selected text has no annotations that agree in full." : "No selected text has annotations that agree in full.";
-  if (preview.action === "accept_single") return count ? plural(count, "text")
-    : one ? "The selected text has no single ready submission." : "No selected text has a single ready submission.";
+  if (preview.action === "accept_single") return count ? plural(count, "text") : singleNothingText(preview.data, one);
   return count ? `the final result of ${plural(count, "text")}`
     : one ? "The selected text has no newer submission than its final result." : "No selected text has a newer submission than its final result.";
 }
 
-/** The dialog's action button: "Accept 38 results", "Accept 5 single submissions", "Change 8 final results". */
+/**
+ * The dialog's action button: "Accept 38 results", "Accept 5 texts", "Change 8 final results". "Accept single
+ * submissions" is short ("Accept 5 texts"; the title names the action) so the footer keeps the reason and both
+ * buttons on one line at 1280 px.
+ */
 export function finalApplyLabel(action: FinalAction, count: number): string {
   if (action === "accept") return `Accept ${plural(count, "result")}`;
-  if (action === "accept_single") return `Accept ${plural(count, "single submission")}`;
+  if (action === "accept_single") return `Accept ${plural(count, "text")}`;
   return `Change ${plural(count, "final result")}`;
 }
 
@@ -213,17 +232,46 @@ export function finalConsequences(preview: FinalPreview): string[] {
       byGuideline && `Guideline versions: ${byGuideline}.`,
     ].filter(Boolean).join(" ");
     return [
-      `${plural(count, "text")} ${count === 1 ? "gets" : "get"} its only submission as final result, without a second annotation or consolidation.`,
+      `${plural(count, "text")} ${count === 1 ? "gets its" : "get their"} only submission as final result, without a second annotation or consolidation.`,
       ...(breakdown ? [breakdown] : []),
       "Each text is recorded in its history like a single Accept result.",
-      "Undo in the message takes these final results back while nothing else changed on the texts.",
+      UNDO_LINE("takes these final results back"),
     ];
   }
   return [
     `${plural(count, "text")} ${count === 1 ? "gets" : "get"} the newest submission as final result. The earlier final result stays in each text's history.`,
     "Warnings acknowledged for the earlier final results do not carry over. Final exports already made stay as they are.",
-    "Undo in the message brings the earlier final results back while nothing else changed on the texts.",
+    UNDO_LINE("brings the earlier final results back"),
   ];
+}
+
+/** Why "Accept single submissions…" reaches none of the selected texts, in one sentence the menu and the dialog share. */
+const SINGLE_NOTHING: Readonly<Record<string, (one: boolean) => string>> = {
+  has_final: one => `The selected ${one ? "text already has" : "texts already have"} a final result: use Change final….`,
+  not_in_plan: one => `Annotation is off in the work plan for the selected ${one ? "text" : "texts"}.`,
+  open_report: one => `The selected ${one ? "text has" : "texts have"} an open problem report: decide it first.`,
+  paused_by_lead: one => `The selected ${one ? "text is" : "texts are"} paused by a lead: release ${one ? "it" : "them"} first.`,
+  open_work: one => `Other work on the selected ${one ? "text" : "texts"} is still open or paused.`,
+  nothing_submitted: one => `Nothing is submitted on the current version of the selected ${one ? "text" : "texts"}.`,
+  consolidation: one => `The selected ${one ? "text has" : "texts have"} a consolidation: accept it in the text card.`,
+  several_submissions: one => `The selected ${one ? "text has" : "texts have"} more than one submission: use Accept agreeing results… or compare in the text card.`,
+  own_result: one => one ? "The only submission of the selected text is your own: another lead must choose it."
+    : "The only submissions of the selected texts are your own: another lead must choose them.",
+  other_annotator: one => `The selected ${one ? "text was" : "texts were"} submitted by another annotator.`,
+};
+
+/** When every skipped text shares one reason, that reason; else the general sentence. */
+function singleNothingText(data: Pick<AcceptSingleView, "skipped_count" | "skipped_by_reason">, one: boolean): string {
+  const reasons = Object.entries(data.skipped_by_reason).filter(([, number]) => number > 0);
+  const only = reasons.length === 1 && reasons[0][1] >= data.skipped_count ? SINGLE_NOTHING[reasons[0][0]] : undefined;
+  if (only) return only(one);
+  return one ? "The selected text has no single ready submission." : "No selected text has a single ready submission.";
+}
+
+/** The dialog's rule for "Accept single submissions…"; it names the own-work exclusion when the project sets it. */
+export function singleRuleText(ownResultsExcluded: boolean): string {
+  return "a text without a final result gets its only submission on the current version when annotation is planned, no problem report is open, no work is open or paused, the text is not paused by a lead, and it is not a consolidation"
+    + (ownResultsExcluded ? ". Your own submissions are left out: in this project another lead must choose them." : ".");
 }
 
 /**
@@ -319,12 +367,7 @@ export function finalUnavailableReason(preview: FinalPreview | null | undefined,
     if (final && !skipped.length) return `The selected ${one ? "text already has" : "texts already have"} a final result: use Change final….`;
     return one ? "The selected text has no annotations that agree in full." : "No selected text has annotations that agree in full.";
   }
-  if (preview.action === "accept_single") {
-    const { accept_count: accepts, skipped_count: skipped, skipped_by_reason: reasons } = preview.data;
-    if (accepts) return null;
-    if (skipped && (reasons.has_final ?? 0) >= skipped) return `The selected ${one ? "text already has" : "texts already have"} a final result: use Change final….`;
-    return one ? "The selected text has no single ready submission." : "No selected text has a single ready submission.";
-  }
+  if (preview.action === "accept_single") return preview.data.accept_count ? null : singleNothingText(preview.data, one);
   const { change_count: changes, skipped_count: skipped, skipped_by_reason: reasons } = preview.data;
   if (changes) return null;
   if (skipped && (reasons.no_final ?? 0) >= skipped) return `The selected ${one ? "text has" : "texts have"} no final result yet.`;

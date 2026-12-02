@@ -16,6 +16,11 @@ export interface ToastMessage {
   note?: string;
   /** Stays until dismissed or replaced (an offer the user may need after the next action, e.g. skipped cases). */
   persist?: boolean;
+  /**
+   * Where focus goes when the action or Dismiss runs from inside the toast, which then closes: without it, the
+   * element focused before focus entered the toast, while it is still on the page.
+   */
+  returnFocus?: () => HTMLElement | null | undefined;
 }
 
 /** Controls that sit at the viewport bottom and must stay visible: the floating selection bar and dialog footers. */
@@ -70,6 +75,8 @@ export function Toast({ toast, onDismiss, durationMs = 10_000, undoDescription =
   /** The dialogs that were open when this toast appeared: only a dialog opened later hides it. */
   const dialogsAtShow = useRef<{ id: number; dialogs: Set<Element> } | null>(null);
   const [behindDialog, setBehindDialog] = useState(false);
+  /** The element focused before focus entered the toast (Tab or a click from the page). */
+  const focusedBefore = useRef<HTMLElement | null>(null);
   const holding = paused.hover || paused.focus || behindDialog;
 
   useLayoutEffect(() => {
@@ -101,16 +108,30 @@ export function Toast({ toast, onDismiss, durationMs = 10_000, undoDescription =
     };
   }, [toast]);
 
-  useEffect(() => { setPaused({ hover: false, focus: false }); }, [toast?.id]);
+  useEffect(() => { setPaused({ hover: false, focus: false }); focusedBefore.current = null; }, [toast?.id]);
   useEffect(() => {
     if (!toast || holding || toast.persist) return;
     const timer = window.setTimeout(() => dismissRef.current(), durationMs);
     return () => window.clearTimeout(timer);
   }, [toast, holding, durationMs]);
 
+  /**
+   * The toast closes under a focused Undo or Dismiss button: focus moves on instead of dropping to the page body
+   * (acceptance of main dada6b5c). It waits a frame so the action's own re-render (a new toast, a refetch) is done.
+   */
+  const keepFocus = () => {
+    if (!region.current?.contains(document.activeElement)) return;
+    const target = toast?.returnFocus?.() ?? focusedBefore.current;
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      if (target?.isConnected) target.focus();
+    });
+  };
+  const close = () => { keepFocus(); onDismiss(); };
   const runAction = () => {
     if (!toast?.onAction) return;
     const action = toast.onAction;
+    keepFocus();
     onDismiss();
     action();
   };
@@ -125,13 +146,17 @@ export function Toast({ toast, onDismiss, durationMs = 10_000, undoDescription =
           className="ui-toast"
           onMouseEnter={() => setPaused((p) => ({ ...p, hover: true }))}
           onMouseLeave={() => setPaused((p) => ({ ...p, hover: false }))}
-          onFocus={() => setPaused((p) => ({ ...p, focus: true }))}
+          onFocus={(event) => {
+            const from = event.relatedTarget as HTMLElement | null;
+            if (from && !event.currentTarget.contains(from)) focusedBefore.current = from;
+            setPaused((p) => ({ ...p, focus: true }));
+          }}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused((p) => ({ ...p, focus: false })); }}
         >
           <span className="ui-toast-message" title={toast.message}>{toast.message}</span>
           {toast.note && <span className="ui-toast-note">{toast.note}</span>}
           {toast.onAction && <Button size="sm" className="ui-toast-action" icon={toast.undo ? <IconUndo className="ui-toast-undo-icon" /> : toast.plain ? undefined : <IconCheck />} onClick={runAction}>{toast.actionLabel ?? "Undo"}</Button>}
-          <IconButton size="sm" variant="quiet" className="ui-toast-close" label="Dismiss" icon={<IconClose />} onClick={onDismiss} />
+          <IconButton size="sm" variant="quiet" className="ui-toast-close" label="Dismiss" icon={<IconClose />} onClick={close} />
         </div>
       )}
     </div>

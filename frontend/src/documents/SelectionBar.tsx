@@ -270,6 +270,7 @@ export function SelectionBar({
       ...(undoToken ? {
         actionLabel: "Undo",
         undo: true,
+        returnFocus: moreActionsButton,
         onAction: () => {
           latest.current.onAnnounce("Saving…");
           api.bulkUndo(projectKey, undoToken.id).then(() => {
@@ -289,6 +290,9 @@ export function SelectionBar({
     latest.current.onChanged();
   };
 
+  /** The "More actions" menu button: where focus goes when the Undo of a bulk action closes its message. */
+  const moreActionsButton = (): HTMLElement | null => section.current?.querySelector<HTMLElement>('button[aria-haspopup="menu"]') ?? null;
+
   /** After a bulk action on final results: the message (with Undo after "Change final…" and "Accept single submissions…"), refetch, the selection stays. */
   const finalApplied = (result: FinalPreview) => {
     setFinalAction(null);
@@ -300,6 +304,10 @@ export function SelectionBar({
       ...(undoToken ? {
         actionLabel: "Undo",
         undo: true,
+        // The Undo works once within an hour and has no other way back in the interface: the message stays until it
+        // is closed or used, and focus then goes back to "More actions" (acceptance of main dada6b5c).
+        persist: true,
+        returnFocus: moreActionsButton,
         onAction: finalUndoAction(projectKey, undoToken.id, {
           onAnnounce: message => latest.current.onAnnounce(message),
           showToast: next => latest.current.showToast(next),

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, type BulkTaskActionView, type RowRefView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { plural } from "../app/labels";
@@ -29,7 +29,7 @@ const REASON_HINTS: Readonly<Record<BulkAction, string>> = {
 };
 
 /** One group of a bulk preview: its title, its detail and its texts, the first three before "Show all". */
-export function GroupLine({ group, id }: { group: PreviewGroup; id: string }): JSX.Element {
+export function GroupLine({ group, id, extra }: { group: PreviewGroup; id: string; extra?: ReactNode }): JSX.Element {
   const [all, setAll] = useState(false);
   const more = group.texts.length > SHOWN_TEXTS;
   const listId = `${id}-texts`;
@@ -40,6 +40,7 @@ export function GroupLine({ group, id }: { group: PreviewGroup; id: string }): J
       {more && <> <Button size="sm" variant="quiet" className="btn-link" aria-expanded={all} aria-controls={listId} onClick={() => setAll(value => !value)}>
         {all ? "Show fewer" : `Show all ${group.texts.length}`}</Button></>}
     </p>
+    {extra}
   </li>;
 }
 

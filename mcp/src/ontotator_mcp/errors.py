@@ -210,15 +210,16 @@ HINTS: dict[str, str] = {
     ),
     "BULK_UNDO_STALE/not_found": (
         "No undo with this undo_id for this token's owner in this project. Pass"
-        " the undo.id of the confirmed answer (change_final_results or"
-        " set_final_result for undo_change_final_results; reopen_texts or"
+        " the undo.id of the confirmed answer (change_final_results,"
+        " accept_single_submissions or set_final_result for"
+        " undo_change_final_results; reopen_texts or"
         " withdraw_open_tasks for undo_reopen_or_withdraw), with a token of the"
         " lead who made the change."
     ),
     "BULK_UNDO_STALE/expired": (
         "The 60 minutes for this undo are over. Change single texts or tasks"
-        " back instead (set_final_result, reopen_task, withdraw_task,"
-        " assign_texts)."
+        " back instead (set_final_result, withdraw_final_result, reopen_task,"
+        " withdraw_task, assign_texts)."
     ),
     "BULK_UNDO_STALE/already_undone": (
         "This change was undone already; an undo works once."

@@ -1671,8 +1671,8 @@ export interface paths {
          *
          *     ``preview: true`` lists the qualifying texts, a breakdown by annotator
          *     and guideline version, every skipped text with the reason it is left out
-         *     (``has_final``, ``not_in_plan``, ``open_report``, ``open_work``,
-         *     ``nothing_submitted``, ``consolidation``, ``several_submissions``,
+         *     (``has_final``, ``not_in_plan``, ``open_report``, ``paused_by_lead``,
+         *     ``open_work``, ``nothing_submitted``, ``consolidation``, ``several_submissions``,
          *     ``own_result``, ``other_annotator``) and a ``preview_token``. Applying
          *     sends that token: all listed texts become final, or none (409
          *     ``PREVIEW_STALE`` with a fresh ``preview`` in the details when anything
@@ -4132,6 +4132,11 @@ export interface components {
             skipped_by_reason: {
                 [key: string]: number;
             };
+            /**
+             * Own Results Excluded
+             * @default false
+             */
+            own_results_excluded: boolean;
             /** By Annotator */
             by_annotator?: components["schemas"]["SingleAnnotatorCount"][];
             /** By Guideline Version */
@@ -11822,7 +11827,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "has_final" | "not_in_plan" | "open_report" | "open_work" | "nothing_submitted" | "consolidation" | "several_submissions" | "own_result" | "other_annotator";
+            reason: "has_final" | "not_in_plan" | "open_report" | "paused_by_lead" | "open_work" | "nothing_submitted" | "consolidation" | "several_submissions" | "own_result" | "other_annotator";
             /** Message */
             message: string;
         };

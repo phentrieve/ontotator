@@ -527,6 +527,7 @@ The other actions on paused texts:
 - **Reopen…** and **Start a round…** work for submitted tasks; the dialog says how many of them are on paused texts and stay paused until you release the texts.
 - **Withdraw open tasks…** keeps a paused task, *Keep 1 paused task · paused by a lead: release the text first*. **Remove…** in the text card removes a single one.
 - **Change mode…**, **Accept agreeing results…** and **Change final…** work as on any other text.
+- **Accept single submissions…** leaves a paused text out, *Skip 1 text · paused by a lead: release the text first*: these submissions are unreviewed, so a bulk accept does not reach past your pause. Release the text first.
 - A typo fix and **Upload a corrected text…** on a version of a paused text work: they are your own actions and change nobody's work in progress. The pause covers every version, so tasks that follow a correction to the new version are still paused there.
 - Correcting a translation yourself is refused while your own earlier review of that version is open and the text is paused: release the text first.
 - **Agree clean restart…** on a problem report is refused while the text is paused: release the text first.

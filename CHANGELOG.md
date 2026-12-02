@@ -32,6 +32,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Accept single submissions…** after the acceptance of main dada6b5c (#691):
+  - The message with **Undo** after **Accept single submissions…** and **Change final…** stays until it is closed or used, as the Undo works once within an hour and has no other way back in the interface; the consequences step says so. After **Undo** (or **Dismiss**) from the message, focus goes to **More actions** instead of the page body (any toast now returns focus where it came from).
+  - A text paused by a lead is skipped with its own reason `paused_by_lead` (*paused by a lead: release the text first*) in the API, the MCP tool and the dialog, instead of *other work on the text is still open or paused*. It stays skipped on purpose.
+  - The preview answers `own_results_excluded`; the dialog's rule then names that your own submissions are left out. A menu entry that reaches no text names the reason all selected texts share (for example *The only submission of the selected text is your own: another lead must choose it.*).
+  - *7 texts get their only submission* (was *its*). **Accept agreeing results…** (*only one submission*) and **Change final…** (*no final result yet*) point to **Accept single submissions…**.
+  - The guideline-version breakdown sits in the accept group, right under the annotators (no second annotator line), with *(withdrawn)* and *(older)* in bold; a label that already says *Guideline* is not prefixed again.
+  - The primary button reads *Accept 12 texts*, so the footer keeps the reason and both buttons on one line at 1280 px. The consequences step of the bulk final dialogs focuses **I understand**.
+  - MCP: `case_ids: []` is refused for `accept_single_submissions` and `accept_agreeing_texts` (it was labelled *all texts of project*); the undo hints name `accept_single_submissions` and `withdraw_final_result`.
 - Opening a task or case after a transient network error no longer leaves the **Versions** bar hidden for the rest of the visit (#682): the version-access check now retries transient failures automatically and retries again on window focus, reconnect, or session restore, and skips requesting projects before a project key is known.
 - Follow-up fixes from the 0.17.0 acceptance walkthrough (#683):
   - **Ask the lead**: while a task is paused, the *You can keep working.* notice of an open question no longer shows under the paused banner (unread answers still show).
