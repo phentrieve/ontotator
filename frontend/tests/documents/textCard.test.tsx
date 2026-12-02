@@ -476,6 +476,26 @@ describe("annotation part", () => {
     await waitFor(() => expect(document.activeElement).toBe(within(card()).getByRole("button", { name: "Remove Luc Martin’s assignment" })));
   });
 
+  it("issue 690: when the refreshed row drops the focused button, focus moves to the part's next step, else the current part", async () => {
+    const reviewer = work({ assignment_id: 5, document_id: "case-200-de", task: "translation_review", status: "open", author_label: "ann-0003", person: ana });
+    const machine = [version({ document_id: "case-200-de", origin: "machine_translation", derived_from: "case-200-en", translation_status: "ready_for_review" })];
+    const held = cardRow({ review: cell("assigned", "running", { version: 1, note: "machine_translation" }), annotation: cell("after_review", "waiting"), final: cell("after_review", "waiting") }, { versions: machine, work: [reviewer] });
+    const handlers = { onStep: vi.fn(), onClose: vi.fn(), onNavigate: vi.fn(), onAssign: vi.fn(), onChangePlan: vi.fn(), onChanged: vi.fn() };
+    const tools = textTools([toolAssignment(5, "open", { task: "translation_review", username: "ana", display_name: "Ana Weber", pseudonym: "ann-0003" })]);
+    const { rerender } = render(<Harness {...handlers} row={held} initialSegment="translation" textVersionTools={tools} />);
+    const remove = within(card()).getByRole("button", { name: /^Remove Ana Weber’s/ });
+    remove.focus();
+    expect(document.activeElement).toBe(remove);
+    // Remove… of the only reviewer: the refetched row has none and the review is to assign again.
+    const open = cardRow({ review: cell("unassigned", "todo", { version: 1, note: "machine_translation" }), annotation: cell("after_review", "waiting"), final: cell("after_review", "waiting") }, { versions: machine, work: [] });
+    rerender(<Harness {...handlers} row={open} initialSegment="translation" textVersionTools={tools} />);
+    await waitFor(() => expect(document.activeElement).toBe(within(card()).getByRole("button", { name: "Assign review…" })));
+    // Without a next step: the current part on the path.
+    within(card()).getByRole("button", { name: "Assign review…" }).blur();
+    rerender(<Harness {...handlers} row={{ ...open, stages: { ...open.stages!, review: cell("not_planned", "none") } }} initialSegment="translation" textVersionTools={tools} />);
+    await waitFor(() => expect(document.activeElement).toBe(segmentButton("Translation")));
+  });
+
   it("no chip offers a review of a submitted annotation", async () => {
     const row = assignRow({
       stages: { review: cell("not_planned", "none"), annotation: cell("in_progress", "running", { assigned: 2, target: 2, submitted: 1, total: 2 }), final: cell("after_annotation", "waiting") },
@@ -843,6 +863,20 @@ describe("footer", () => {
     expect(within(card()).getByRole("heading", { level: 3, name: "Details" })).toBeTruthy();
     fireEvent.click(within(card()).getByRole("button", { name: "Back" }));
     expect(within(card()).getByRole("navigation", { name: "Text path" })).toBeTruthy();
+  });
+
+  it("issue 690: History, Details and Back start at the top of the card's scrolling body", async () => {
+    renderCard();
+    const scroller = card().querySelector<HTMLElement>(".ui-dialog-body")!;
+    scroller.scrollTop = 300;
+    fireEvent.click(await within(card()).findByRole("button", { name: /^History \(\d+\)$/ }));
+    expect(scroller.scrollTop).toBe(0);
+    scroller.scrollTop = 200;
+    fireEvent.click(within(card()).getByRole("button", { name: "Back" }));
+    expect(scroller.scrollTop).toBe(0);
+    scroller.scrollTop = 120;
+    fireEvent.click(within(card()).getByRole("button", { name: "Details" }));
+    expect(scroller.scrollTop).toBe(0);
   });
 
   it("the technical details name the version of each submission and open round (issue 445)", async () => {

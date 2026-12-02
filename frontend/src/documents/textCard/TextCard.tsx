@@ -4,7 +4,7 @@
  * actions. History and Text details open inside the card with Back. ‹ › (J / K) step through the table
  * order; Esc and ✕ close it without changing the selection. Below 700 px it is a full-width sheet.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { DocumentRowView, NextStepView } from "../../api/client";
 import { plural } from "../../app/labels";
 import { formatTime, personLabel } from "../../app/submissionLabels";
@@ -201,6 +201,17 @@ export function PartSteps({ steps, row }: { steps: readonly CardStep[]; row: Pic
   </div>;
 }
 
+/**
+ * Where focus goes when a card action's opener is gone (issue 690: Remove… of the last person, Reassign… re-keys the
+ * row, Assign review… replaces the next step, Upload a corrected text… refreshes the versions): the part's next step,
+ * else the current part on the path, else the card itself.
+ */
+export function cardFocusTarget(card: HTMLElement): HTMLElement {
+  return card.querySelector<HTMLElement>(".text-card-body .text-card-next :is(button, a[href])")
+    ?? card.querySelector<HTMLElement>('.text-card-body [aria-current="step"]')
+    ?? card;
+}
+
 export function TextCard(props: TextCardProps): JSX.Element {
   const { projectKey, row, query, view = "path", onSegment, onView, onStep, onClose, onNavigate, canManage, now = new Date() } = props;
   const sheet = useMediaQuery("(max-width: 699px)");
@@ -236,6 +247,24 @@ export function TextCard(props: TextCardProps): JSX.Element {
     onStep(event.key.toLowerCase() === "j" ? 1 : -1);
   },
     { scope: "dialog", group: "Documents", description: "Next / previous text in the text card" });
+
+  // Issue 690: the refreshed row can drop the button that had focus (its dialog is closed by then); focus stays in
+  // the card instead of falling to the page.
+  useEffect(() => {
+    const card = nav.current?.closest<HTMLElement>('[role="dialog"]');
+    const active = document.activeElement;
+    if (!card || !isTopDialog(card) || (active && active !== document.body)) return;
+    cardFocusTarget(card).focus();
+  }, [row]);
+
+  // Issue 690: History, Details and Back start at the top of the card's scrolling body, with their heading and Back.
+  const shownView = useRef(view);
+  useLayoutEffect(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
+    const scroller = nav.current?.closest<HTMLElement>(".ui-dialog-body");
+    if (scroller) scroller.scrollTop = 0;
+  }, [view]);
 
   const warning = versionWarning(row);
   // Texts outside the plan get "Add to plan…" (the dialog), planned ones edit each step in place.
