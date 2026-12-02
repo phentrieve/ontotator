@@ -200,6 +200,8 @@ it("says in words why a version cannot be corrected, without the editor", async 
   expect(await within(dialog).findByText(/^A translation review of this version is open\./)).toBeTruthy();
   expect(within(dialog).queryByRole("textbox")).toBeNull();
   expect(within(dialog).queryByRole("button", { name: "Save as v3 (stays Accepted)" })).toBeNull();
+  // Issue 690: focus lands on Close, not on the page body.
+  await waitFor(() => expect(document.activeElement).toBe(dialog.querySelector(".modal-actions button")));
 });
 
 it("shows a refusal at saving in place", async () => {
@@ -342,10 +344,11 @@ it("shows in the dialog who moves by itself, and says so after saving", async ()
 
 // ---- Issue 591: rules 4 and 6 of docs/design.md › Panels and actions ----
 
-it("opens with focus on Save; a greyed Save names its reason as description and tooltip (issue 591)", async () => {
+it("opens with focus on the text while Save is greyed (issue 690); a greyed Save names its reason as description and tooltip (issue 591)", async () => {
   const { dialog, editor } = await renderDialog();
   const save = within(dialog).getByRole("button", { name: "Save as v3 (stays Accepted)" });
-  expect(document.activeElement).toBe(save);
+  await waitFor(() => expect(document.activeElement).toBe(editor));
+  act(() => save.focus());
   expect(save.getAttribute("aria-disabled")).toBe("true");
   expect(describedBy(save)).toBe("Change the text first.");
   expect(save.getAttribute("title")).toBe("Change the text first.");

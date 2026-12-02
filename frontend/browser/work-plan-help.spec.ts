@@ -1,6 +1,7 @@
 /**
  * Issue 621: the (?) help and Work plan follow-ups from the 0.14.0 acceptance. At 1440×900 and at 390×844 by touch:
- * the dialog opens with the focus on its primary action in view (not on a (?) in the scrolled body); the (?) at the
+ * the dialog opens with the focus on its primary action in view (not on a (?) in the scrolled body), or, while that
+ * is greyed, on the first choice once loaded (issue 690); the (?) at the
  * top of the scrolling body keeps its whole hit area (36 px, 44 px on a touch screen); a (?) opened at the bottom
  * edge of the body scrolls its explanation into view; a quick choice's count "(2 texts)" stays on one line; and the
  * dialog's Close is 44 px on the phone.
@@ -55,17 +56,19 @@ const linesOf = (locator: Locator, part: string) => locator.evaluate((element, w
   return -1;
 }, part);
 
-test("1440 px, keyboard: the Work plan opens on Save, in view; the quick choice's (?) keeps its 36 px hit area", async ({ page }) => {
+test("1440 px, keyboard: the Work plan opens on its first choice while Save is greyed, Save in view; the quick choice's (?) keeps its 36 px hit area", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const plan = await openPlan(page);
   const save = plan.getByRole("button", { name: "Save for 1 case", exact: true });
-  await expect(save).toBeFocused();
   await expect(save).toBeInViewport({ ratio: 1 });
-  // The body loads after the focus moved: it stays on Save.
   const quick = plan.getByRole("button", { name: "Help: Quick choice", exact: true });
   await expect(quick).toBeVisible();
   await expect(plan.getByRole("textbox", { name: /^Reason/ })).toBeVisible();
-  await expect(save).toBeFocused();
+  // Issue 690: once the body is loaded, focus leaves the greyed Save for the first choice (never a (?), issue 621).
+  const first = plan.locator(".work-plan-language input:checked").first();
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport({ ratio: 1 });
+  await save.focus();
   // The greyed Save says why while it has the focus.
   await expect(save).toHaveAttribute("aria-disabled", "true");
   await expect(save).toHaveAccessibleDescription("Nothing to change yet.");
@@ -80,11 +83,11 @@ test("1440 px, keyboard: the Work plan opens on Save, in view; the quick choice'
 test.describe("390 px by touch", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test("focus on Save, the (?) hit area, Close 44 px, the count on one line, and an explanation opened at the bottom edge scrolls into view", async ({ page }) => {
+  test("focus on the first choice, Save in view, the (?) hit area, Close 44 px, the count on one line, and an explanation opened at the bottom edge scrolls into view", async ({ page }) => {
     // The unreviewed text is one "Annotation only, no translation review" changes: that choice names "(1 text)".
     const plan = await openPlan(page, ["accepted", "unreviewed"]);
     const save = plan.getByRole("button", { name: "Save for 2 cases", exact: true });
-    await expect(save).toBeFocused();
+    await expect(plan.locator(".work-plan-language input:checked").first()).toBeFocused();
     await expect(save).toBeInViewport({ ratio: 1 });
     const body = plan.locator(".ui-dialog-body");
 

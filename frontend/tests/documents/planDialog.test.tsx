@@ -48,12 +48,13 @@ async function radio(language: string, step: "Translation review" | "Annotation"
 const choose = async (language: string, step: "Translation review" | "Annotation", option: string | RegExp) => fireEvent.click(await radio(language, step, option));
 
 describe("PlanDialog", () => {
-  it("opens with the focus on Save, its primary action, not on a (?) in the body (issue 621)", async () => {
+  it("opens with the focus on Save, not on a (?) in the body (issue 621); a greyed Save hands it to the first choice once loaded (issue 690)", async () => {
     renderDialog();
-    await screen.findByRole("dialog", { name: "Work plan: 20 cases" });
+    screen.getByRole("dialog", { name: "Work plan: 20 cases" });
     expect(document.activeElement).toBe(save());
-    await region("de");
-    expect(document.activeElement).toBe(save());
+    const first = within(await region("Source (en)")).getAllByRole("radio").find(item => (item as HTMLInputElement).checked);
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    expect(save().getAttribute("aria-disabled")).toBe("true");
   });
   it("lists each language as a block with its count and the steps in words; the source has no translation review", async () => {
     renderDialog();
