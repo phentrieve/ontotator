@@ -258,9 +258,11 @@ _VOLATILE = [
 # README.txt. #417 said that copied proposals count for the original tool;
 # #389 explained mode_a, mode_b and the mode rows of agreement-summary.csv;
 # #600 explained annotation_hierarchical_f1 and hierarchy_credited; #602
-# explained proposals_seen_before and the "scratch-scratch-seen" rows.
+# explained proposals_seen_before and the "scratch-scratch-seen" rows. The
+# release check of 0.18 named editorially corrected originals among the
+# "provenance" rows.
 CARRY_FORWARD_DIGEST = (
-    "a25a5e7e1dcbaf102d599f4706d79035b3817ea7e8307d937a89202d53a280a2"
+    "20daac41f4aebad1b817875b97abe02aca900a78bcadc058429a9dd4a69f238a"
 )
 
 
