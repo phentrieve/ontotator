@@ -269,8 +269,8 @@ describe("modifiers row", () => {
   });
 
   it("lists each member's modifiers as toggles, or No modifiers (S5, S6)", () => {
-    expect(labels(mods(seizure("g", ["modifiers_differ"], [[ANA, [severe("schwere")]], [BEN, [severe()]]])))).toEqual([["Severe “schwere”"], ["Severe (no text)"]]);
-    expect(labels(mods(seizure("g", ["modifiers_differ"], [[ANA, []], [BEN, [severe("schwere"), recurrent()]]])))).toEqual([["No modifiers"], ["Recurrent", "Severe “schwere”"]]);
+    expect(labels(mods(seizure("g", ["modifiers_differ"], [[ANA, [severe("schwere")]], [BEN, [severe()]]])))).toEqual([["Severe “schwere”"], ["Severe (no text span)"]]);
+    expect(labels(mods(seizure("g", ["modifiers_differ"], [[ANA, []], [BEN, [severe("schwere"), recurrent()]]])))).toEqual([["No modifiers"], ["Recurrent (no text span)", "Severe “schwere”"]]);
   });
 
   it("conflicts whenever modifiers_differ, segment-only differences too (DN-4: S6, S7, S20)", () => {
@@ -287,13 +287,13 @@ describe("modifiers row", () => {
     const row = mods(s15());
     expect(row.cells.map(cell => cell.toggles!.map(toggle => toggle.majority))).toEqual([["(2 of 3)"], ["(2 of 3)"], [null]]);
     expect(pressed(row)).toEqual([[false], [false], [false]]);
-    expect(row.cells[0].toggles![0].name).toBe("Take Severe from Ana Weber for Modifiers (2 of 3)");
+    expect(row.cells[0].toggles![0].name).toBe("Take Severe (no text span) from Ana Weber for Modifiers (2 of 3)");
     expect(row.cells[2].toggles![0].name).toBe("Take No modifiers from Cem Arslan for Modifiers");
   });
 
   it("one check presses the identical modifier in every cell; No modifiers excludes modifiers (S15, S5)", () => {
     const value = s15();
-    const choices = choose(value, {}, "modifiers", idOf(mods(value), "Severe"));
+    const choices = choose(value, {}, "modifiers", idOf(mods(value), "Severe (no text span)"));
     expect(pressed(mods(value, choices))).toEqual([[true], [true], [false]]);
     const none = choose(value, choices, "modifiers", NO_MODIFIERS);
     expect(pressed(mods(value, none))).toEqual([[false], [false], [true]]);
@@ -303,12 +303,12 @@ describe("modifiers row", () => {
   it("variants of one term are exclusive and read other text chosen (S6, S8)", () => {
     const value = seizure("g", ["modifiers_differ"], [[ANA, [severe("schwere")]], [BEN, [severe("schwere "), recurrent()]]]);
     const ana = choose(value, {}, "modifiers", idOf(mods(value), "Severe “schwere”"));
-    const both = choose(value, ana, "modifiers", idOf(mods(value), "Recurrent", 1));
+    const both = choose(value, ana, "modifiers", idOf(mods(value), "Recurrent (no text span)", 1));
     expect(mods(value, both).cells[1].toggles!.map(toggle => [toggle.label, toggle.pressed, toggle.otherText]))
-      .toEqual([["Recurrent", true, false], ["Severe “schwere ”", false, true]]);
+      .toEqual([["Recurrent (no text span)", true, false], ["Severe “schwere ”", false, true]]);
     const ben = choose(value, both, "modifiers", idOf(mods(value), "Severe “schwere ”", 1));
     expect(mods(value, ben).cells[0].toggles![0]).toMatchObject({ pressed: false, otherText: true });
-    expect(resultLine(value, P, MOD_TEXT, ben).finding).toBe("Seizure (HP:0001250), Present, Patient, Current, modifiers: Recurrent, Severe “schwere ”");
+    expect(resultLine(value, P, MOD_TEXT, ben).finding).toBe("Seizure (HP:0001250), Present, Patient, Current, modifiers: Recurrent (no text span), Severe “schwere ”");
   });
 
   it("one check completes the row; a modifiers-only group has one field (S4)", () => {
@@ -323,9 +323,9 @@ describe("modifiers row", () => {
 
   it("warns about two severities among the chosen modifiers (S12, S16)", () => {
     const value = seizure("g", ["modifiers_differ"], [[ANA, [severe()]], [BEN, [severe(), recurrent()]], [CEM, [mild()]]]);
-    let choices = choose(value, {}, "modifiers", idOf(mods(value), "Severe"));
+    let choices = choose(value, {}, "modifiers", idOf(mods(value), "Severe (no text span)"));
     expect(mods(value, choices).warnings).toEqual([]);
-    choices = choose(value, choices, "modifiers", idOf(mods(value), "Mild", 2));
+    choices = choose(value, choices, "modifiers", idOf(mods(value), "Mild (no text span)", 2));
     expect(mods(value, choices).warnings).toEqual(["Two severities"]);
   });
 
@@ -380,7 +380,7 @@ describe("modifiers row", () => {
       member("a", ANA, "HP:0001250", "Seizure", [modSpan("Krampfanfälle")], { modifiers: [severe("schwere")] }),
       member("b", BEN, "HP:0007359", "Focal-onset seizure", [modSpan("Krampfanfälle")], { modifiers: [recurrent()] }),
     ]);
-    expect(labels(mods(value))).toEqual([["Severe “schwere”"], ["Recurrent"]]);
+    expect(labels(mods(value))).toEqual([["Severe “schwere”"], ["Recurrent (no text span)"]]);
     let choices = choose(value, {}, "term", "HP:0007359");
     choices = choose(value, choices, "modifiers", idOf(mods(value), "Severe “schwere”"));
     expect(resolvePayload(value, choices).choice).toMatchObject({ term_id: "HP:0007359", span_from_input_id: "b", modifiers: [{ term_id: "HP:0012828" }] });

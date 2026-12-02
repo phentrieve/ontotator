@@ -16,6 +16,8 @@ export interface OpenItem {
   listKey: string | null;
   /** Selector of the inspector control that resolves the item. */
   focus: string;
+  /** Where to land when `focus` finds nothing (issue 693: the modifier's row, e.g. while its span cannot be linked). */
+  fallbackFocus?: string;
   /** Unconfirmed or defaulted values: the axis to focus. */
   axisId?: string;
   /** First evidence of the finding: the mark to scroll the text to. */
@@ -40,13 +42,24 @@ const AXIS_FOCUS = "[data-axis-field]";
 const findingKey = (annotationId: string, targetKey?: string) => targetKey ? `target:${targetKey}` : `annotation:${annotationId}`;
 
 const MODIFIERS_FOCUS = "[data-modifiers-section] button";
-/** "Severe is a modifier term. Keep it only if it names the finding itself." / "Frequent is a cohort term." / "Left has no text span linked." / "Two severities: Mild, Severe." */
+/** Issue 693: an unlinked modifier lands on its row's "Link a text span", else on the row itself. */
+const modifierRow = (termId: string) => `[data-modifiers-section] [data-modifier-chip="${termId.replace(/["\\]/g, "\\$&")}"]`;
+/** "Severe is a modifier term. Keep it only if it names the finding itself." / "Frequent is a cohort term." / "Left has no text span." / "Two severities: Mild, Severe." */
 export function modifierWarningLine(warning: ModifierWarning): string {
   if (warning.kind === "modifier-as-finding") return `${warning.labels[0] ?? "The term"} is a modifier term. Keep it only if it names the finding itself.`;
   if (warning.kind === "cohort-modifier") return `${warning.labels[0] ?? "A modifier"} is a cohort term.`;
-  if (warning.kind === "modifier-without-span") return `${warning.labels[0] ?? "A modifier"} has no text span linked.`;
+  if (warning.kind === "modifier-without-span") return `${warning.labels[0] ?? "A modifier"} has no text span.`;
   const two = warning.exclusiveClass === "onset" ? "Two onsets" : "Two severities";
   return warning.labels.length ? `${two}: ${warning.labels.join(", ")}.` : `${two}.`;
+}
+
+function modifierFocus(entry: ModifierWarning): Pick<OpenItem, "focus" | "fallbackFocus"> {
+  if (entry.kind === "modifier-as-finding") return { focus: "[data-turn-into-modifier]" };
+  if (entry.kind === "modifier-without-span" && entry.key.startsWith("modifier_span:")) {
+    const row = modifierRow(entry.key.slice("modifier_span:".length));
+    return { focus: `${row} .mod-row-nospan button`, fallbackFocus: row };
+  }
+  return { focus: MODIFIERS_FOCUS };
 }
 
 /**
@@ -86,7 +99,7 @@ export function collectOpenItems(input: OpenItemsInput): OpenItem[] {
     ...(input.modifierWarnings ?? []).map((entry): OpenItem => ({
       key: `${entry.kind}:${entry.annotationId}:${entry.key}`, kind: entry.kind, blocking: false, term: entry.term,
       line: modifierWarningLine(entry), listKey: findingKey(entry.annotationId, entry.targetKey),
-      focus: entry.kind === "modifier-as-finding" ? "[data-turn-into-modifier]" : MODIFIERS_FOCUS, evidenceId: entry.evidenceId, quote: entry.quote,
+      ...modifierFocus(entry), evidenceId: entry.evidenceId, quote: entry.quote,
     })),
   ];
 }

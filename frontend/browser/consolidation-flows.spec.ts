@@ -295,7 +295,7 @@ test("Attach to a finding… adds a modifier term marked as a finding to a decid
   await page.goto(`/#/tasks/${s.assignment_id}`);
   await expect(heading(page)).toBeVisible({ timeout: 30_000 });
   await expect(expandedTitle(page)).toHaveText("focal seizures");
-  await decideModifiers(page, "focal seizures", [["Recurrent", "Ana Weber"], ["Severe", "Ben Roth"]]);
+  await decideModifiers(page, "focal seizures", [["Recurrent", "Ana Weber"], ["Severe (no text span)", "Ben Roth"]]);
   // Ben's Neonatal onset on "since birth" (S18): a warning, and no target while the sentence's findings are open. The
   // action the warning names is there, inactive, with the reason (issue 470).
   await expand(page, "since birth");
@@ -326,17 +326,17 @@ test("Attach to a finding… adds a modifier term marked as a finding to a decid
   await expect(dialog.getByText("6 groups, 5 findings, 1 not in result", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Submit", exact: true }).click();
   // An attached modifier is no finding of its own; only the two kept unlinked modifiers warn (issue 693).
-  await expect(dialog.locator(".cons-warning-list > li")).toHaveText(["2 findings have a modifier without a linked text span."]);
-  await dialog.getByRole("button", { name: "Submit with 1 warning", exact: true }).click();
+  await expect(dialog.locator(".cons-warning-list > li")).toHaveText([/^2 modifiers have no text span:\s*Severe on Focal-onset seizure “focal seizures”\s*Go to group\s*Bilateral on Areflexia “Reduced reflexes”\s*Go to group\s*To link a span, use Open in full editor\.$/]);
+  await dialog.getByRole("button", { name: "Submit with 2 warnings", exact: true }).click();
   await expect(page.getByText("Consolidation submitted. Accept the result in Documents.", { exact: true })).toBeVisible();
 });
 
-test("submit with warnings: Check before you submit lists them; only Submit with 1 warning sends", async ({ page }) => {
+test("submit with warnings: Check before you submit lists them; only Submit with 3 warnings sends", async ({ page }) => {
   const s = await scenario(page, { scenario: "modifiers", standalone: "true" });
   await loginExisting(page, s.users.lead);
   await page.goto(`/#/tasks/${s.assignment_id}`);
   await expect(heading(page)).toBeVisible({ timeout: 30_000 });
-  await decideModifiers(page, "focal seizures", [["Recurrent", "Ana Weber"], ["Severe", "Ben Roth"]]);
+  await decideModifiers(page, "focal seizures", [["Recurrent", "Ana Weber"], ["Severe (no text span)", "Ben Roth"]]);
   // Keep Ben's Neonatal onset as a finding of its own.
   await decideModifiers(page, "since birth", [], "Keep Ben Roth's finding");
   await decideModifiers(page, "seizures", [["Severe", "Ana Weber"]]);
@@ -365,8 +365,10 @@ test("submit with warnings: Check before you submit lists them; only Submit with
   // The server's warning names the same finding, once, plus the unlinked modifiers (issue 693).
   await expect(dialog.locator(".cons-warning-list > li")).toHaveText([
     /^1 finding uses a modifier term \(such as Severe\) as the finding itself:\s*Neonatal onset “since birth”\s*Go to group$/,
-    "2 findings have a modifier without a linked text span.",
+    /^2 modifiers have no text span:\s*Severe on Focal-onset seizure “focal seizures”\s*Go to group\s*Bilateral on Areflexia “Reduced reflexes”\s*Go to group\s*To link a span, use Open in full editor\.$/,
   ]);
+  // Issue 693: each unlinked modifier leads to its group.
+  await expect(dialog.getByRole("button", { name: "Go to group, Bilateral on Areflexia “Reduced reflexes”", exact: true })).toHaveCount(1);
   await expect(dialog.getByRole("button", { name: "Go to group, Neonatal onset “since birth”", exact: true })).toHaveCount(1);
   await expect(dialog.getByRole("button", { name: "Submit", exact: true })).toHaveCount(0);
   // Back closes without submitting; the next Submit asks again.
@@ -377,7 +379,8 @@ test("submit with warnings: Check before you submit lists them; only Submit with
   await expect(dialog.getByText("Check before you submit")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Submit", exact: true }).click();
   const accepted = page.waitForResponse(r => r.request().method() === "POST" && /\/workspaces\/[^/]+\/submit$/.test(new URL(r.url()).pathname) && r.ok());
-  await dialog.getByRole("button", { name: "Submit with 2 warnings", exact: true }).click();
+  // The button counts what the lines count: 1 finding and 2 modifiers.
+  await dialog.getByRole("button", { name: "Submit with 3 warnings", exact: true }).click();
   await accepted;
   expect(submits).toHaveLength(3);
   const payloads = submits.map(body => (body as { payload: Record<string, unknown> }).payload);

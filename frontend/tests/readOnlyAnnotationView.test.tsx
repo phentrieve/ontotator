@@ -27,5 +27,5 @@ it('uses the current annotation actor for AI authorship and retains spanless met
   tool.annotation.provenance.actor = { kind: 'tool', actor_id: 'actual-tool' };
   render(<ReadOnlyAnnotationView text="Text" annotations={[human, tool]} evidence={[]} labelFor={() => null} />);
   expect(screen.getAllByText('AI')).toHaveLength(1);
-  expect(screen.getAllByText('Spanless')).toHaveLength(2);
+  expect(screen.getAllByText('No text span')).toHaveLength(2);
 });

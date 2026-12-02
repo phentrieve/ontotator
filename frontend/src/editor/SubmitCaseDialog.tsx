@@ -36,6 +36,15 @@ export function submitOpenCount(items: readonly OpenItem[], unconfirmed: readonl
   return dialogItems(items).length + unconfirmed.length + items.filter(item => MODIFIER_WARNING_KINDS.includes(item.kind)).length;
 }
 
+/**
+ * Issue 693: with both warning groups, one line names them before the list, so "Submit with N warnings" never
+ * acknowledges a group that is out of view: "Warnings: 1 modifier warning, 4 findings with values not chosen yet."
+ */
+export function warningGroupsText(modifierWarnings: number, values: number): string | null {
+  if (modifierWarnings === 0 || values === 0) return null;
+  return `Warnings: ${plural(modifierWarnings, "modifier warning")}, ${plural(values, "finding")} with values not chosen yet.`;
+}
+
 /** Label of the primary button: acknowledgeable warnings are submitted only with an explicit "Submit with N warnings". */
 export function submitLabel(warnings: number): string {
   return warnings > 0 ? `Submit with ${plural(warnings, "warning")}` : "Submit text";
@@ -94,6 +103,7 @@ export function SubmitCaseDialog({
   const blockedReason = readOnly ? "This text is read-only."
     : submitBlockedReason(items, requireChosenAxes ? valueCount(unconfirmed) : 0);
   const openCount = submitOpenCount(allItems, unconfirmed);
+  const warningGroups = warningGroupsText(modifierWarnings.length, requireChosenAxes ? 0 : unconfirmed.length);
   let listed = 0;
   const groups = GROUPS.map(([kind, heading]) => {
     const rows = items.filter(item => item.kind === kind).slice(0, Math.max(0, LISTED_ITEMS - listed));
@@ -129,10 +139,11 @@ export function SubmitCaseDialog({
         </Button>
       </>}>
       <p className="submit-summary">{summaryText(findingCount, openCount, unresolvedCount)}</p>
+      {warningGroups && <p className="submit-warning-groups" data-submit-warning-groups>{warningGroups}</p>}
       {spanlessCount > 0 && (
         <div className="submit-spanless-notice" data-submit-spanless-notice>
           <InlineMessage tone="warning" live={false}>
-            {spanlessCount === 1 ? "1 finding has no text span linked." : `${spanlessCount} findings have no text span linked.`}
+            {spanlessCount === 1 ? "1 finding has no text span." : `${spanlessCount} findings have no text span.`}
           </InlineMessage>
         </div>
       )}
@@ -148,10 +159,11 @@ export function SubmitCaseDialog({
           </li>)}
         </SubmitGroup>)}
         {items.length > listed && <p className="submit-item__line submit-open__more">and {items.length - listed} more</p>}
+        {/* Issue 693: the modifier warnings only Submit acknowledges come before the values, which the editor confirms too. */}
+        <ModifierWarningsSection items={modifierWarnings} onGoTo={onGoTo} />
         <UnconfirmedValuesSection rows={unconfirmed}
           confirmUnavailableReason={confirmUnavailableReason} onConfirmValues={onConfirmValues}
           onGoTo={onGoToRow} onEmpty={focusAfterRows} blocking={requireChosenAxes} />
-        <ModifierWarningsSection items={modifierWarnings} onGoTo={onGoTo} />
       </div>
       {/* The rule is said once: the blocking reason, else the text check (the reason re-mounts on a blocked click). */}
       <div aria-live="assertive" data-submit-announcer>

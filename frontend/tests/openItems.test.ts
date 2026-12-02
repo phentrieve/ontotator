@@ -46,6 +46,20 @@ describe("collectOpenItems", () => {
   });
 });
 
+describe("modifier warning focus (issue 693)", () => {
+  it("an unlinked modifier lands on its own row's Link a text span, else on the row; other kinds keep their control", () => {
+    const items = collectOpenItems({ ...empty, modifierWarnings: [
+      { annotationId: "s", term: "Seizure", kind: "modifier-without-span", key: "modifier_span:HP:0012828", labels: ["Severe"], targetKey: "s:v1" },
+      { annotationId: "s", term: "Seizure", kind: "cohort-modifier", key: "cohort:HP:0040282", labels: ["Frequent"] },
+    ] });
+    expect(items[0]).toMatchObject({ listKey: "target:s:v1", line: "Severe has no text span.",
+      focus: '[data-modifiers-section] [data-modifier-chip="HP:0012828"] .mod-row-nospan button',
+      fallbackFocus: '[data-modifiers-section] [data-modifier-chip="HP:0012828"]' });
+    expect(items[1].focus).toBe("[data-modifiers-section] button");
+    expect(items[1].fallbackFocus).toBeUndefined();
+  });
+});
+
 describe("submitBlockedReason", () => {
   const carried = (n: number) => collectOpenItems({
     ...empty, carried: Array.from({ length: n }, (_, i) => ({ state: carriedState(`i${i}`, `c${i}`), term: "Seizure", instruction: "" })),

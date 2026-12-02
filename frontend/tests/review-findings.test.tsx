@@ -462,7 +462,8 @@ describe("Review cases", () => {
     const items = Array.from(list.children).map((li) => li.textContent);
     expect(items[0]).toMatch(/“alpha”/);
     expect(items[1]).toMatch(/“gamma”/);
-    expect(items[2]).toMatch(/Spanless/);
+    expect(items[2]).toMatch(/No text span/);
+    expect(items[2]).not.toMatch(/Spanless/);
   });
 });
 

@@ -282,7 +282,7 @@ describe("review outcome and section layout", () => {
     const { container } = renderCase(view);
     const item = itemFor(container, "tool-prop");
     expect(within(item).queryByText("AI")).toBeNull();
-    expect(item.textContent).toContain("• origin unknown");
+    expect(item.textContent).toContain("origin unknown");
 
     fireEvent.click(item);
     const details = container.querySelector<HTMLElement>(".inspector-pane")!;

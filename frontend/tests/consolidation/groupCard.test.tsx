@@ -530,14 +530,15 @@ describe("GroupCard, modifiers", () => {
   it("shows Two severities in words for the chosen modifiers", () => {
     const value = seizure("g", ["modifiers_differ"], [[ANA, [severe()]], [BEN, [{ ...severe(), term_id: "HP:0012825", term_label: "Mild" }]]]);
     renderCard(value, mod);
-    fireEvent.click(screen.getByRole("button", { name: "Take Severe from Ana Weber for Modifiers" }));
-    fireEvent.click(screen.getByRole("button", { name: "Take Mild from Ben Roth for Modifiers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take Severe (no text span) from Ana Weber for Modifiers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take Mild (no text span) from Ben Roth for Modifiers" }));
     expect(screen.getByRole("rowheader", { name: /Modifiers/ }).textContent).toContain("Two severities");
   });
 
   describe("Edit values… with modifiers", () => {
     const modWorkspace = () => ({ ...workspaceView(), modifier_layer_ids: ["phenotype"] });
-    const chips = () => [...screen.getByRole("list", { name: "Modifiers of Seizure" }).querySelectorAll("li")].map(chip => chip.textContent);
+    // The row's name, code and quote; a modifier without a text span adds "no text span" after them (issue 693).
+    const chips = () => [...screen.getByRole("list", { name: "Modifiers of Seizure" }).querySelectorAll("li")].map(chip => chip.querySelector(".mod-row-main")!.textContent);
     const searchOntology = () => vi.spyOn(api, "searchOntology").mockResolvedValue({ route: "auto", query: "rec", shuffled: false, search_id: "s1",
       candidates: [{ term_id: "HP:0031796", label: "Recurrent", rank: 1, role: "modifier" }] } as never);
     afterEach(() => vi.restoreAllMocks());
@@ -561,7 +562,7 @@ describe("GroupCard, modifiers", () => {
       expect(props.onResolve).toHaveBeenCalledWith({ input_ids: ["g-s1-0", "g-s1-1"], action: "choose", choice: {
         term_id: "HP:0001250", span_from_input_id: "g-s1-0", axes: { assertion: "present", experiencer: "patient", temporality: "current" },
         modifiers: [{ term_id: "HP:0031796", segments: [] }, { term_id: "HP:0012828", segments: [{ start: ss, end: se }] }],
-      } }, "Present, Patient, Current, modifiers: Recurrent, Severe “schwere”");
+      } }, "Present, Patient, Current, modifiers: Recurrent (no text span), Severe “schwere”");
     });
 
     it("S13 partial: removing the only modifier keeps the finding without modifiers", async () => {

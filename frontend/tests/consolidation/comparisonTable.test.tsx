@@ -173,10 +173,10 @@ describe("ComparisonTable, Modifiers row", () => {
   it("a released variant reads other text chosen; No modifiers is a toggle too", () => {
     const value = seizure("g", ["modifiers_differ"], [[ANA, [severe("schwere")]], [BEN, [severe()]], [CHRIS, []]]);
     render(<Harness group={value} people={PEOPLE} text={MOD_TEXT} />);
-    fireEvent.click(screen.getByRole("button", { name: "Take Severe (no text) from Ben Roth for Modifiers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take Severe (no text span) from Ben Roth for Modifiers" }));
     expect(within(screen.getByRole("list", { name: "Modifiers of Ana Weber" })).getByText("other text chosen")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Take No modifiers from Chris Lee for Modifiers" }));
-    expect(pressedOf("Take Severe (no text) from Ben Roth for Modifiers")).toBe("false");
+    expect(pressedOf("Take Severe (no text span) from Ben Roth for Modifiers")).toBe("false");
     expect(result()).toContain("no modifiers");
   });
 

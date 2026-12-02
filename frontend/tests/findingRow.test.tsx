@@ -20,7 +20,9 @@ describe("FindingRow", () => {
     expect(row(1)).not.toContain("mention(s)");
     expect(row(1)).not.toContain("mentions");
     expect(row(2)).toContain("2 mentions");
-    expect(row(0)).toContain("Spanless");
+    // Issue 693: a spanless finding says so once, in its badge, not again as "Spanless".
+    expect(row(0)).not.toContain("Spanless");
+    expect(row(0)).not.toContain("mention");
   });
 
   it("shows a No text span badge on spanless findings at first glance", () => {
@@ -67,15 +69,15 @@ describe("FindingRow modifier lines (E-b)", () => {
       { term_id: "HP:0012828", segments: [{ start: 11, end: 18 }] },
     ]);
     expect(container.querySelector(".mod-lines")!.textContent).toBe("Modifiers: Recurrent · HP:0031796, Severe · HP:0012828");
-    expect(queryByText(/modifier.*without span/i)).toBeNull();
+    expect(queryByText(/modifier.*without text span/i)).toBeNull();
   });
 
-  it("flags unlinked modifiers with a badge and inline (no span) marker", () => {
+  it("flags unlinked modifiers with a badge and inline (no text span) marker", () => {
     const one = renderRow([{ term_id: "HP:0031796", segments: [] }, { term_id: "HP:0012828", segments: [{ start: 11, end: 18 }] }]);
-    expect(one.getByText("Modifier without span")).toBeDefined();
-    expect(one.container.querySelector(".mod-lines")!.textContent).toBe("Modifiers: Recurrent · HP:0031796 (no span), Severe · HP:0012828");
+    expect(one.getByText("Modifier without text span")).toBeDefined();
+    expect(one.container.querySelector(".mod-lines")!.textContent).toBe("Modifiers: Recurrent · HP:0031796 (no text span), Severe · HP:0012828");
     const two = renderRow([{ term_id: "HP:0031796" }, { term_id: "HP:0012828", segments: [] }]);
-    expect(two.getByText("2 modifiers without span")).toBeDefined();
+    expect(two.getByText("2 modifiers without text span")).toBeDefined();
   });
 
   it("has no modifier list without modifiers", () => {

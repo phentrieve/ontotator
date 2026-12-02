@@ -653,6 +653,7 @@
 /* Issue 470: the findings a warning is about, each with "Go to group". */
 .cons-warning-findings { margin: var(--space-1) 0 0; padding-inline-start: var(--space-5); }
 .cons-warning-findings li + li { margin-top: var(--space-1); }
+.cons-warning-after { margin: var(--space-1) 0 0; }
 
 /* #472: the row's "Decision saved · Undo" never shows beside a dialog opened after it, as the app's toast (issue 439). */
 body:has([role="dialog"][aria-modal="true"]) .cons-undo { visibility: hidden; }

@@ -116,15 +116,19 @@ const quote = (text: string, segments: readonly [number, number][]): string => {
   return segments.map(([start, end]) => chars.slice(start, end).join("")).join(" … ");
 };
 
-/** "Severe “schwere”" / "Recurrent" / "Severe (no text)" (spanless while another member linked the term). */
-export function modifierText(modifier: ModifierView, text: string, noTextTerms?: ReadonlySet<string>): string {
+/** Marker of a modifier without a linked text span, as in the editor (issue 693). */
+export const NO_TEXT_SPAN = "(no text span)";
+
+/** "Severe “schwere”" / "Recurrent" / "Severe (no text span)": every spanless modifier is marked, so the consolidator
+ *  finds the one the submit warns about (issue 693). */
+export function modifierText(modifier: ModifierView, text: string): string {
   if (modifier.segments.length) return labelWithQuote(modifier.term_label, quote(text, modifier.segments));
-  return noTextTerms?.has(modifier.term_id) ? `${modifier.term_label} (no text)` : modifier.term_label;
+  return `${modifier.term_label} ${NO_TEXT_SPAN}`;
 }
 
-/** "Severe “schwere”, Recurrent" (agreed line, result line, collapsed line). */
-export function setText(modifiers: readonly ModifierView[], text: string, noTextTerms?: ReadonlySet<string>): string {
-  return modifiers.map((m) => modifierText(m, text, noTextTerms)).join(", ");
+/** "Severe “schwere”, Recurrent (no text span)" (agreed line, result line, collapsed line). */
+export function setText(modifiers: readonly ModifierView[], text: string): string {
+  return modifiers.map((m) => modifierText(m, text)).join(", ");
 }
 
 /** "Take Severe “schwere” from Ana Weber for Modifiers (2 of 3)"; "Take No modifiers from Cem Arslan for Modifiers". No "·" (DN-10). */

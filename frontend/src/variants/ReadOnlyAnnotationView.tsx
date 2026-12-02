@@ -73,7 +73,7 @@ export function ReadOnlyAnnotationView({ header, text, annotations, evidence, la
         {!!snapshot.annotation.provenance.source_refs?.length && <details><summary>Source references</summary><ul>
           {snapshot.annotation.provenance.source_refs.map((ref, index) => <li key={index}>{ref}</li>)}
         </ul></details>}
-        {(snapshot.annotation.evidence_refs ?? []).length === 0 && <p>Spanless</p>}
+        {(snapshot.annotation.evidence_refs ?? []).length === 0 && <p>No text span</p>}
         {Object.entries(snapshot.annotation.axes_values ?? {}).map(([axis, value]) => <p key={axis}>
           {axis}: {value ?? 'Not specified'}{snapshot.annotation.axes_defaulted?.includes(axis) ? ' (defaulted)' : ''}
         </p>)}

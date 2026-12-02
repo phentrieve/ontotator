@@ -94,8 +94,9 @@ export function ModifiersSection({ finding, modifiers, text, termInfo, readOnly 
           <span className="mod-row-body">
           {onSelectModifier ? <button type="button" className="mod-row-main" aria-pressed={selected} onClick={() => onSelectModifier(modifier.term_id)}>{body}</button>
             : <span className="mod-row-main">{body}</span>}
-          {!linked && !readOnly && onLinkSpan && <span className="mod-row-nospan">no text span ·{" "}
-            <Button size="sm" variant="quiet" className="btn-link" onClick={() => onLinkSpan(modifier.term_id)}>Link a text span</Button></span>}
+          {/* Issue 693: the marker shows read-only too; the link only where the span can be linked. */}
+          {!linked && <span className="mod-row-nospan">no text span{!readOnly && onLinkSpan && <>{" · "}
+            <Button size="sm" variant="quiet" className="btn-link" onClick={() => onLinkSpan(modifier.term_id)}>Link a text span</Button></>}</span>}
           {excludable && exclusionTermId !== modifier.term_id && <span className="mod-row-inspan" data-in-span>In span ·{" "}
             <Button size="sm" variant="quiet" className="btn-link" aria-label={`Exclude ${label} from the span of ${finding}`}
               onClick={() => onExcludeFromSpan!(modifier.term_id)}>Exclude</Button></span>}

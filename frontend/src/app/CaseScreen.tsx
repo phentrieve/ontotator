@@ -66,7 +66,7 @@ import {
 } from "../editor/autosave";
 import { newEvidenceId } from "../editor/ids";
 import { plural, reopenNotice } from "./labels";
-import { FindingRow, ModifierLine, unlinkedModifierCount } from "../editor/FindingRow";
+import { FindingRow, ModifierLine, unlinkedModifierBadge, unlinkedModifierCount } from "../editor/FindingRow";
 import { SubmitCaseDialog, submitOpenCount } from "../editor/SubmitCaseDialog";
 import { SubmitControl } from "../editor/SubmitControl";
 import { BACK_TO_CONSOLIDATION, CONSOLIDATION_EDITOR_HINT, REPLACED_BY_CONSOLIDATION_TITLE } from "../consolidation/consolidationText";
@@ -3618,8 +3618,10 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
 
   /** Control of an open item in the inspector: an axis item focuses its axis field, else the item's selector. */
   const openItemControl = (item: OpenItem) => (root: HTMLElement): HTMLElement | null => {
-    // Proposals have no modifier buttons nor "Turn into modifier…": their decision buttons resolve them.
-    if (!item.axisId) return root.querySelector<HTMLElement>(item.focus) ?? root.querySelector<HTMLElement>(".decision-btn");
+    // A proposal has no "Turn into modifier…": its decision buttons resolve it. An unlinked modifier lands on its row
+    // ("Link a text span", else the row itself), never on a decision button (issue 693).
+    if (!item.axisId) return root.querySelector<HTMLElement>(item.focus)
+      ?? (item.fallbackFocus ? root.querySelector<HTMLElement>(item.fallbackFocus) : null) ?? root.querySelector<HTMLElement>(".decision-btn");
     const field = Array.from(root.querySelectorAll<HTMLElement>("[data-axis-field]")).find(element => element.dataset.axisField === item.axisId);
     const control = field?.querySelector<HTMLElement>('input[type="radio"]:checked:not(:disabled)')
       ?? field?.querySelector<HTMLElement>('input[type="radio"]:not(:disabled)')
@@ -4619,7 +4621,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                           )}
                           {dec?.outcome !== "rejected" && dec?.outcome !== "changed" && (() => {
                             const unlinkedMods = unlinkedModifierCount(targetSnapshotOf(t)?.annotation.modifiers);
-                            return unlinkedMods > 0 ? <StatusBadge tone="warning">{unlinkedMods === 1 ? "Modifier without span" : `${unlinkedMods} modifiers without span`}</StatusBadge> : null;
+                            return unlinkedMods > 0 ? <StatusBadge tone="warning">{unlinkedModifierBadge(unlinkedMods)}</StatusBadge> : null;
                           })()}
                           {/* Issue 148: only Confirm decides a proposal's defaults; an unresolved one keeps them as defaults. */}
                           {defaultedKeys.has(refKey(t)) && (dec?.outcome === "uncertain"
@@ -4649,15 +4651,17 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                             </>
                           ) : (
                             <>
-                              {t.evidence_count === 0 ? "Spanless" : `“${t.quote ?? ""}”`}
+                              {/* Issue 693: a proposal without a span says so once, in its "No text span" badge. */}
+                              {t.evidence_count > 0 && `“${t.quote ?? ""}”`}
                               {t.evidence_count > 1 && ` +${t.evidence_count - 1} more`}
                               {t.provenance?.actor.kind === "tool"
-                                ? <>{" "}<AiBadge provenance={t.provenance} source={sourceForTarget(t)} /></>
-                                : ` • ${t.provenance?.actor.kind ?? "origin unknown"}`}
+                                ? <>{t.evidence_count > 0 && " "}<AiBadge provenance={t.provenance} source={sourceForTarget(t)} /></>
+                                : `${t.evidence_count > 0 ? " • " : ""}${t.provenance?.actor.kind ?? "origin unknown"}`}
                             </>
                           )}
                         </div>
-                        {t.layer_id && <ModifierLine modifiers={targetSnapshotOf(t)?.annotation.modifiers} layerId={t.layer_id} termLabel={termLabel} />}
+                        {t.layer_id && <ModifierLine modifiers={targetSnapshotOf(t)?.annotation.modifiers} layerId={t.layer_id} termLabel={termLabel}
+                          markUnlinked={dec?.outcome !== "rejected" && dec?.outcome !== "changed"} />}
                         {entryAuthorOf(t.annotation_id) && <div className="doc-meta">{entryAuthorOf(t.annotation_id)}</div>}
                         {attachHere && <div className="mod-attach-here" aria-hidden="true">Attach {attachModifier!.termLabel} here, as your copy <Kbd>Enter</Kbd></div>}
                       </div></li>

@@ -90,7 +90,7 @@ Some findings still have prefilled values you did not confirm. Click **Confirm a
 
 ### The submit dialog shows "Modifier warnings"
 
-A finding uses a modifier term (such as a severity) as the finding itself, or has two modifiers of one kind. Check it with **Go to**. If it is correct, submit anyway with the button that names the number of warnings. See [Add modifiers to a finding](annotator.md#add-modifiers-to-a-finding).
+A finding uses a modifier term (such as a severity) as the finding itself, has two modifiers of one kind, or has a modifier without a linked text span. Check it with **Go to**; for a missing span you land on **Link a text span**. If it is correct, submit anyway with the button that names the number of warnings. See [Add modifiers to a finding](annotator.md#add-modifiers-to-a-finding).
 
 ### Submitting fails with "Replace obsolete terms" or "Replace unknown terms"
 

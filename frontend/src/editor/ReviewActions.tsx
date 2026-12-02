@@ -302,15 +302,21 @@ export const ReviewActions: React.FC<ReviewActionsProps> = ({
             ));
           })()}
         </dl>
-        {/* Issue 525: an open proposal's modifiers change in place; a decided one (or one with a copy) lists them only. */}
+        {/* Issue 525: an open proposal's modifiers change in place; a decided one (or one with a copy) lists them only.
+            Issue 693: a confirmed or unresolved proposal still links a modifier's text span (the submit warns about a
+            missing one): that resets the decision and makes the copy, after the editor asks. */}
         {(() => {
           const editable = !readOnly && !currentDecision && !hasCopy && !!modifierControls;
           const modifiers = source?.annotation.modifiers ?? [];
+          const linkable = !editable && !readOnly && !hasCopy && !!modifierControls?.onLinkSpan
+            && (currentDecision?.outcome === "confirmed" || currentDecision?.outcome === "uncertain")
+            && modifiers.some(modifier => !modifier.segments?.length);
           if (!modifiers.length && !editable) return null;
-          return <ModifiersSection readOnly={!editable} finding={termLabel ?? target.term_id ?? target.annotation_id}
+          return <ModifiersSection readOnly={!editable && !linkable} finding={termLabel ?? target.term_id ?? target.annotation_id}
             modifiers={modifiers} text={documentText} termInfo={termInfo ?? (() => undefined)}
-            hint={editable ? "A change makes your copy of the proposal (Edit & Replace)." : undefined}
-            {...(editable ? modifierControls : {})} />;
+            hint={editable ? "A change makes your copy of the proposal (Edit & Replace)."
+              : linkable ? "Linking a text span resets your decision and makes your copy of the proposal (Edit & Replace)." : undefined}
+            {...(editable ? modifierControls : linkable ? { onLinkSpan: modifierControls!.onLinkSpan } : {})} />;
         })()}
       </div>
       {!!target.axes_defaulted?.length && requireChosenAxes && <p className="field-hint" role="alert">This project requires every axis to be chosen. Defaulted values on this immutable proposal still block submission. Ask the project lead to resolve this rule conflict, or make a clinically justified replacement decision.</p>}

@@ -9,14 +9,21 @@
   margin: 0 0 var(--space-3);
 }
 
+/* Issue 693: the box does not scroll on its own; the dialog body scrolls as one, so no group hides in an inner scroll
+   area and a phone's sheet has no empty space under a capped box. */
 .submit-open {
   margin: 0 0 var(--space-3);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  max-height: 50dvh;
-  overflow-y: auto;
+}
+
+/* Issue 693: names both warning groups before the list. */
+.submit-warning-groups {
+  margin: 0 0 var(--space-3);
+  font-size: var(--size-sm);
+  line-height: var(--leading-sm);
 }
 
 .submit-group + .submit-group {
