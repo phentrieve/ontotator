@@ -249,12 +249,16 @@ export function TextCard(props: TextCardProps): JSX.Element {
     { scope: "dialog", group: "Documents", description: "Next / previous text in the text card" });
 
   // Issue 690: the refreshed row can drop the button that had focus (its dialog is closed by then); focus stays in
-  // the card instead of falling to the page.
+  // the card instead of falling to the page. A last resort: it waits for the focus moves of the actions themselves
+  // (a plan chip's, a removal's next person), which run in a timeout of their own.
   useEffect(() => {
-    const card = nav.current?.closest<HTMLElement>('[role="dialog"]');
-    const active = document.activeElement;
-    if (!card || !isTopDialog(card) || (active && active !== document.body)) return;
-    cardFocusTarget(card).focus();
+    const timer = window.setTimeout(() => {
+      const card = nav.current?.closest<HTMLElement>('[role="dialog"]');
+      const active = document.activeElement;
+      if (!card || !isTopDialog(card) || (active && active !== document.body)) return;
+      cardFocusTarget(card).focus();
+    }, 50);
+    return () => window.clearTimeout(timer);
   }, [row]);
 
   // Issue 690: History, Details and Back start at the top of the card's scrolling body, with their heading and Back.
