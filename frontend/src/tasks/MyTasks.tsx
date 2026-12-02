@@ -4,7 +4,7 @@ import { api, onSessionRestored, type ProjectSummary, type TaskSummary } from ".
 import { routeHref, type NavigateOptions, type Route, type TaskStatusTab } from "../app/router";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { assignmentStatusLabels, consolidationReasonText, reopenNotice, roleLabels, taskLabels } from "../app/labels";
-import { fullTimestamp } from "../app/submissionLabels";
+import { formatTime, fullTimestamp } from "../app/submissionLabels";
 import { relativeDay } from "../app/assignedDate";
 import { taskText } from "../app/identity";
 import { decisionLabels, failedChecksTitle } from "../translation/labels";
@@ -97,6 +97,19 @@ function ReopenedInfo({ notice, inline = false }: { notice: string; inline?: boo
       <p id={id}>{notice}</p>
     </Popover>
   </>;
+}
+
+/**
+ * Issue 688: "Editorial correction by Lea Lead on 2 Dec, 10:14: Trim the full stop"; after several corrections
+ * "Corrected 2 times by a lead, last by Lea Lead on 2 Dec, 10:14: …" (the reason of the last one).
+ */
+export function editorialCorrectionText(task: Pick<TaskSummary, "editorial_corrected_at" | "editorial_corrected_by_label" | "editorial_correction_reason" | "editorial_correction_count">, now?: Date): string {
+  const who = task.editorial_corrected_by_label || "the lead";
+  const when = task.editorial_corrected_at ? formatTime(task.editorial_corrected_at, { now }) : "";
+  const reason = task.editorial_correction_reason?.trim();
+  const count = task.editorial_correction_count ?? 1;
+  const head = count > 1 ? `Corrected ${count} times by a lead, last by ${who} on ${when}` : `Editorial correction by ${who} on ${when}`;
+  return `${head}${reason ? `: ${reason}` : "."}`;
 }
 
 export function MyTasks({ project, status, projects, onNavigate, username }: MyTasksProps): JSX.Element {
@@ -240,8 +253,8 @@ export function MyTasks({ project, status, projects, onNavigate, username }: MyT
       {task.status === "submitted" && task.review_decision && <p className="cell-secondary">{reviewDecisionText(task.review_decision)}</p>}
       {/* Issue 688: formal editorial correction made by a lead to this submitted annotation. */}
       {task.status === "submitted" && task.editorial_corrected_at && (
-        <p className="cell-secondary task-lead-reason">
-          {`Editorial correction by ${task.editorial_corrected_by_label || "the lead"} on ${fullTimestamp(task.editorial_corrected_at)}${task.editorial_correction_reason ? `: ${task.editorial_correction_reason}` : "."}`}
+        <p className="cell-secondary task-lead-reason" title={fullTimestamp(task.editorial_corrected_at)}>
+          {editorialCorrectionText(task)}
         </p>
       )}
       {/* The lead decided an old query, or (issue 597) answered a question the owner has not read in the task yet. */}

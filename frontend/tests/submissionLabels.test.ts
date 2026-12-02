@@ -60,3 +60,12 @@ it("adds the local time to a submission's layer label, never a raw timestamp (is
   expect(versionRefLabel({ kind: "submission", label: "ann-0004", created_at }, { now: new Date("2026-11-18T09:00:00") })).toBe("ann-0004 · 17 Nov, 13:39");
   expect(versionRefLabel({ kind: "proposals", label: "Tool proposals", created_at })).toBe("Tool proposals");
 });
+
+// Issue 688: a version a lead corrected keeps the submission time and names the correction after it.
+it("names a lead's editorial correction after the submission time", () => {
+  const now = new Date("2026-11-18T09:00:00");
+  const ref = { label: "My annotation, from scratch", created_at: "2026-11-17T13:39:13", corrected_at: "2026-11-18T08:05:00" };
+  expect(versionRefLabel({ ...ref, kind: "own" }, { now })).toBe("My annotation, from scratch, 17 Nov, 13:39, corrected by a lead 18 Nov, 08:05");
+  expect(versionRefLabel({ ...ref, kind: "submission", label: "ann-0004" }, { now })).toBe("ann-0004 · 17 Nov, 13:39, corrected by a lead 18 Nov, 08:05");
+  expect(versionRefLabel({ ...ref, kind: "own", corrected_at: null }, { now })).toBe("My annotation, from scratch, 17 Nov, 13:39");
+});

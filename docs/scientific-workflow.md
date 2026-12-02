@@ -222,6 +222,24 @@ mode change dialog and its dry run (API `proposals_seen`, MCP
 `change_annotation_mode` and `change_annotation_modes`) name the people who
 have seen the text's tool proposals, so the lead can assign others instead.
 
+### A lead's editorial correction of a submitted annotation
+
+A lead may fix a small formal error in a submitted annotation without
+reopening the task: a mention boundary (the new span overlaps or touches the
+old one), a modifier linked to its text, an exact duplicate removed. This
+makes a corrected copy of the submission; the original stays. When the final
+result is such a copy, `index.csv` names the correction:
+
+- `corrected_at`: when the lead corrected it, in UTC;
+- `corrected_by`: the lead's pseudonym;
+- `correction_reason`: the reason the lead gave.
+
+The columns are empty for a submission no lead corrected. `submitted_at`
+stays the time the author submitted, and `agreement.csv` compares the
+author's submission as submitted, before the correction. The README says so
+when an export contains a corrected submission. An export of a snapshot
+frozen before this record existed has the columns empty.
+
 ### findings.csv
 
 One row per finding (annotation) of each unit of `selected-results.ontospan.zip`,

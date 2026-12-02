@@ -22,6 +22,8 @@ from ontotator_mcp.errors import (
     HINTS,
     OntotatorError,
     check_preview_token,
+    hint_for,
+    sentences,
     stale_note,
 )
 from ontotator_mcp.models import AnnotationCorrectionOp, Replacement, TextRef
@@ -1028,6 +1030,8 @@ def register_lead(
             result["next_step"] = _STAYING_NEXT_STEP
         return {"applied": True, "result": result}
 
+    CORRECTION_REFUSED = "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE"
+
     def _gate_annotation_correction(body: dict[str, Any]) -> dict[str, Any]:
         """Strip passage snippets unless ONTOTATOR_MCP_READ_CONTENT=1."""
         if read_content:
@@ -1062,6 +1066,21 @@ def register_lead(
         )
         return cleaned
 
+    def _unavailable(plan: dict[str, Any]) -> dict[str, Any]:
+        """A dry run that cannot be confirmed offers no preview_token: it
+        says why instead (issue 688 follow-up)."""
+        if plan.get("available", True):
+            return plan
+        plan = {k: v for k, v in plan.items() if k != "preview_token"}
+        reason = plan.get("reason")
+        plan["note"] = sentences(
+            [
+                f"Not available ({reason}); nothing can be confirmed from this dry run",
+                hint_for(f"{CORRECTION_REFUSED}/{reason}") or "",
+            ]
+        )
+        return plan
+
     @register(server, scopes="project-admin", effect="changes")
     async def correct_submitted_annotations(
         project: Project,
@@ -1071,35 +1090,35 @@ def register_lead(
             Field(
                 min_length=1,
                 description=(
-                    "Submitted annotation ID (from get_text_detail or"
-                    " list_annotation_versions); must be the latest live"
-                    " submission of its submitted task."
+                    "Submitted annotation ID: a submission_id from get_text_detail"
+                    " ('submissions', or a task's last_submission_id); must be the"
+                    " latest live submission of its submitted task."
                 ),
             ),
         ],
         operations: Annotated[
-            list[AnnotationCorrectionOp],
+            list[AnnotationCorrectionOp] | None,
             Field(
-                min_length=1,
                 description=(
                     "Formal operations applied in sequence: set_span (update"
-                    " mention segments; copy-on-write if shared), link_modifier"
-                    " (set segments for an existing modifier) or"
-                    " remove_duplicate (remove an exact duplicate while keeping"
-                    " its twin)."
+                    " mention segments; copy-on-write if shared; the new mention"
+                    " must overlap or touch the old one), link_modifier (set"
+                    " segments for an existing modifier) or remove_duplicate"
+                    " (remove an exact duplicate while keeping its twin). Leave"
+                    " out for a dry run that only lists the submission's"
+                    " annotations (plan.annotations)."
                 ),
             ),
-        ],
+        ] = None,
         reason: Annotated[
-            str,
+            str | None,
             Field(
-                min_length=1,
                 description=(
                     "Why the submission is corrected (audited and shown to the"
-                    " annotator in their task history)."
+                    " annotator in their task history). Needed with confirm."
                 ),
             ),
-        ],
+        ] = None,
         allow_partial_words: Annotated[
             bool,
             Field(
@@ -1124,15 +1143,28 @@ def register_lead(
         For small formal fixes only (trimming or fixing a span boundary, linking
         an existing modifier to its text, or removing an exact duplicate) when
         the task is submitted and no open consolidation consumes the submission.
-        Changing terms, axis values or adding findings belongs in a reopened
-        task (reopen_task). Confirming stores a new immutable submission version
-        and records the correction with its reason for the annotator; the
-        original submission stays readable and continues to be used by agreement
-        statistics, while an active final selection follows the corrected
-        submission with an acknowledgeable SELECTED_ANNOTATION_CORRECTED cause.
-        Passage snippets (before_text/after_text) are included only when the MCP
-        server runs with ONTOTATOR_MCP_READ_CONTENT=1.
+        Changing terms, axis values, moving a finding to another passage or
+        adding findings belongs in a reopened task (reopen_task). The dry run
+        lists the submission's annotations in plan.annotations: annotation_id,
+        layer, term_id and term_label, each mention's evidence_id and offsets,
+        each modifier with its offsets and whether it is linked. Run it without
+        operations first to find the annotation_id to name. A dry run that is
+        not available has no preview_token and a note why. Confirming stores a
+        new immutable submission version and records the correction with its
+        reason for the annotator; the annotator's submission time stays theirs.
+        The original submission stays readable and continues to be used by
+        agreement statistics, while an active final selection follows the
+        corrected submission with an acknowledgeable
+        SELECTED_ANNOTATION_CORRECTED cause. Passage snippets
+        (before_text/after_text) are included only when the MCP server runs
+        with ONTOTATOR_MCP_READ_CONTENT=1.
         """
+        why = reason.strip() if reason is not None else None
+        if reason is not None and not why:
+            raise OntotatorError(
+                "reason is empty: name why the submission is corrected; the"
+                " annotator reads it. Nothing was changed."
+            )
         base = project_path(
             project,
             "documents",
@@ -1141,7 +1173,7 @@ def register_lead(
             seg(submission_id),
             "editorial-correction",
         )
-        ops = [item.model_dump(exclude_none=True) for item in operations]
+        ops = [item.model_dump(exclude_none=True) for item in operations or []]
         if not confirm:
             plan: dict[str, Any] = await api.post(
                 f"{base}/preview",
@@ -1150,14 +1182,27 @@ def register_lead(
                     "allow_partial_words": allow_partial_words,
                 },
             )
-            return {"applied": False, "plan": _gate_annotation_correction(plan)}
+            return {
+                "applied": False,
+                "plan": _unavailable(_gate_annotation_correction(plan)),
+            }
+        if not ops:
+            raise OntotatorError(
+                "confirm needs operations: run the dry run with the operations"
+                " to apply and confirm with its preview_token. Nothing was changed."
+            )
+        if why is None:
+            raise OntotatorError(
+                "confirm needs a reason: name why the submission is corrected;"
+                " the annotator reads it. Nothing was changed."
+            )
         token = check_preview_token(preview_token)
         try:
             result: dict[str, Any] = await api.post(
                 base,
                 {
                     "operations": ops,
-                    "reason": reason,
+                    "reason": why,
                     "preview_token": token,
                     "allow_partial_words": allow_partial_words,
                 },
@@ -1168,11 +1213,25 @@ def register_lead(
                 and isinstance(exc.details, dict)
                 and isinstance(exc.details.get("preview"), dict)
             ):
+                fresh = _unavailable(
+                    _gate_annotation_correction(exc.details["preview"])
+                )
                 return {
                     "applied": False,
                     "stale": True,
-                    "note": stale_note("The submission"),
-                    "plan": _gate_annotation_correction(exc.details["preview"]),
+                    "note": (
+                        stale_note("The submission")
+                        if fresh.get("available")
+                        else sentences(
+                            [
+                                "The submission changed since the dry run, and the"
+                                " correction is no longer available; nothing was"
+                                " changed",
+                                fresh["note"],
+                            ]
+                        )
+                    ),
+                    "plan": fresh,
                 }
             raise
         return {"applied": True, "result": _gate_annotation_correction(result)}

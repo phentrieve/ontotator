@@ -25,16 +25,31 @@ export const OTHERS_INTRO = 'Submitted results for this text version: your own a
 interface HistoryData { rows: RowSubmissionView[]; rounds: RowRoundView[]; final: FinalSelectionSummary | null; parallel: boolean; guidelineCurrent: GuidelineRef | null }
 
 /** A submission from the per-document history (non-leads): the reader's own and, for a consolidator, the submissions of
- *  their round (issue 470); the finding count comes from its detail. */
-function ownRow(row: SubmissionHistorySummary, version: number, findings: number): RowSubmissionView {
+ *  their round (issue 470); the finding count comes from its detail. `latest`: the newest of its round (null without a round). */
+function ownRow(row: SubmissionHistorySummary, version: number, findings: number, latest: boolean | null): RowSubmissionView {
+  const correction = row.editorial_correction;
   return {
     submission_id: row.submission_id, document_id: row.document_id, version, chain_name: null, author_label: row.author_label,
     // Issue 547, U4-07: the round number and kind come from the server, by the rule of the lead's table.
     is_me: !!row.is_me, recorded_at: row.created_at, mode: row.mode, kind: row.kind ?? (row.mode === 'review' ? 'consolidation' : row.mode === 'proposal_check' ? 'proposal_check' : 'annotation'),
-    round_id: row.round_id ?? null, round_ordinal: row.round_ordinal ?? null, round_state: null, is_latest_in_round: null, finding_count: findings,
+    round_id: row.round_id ?? null, round_ordinal: row.round_ordinal ?? null, round_state: null, is_latest_in_round: latest, finding_count: findings,
     guideline_version: row.guideline_version ?? null, guideline_label: row.guideline_label ?? null, guideline_withdrawn: row.guideline_withdrawn,
     proposals_seen_before: row.proposals_seen_before ?? null, proposals_seen_at: row.proposals_seen_at ?? null,
+    // Issue 688: a lead's editorial correction of this submission.
+    editorial_correction: correction ? { ...correction, corrected_by: null } : null,
   };
+}
+
+/**
+ * The history oldest first (the server lists it newest first; a lead's corrected copies share the time the person
+ * submitted, so equal times keep their order), each round's newest submission marked latest.
+ */
+export function ownRows(summaries: readonly SubmissionHistorySummary[], version: number, findings: readonly number[]): RowSubmissionView[] {
+  const oldestFirst = summaries.map((row, index) => ({ row, findings: findings[index] })).reverse();
+  const newest = new Map<string, string>();
+  for (const { row } of oldestFirst) if (row.round_id) newest.set(row.round_id, row.submission_id);
+  return oldestFirst.map(({ row, findings: count }) =>
+    ownRow(row, version, count, row.round_id ? newest.get(row.round_id) === row.submission_id : null));
 }
 
 /** Version in force for the "(current: v3)" label; a failed read only drops the comparison. */
@@ -51,7 +66,7 @@ async function loadOwn(projectKey: string, documentId: string, version: number):
   const guidelineCurrent = currentGuideline(projectKey);
   const summaries = (await api.listSubmissionHistory(projectKey, documentId)).filter(row => row.document_id === documentId);
   const details = await Promise.all(summaries.map(row => api.getSubmissionHistory(projectKey, documentId, row.submission_id)));
-  return { rows: summaries.map((row, index) => ownRow(row, version, details[index].annotations.length)), rounds: [], final: null, parallel: false, guidelineCurrent: await guidelineCurrent };
+  return { rows: ownRows(summaries, version, details.map(detail => detail.annotations.length)), rounds: [], final: null, parallel: false, guidelineCurrent: await guidelineCurrent };
 }
 
 /**

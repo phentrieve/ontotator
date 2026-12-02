@@ -26,6 +26,7 @@ from sqlalchemy import (
     func,
     insert,
     select,
+    tuple_,
     update,
 )
 
@@ -320,6 +321,9 @@ class TaskSummary:
     editorial_correction_reason: str | None = None
     editorial_corrected_by_label: str | None = None
     editorial_correction_operations_count: int | None = None
+    # How many editorial corrections lead to the latest submission (the
+    # fields above name the last one).
+    editorial_correction_count: int | None = None
     # R-26: a lead answered one of the owner's reports on this task since the
     # owner last opened it.
     report_answered: bool = False
@@ -2031,10 +2035,14 @@ class AssignmentService:
                 if r["status"] == "submitted" and r["task"] in ("annotate", "review")
             ]
             editorial_by_task: dict[int, dict[str, Any]] = {}
+            chain_of: dict[int, tuple[int, str]] = {}
             if submitted_ids:
                 for corr_row in conn.execute(
                     select(
                         AssignmentRow.id.label("assignment_id"),
+                        AssignmentRow.project_id,
+                        SubmissionEditorialCorrectionRow.submission_id,
+                        SubmissionEditorialCorrectionRow.previous_submission_id,
                         SubmissionEditorialCorrectionRow.corrected_at,
                         SubmissionEditorialCorrectionRow.reason,
                         SubmissionEditorialCorrectionRow.operations,
@@ -2067,7 +2075,41 @@ class AssignmentService:
                         "editorial_correction_reason": corr_row["reason"],
                         "editorial_corrected_by_label": label,
                         "editorial_correction_operations_count": len(ops),
+                        "editorial_correction_count": 1,
                     }
+                    chain_of[int(corr_row["assignment_id"])] = (
+                        corr_row["project_id"],
+                        corr_row["previous_submission_id"],
+                    )
+                # Earlier corrections of the same submission, step by step.
+                corrected_before: dict[tuple[int, str], tuple[int, str]] = {}
+                frontier = set(chain_of.values())
+                while frontier:
+                    step = conn.execute(
+                        select(
+                            SubmissionEditorialCorrectionRow.project_id,
+                            SubmissionEditorialCorrectionRow.submission_id,
+                            SubmissionEditorialCorrectionRow.previous_submission_id,
+                        ).where(
+                            tuple_(
+                                SubmissionEditorialCorrectionRow.project_id,
+                                SubmissionEditorialCorrectionRow.submission_id,
+                            ).in_(sorted(frontier))
+                        )
+                    ).all()
+                    for project_id, sid, previous in step:
+                        corrected_before[(project_id, sid)] = (project_id, previous)
+                    frontier = {
+                        (project_id, previous) for project_id, _sid, previous in step
+                    } - set(corrected_before)
+                for assignment_id, at in chain_of.items():
+                    seen: set[tuple[int, str]] = set()
+                    while at in corrected_before and at not in seen:
+                        seen.add(at)
+                        editorial_by_task[assignment_id][
+                            "editorial_correction_count"
+                        ] += 1
+                        at = corrected_before[at]
             result = []
             for row in rows:
                 source = target = None

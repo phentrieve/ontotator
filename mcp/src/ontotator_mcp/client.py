@@ -215,7 +215,7 @@ class OntotatorClient:
                 " is not sent on redirects."
             )
         if response.is_error:
-            raise api_error(response)
+            raise api_error(response, read_content=self.settings.read_content)
         return response
 
     async def request(
@@ -355,7 +355,9 @@ class OntotatorClient:
                     async with self._http.stream("GET", path) as response:
                         if response.is_error:
                             await response.aread()
-                            raise api_error(response)
+                            raise api_error(
+                                response, read_content=self.settings.read_content
+                            )
                         if response.is_redirect:
                             raise OntotatorError(
                                 f"Ontotator answered GET {path} with a redirect."

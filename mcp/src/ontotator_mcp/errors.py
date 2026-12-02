@@ -115,8 +115,16 @@ HINTS: dict[str, str] = {
     ),
     "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/validation_failed": (
         "One or more validation checks failed (see checks in the dry run):"
-        " check segment bounds, word boundaries (or allow_partial_words),"
-        " modifier overlap and exact-duplicate requirements."
+        " check annotation IDs (plan.annotations lists them), segment bounds,"
+        " word boundaries (or allow_partial_words), modifier overlap and"
+        " exact-duplicate requirements. A new mention must overlap or touch the"
+        " old one: to move a finding to another passage, reopen the task"
+        " (reopen_task)."
+    ),
+    "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/operations_required": (
+        "No operations were given: plan.annotations lists the submission's"
+        " annotations (annotation_id, term, mention offsets, modifiers). Run the"
+        " dry run again with the operations to apply."
     ),
     "ANNOTATION_EDITORIAL_CORRECTION_NOT_AVAILABLE/unchanged": (
         "The operations leave the submission unchanged; nothing was saved."
@@ -299,11 +307,30 @@ HINTS: dict[str, str] = {
 }
 
 
-def hint_for(code: str | None) -> str | None:
+# Hints for a server without ONTOTATOR_MCP_READ_CONTENT=1: they name only
+# tools that exist there (the content tools are registered with it only).
+HINTS_WITHOUT_CONTENT: dict[str, str] = {
+    "VERSION_NOT_FOUND": (
+        "No such submission or annotation version of this text, or the token's"
+        " owner may not read it. get_text_detail names the submissions of a"
+        " text (submission_id) and each task's last_submission_id; drafts"
+        " cannot be read."
+    ),
+}
+
+
+def hint_for(code: str | None, *, read_content: bool = True) -> str | None:
     """What to do about ``code``: the sentence for the code with its reason
-    (``CODE/reason``) if there is one, else the one for the code alone."""
+    (``CODE/reason``) if there is one, else the one for the code alone.
+    Without ``read_content`` a hint that names a content tool is replaced."""
     if not code:
         return None
+    if not read_content:
+        hint = HINTS_WITHOUT_CONTENT.get(code) or HINTS_WITHOUT_CONTENT.get(
+            code.split("/")[0]
+        )
+        if hint:
+            return hint
     return HINTS.get(code) or HINTS.get(code.split("/")[0])
 
 
@@ -375,8 +402,9 @@ def sentences(parts: list[str]) -> str:
     return " ".join(out)
 
 
-def api_error(response: httpx.Response) -> OntotatorError:
-    """The error for a non-success ``response``."""
+def api_error(response: httpx.Response, *, read_content: bool = True) -> OntotatorError:
+    """The error for a non-success ``response``; ``read_content`` says whether
+    the content tools exist on this server (for the hint)."""
     request = response.request
     where = f"{request.method} {request.url.path}"
     code: str | None = None
@@ -409,7 +437,7 @@ def api_error(response: httpx.Response) -> OntotatorError:
         parts.append(_text(details))
     token = _bearer(request)
     refusal = redact(sentences(parts), token)
-    hint = hint_for(code)
+    hint = hint_for(code, read_content=read_content)
     if hint is None and response.status_code == 404:
         hint = "Not found, or not visible to the token's owner."
     if hint:

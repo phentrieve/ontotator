@@ -14178,6 +14178,27 @@
         ],
         "title": "AnnotationCorrectionDiffView"
       },
+      "AnnotationCorrectionMentionView": {
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "title": "Evidence Id"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionSegment"
+            },
+            "type": "array",
+            "title": "Segments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "segments"
+        ],
+        "title": "AnnotationCorrectionMentionView"
+      },
       "AnnotationCorrectionModifierDiffView": {
         "properties": {
           "term_id": {
@@ -14229,6 +14250,43 @@
         ],
         "title": "AnnotationCorrectionModifierDiffView"
       },
+      "AnnotationCorrectionModifierView": {
+        "properties": {
+          "term_id": {
+            "type": "string",
+            "title": "Term Id"
+          },
+          "term_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Label"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionSegment"
+            },
+            "type": "array",
+            "title": "Segments"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term_id",
+          "segments",
+          "linked"
+        ],
+        "title": "AnnotationCorrectionModifierView"
+      },
       "AnnotationCorrectionSegment": {
         "properties": {
           "start": {
@@ -14250,6 +14308,57 @@
         ],
         "title": "AnnotationCorrectionSegment",
         "description": "Zero-based Unicode codepoint interval [start, end)."
+      },
+      "AnnotationCorrectionTargetView": {
+        "properties": {
+          "annotation_id": {
+            "type": "string",
+            "title": "Annotation Id"
+          },
+          "layer_id": {
+            "type": "string",
+            "title": "Layer Id"
+          },
+          "term_id": {
+            "type": "string",
+            "title": "Term Id"
+          },
+          "term_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Label"
+          },
+          "mentions": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionMentionView"
+            },
+            "type": "array",
+            "title": "Mentions"
+          },
+          "modifiers": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionModifierView"
+            },
+            "type": "array",
+            "title": "Modifiers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "annotation_id",
+          "layer_id",
+          "term_id",
+          "mentions",
+          "modifiers"
+        ],
+        "title": "AnnotationCorrectionTargetView",
+        "description": "One annotation of the submission, without text: what operations name."
       },
       "AnnotationEditorialCorrectionPreview": {
         "properties": {
@@ -14322,6 +14431,13 @@
             "type": "array",
             "title": "Changes"
           },
+          "annotations": {
+            "items": {
+              "$ref": "#/components/schemas/AnnotationCorrectionTargetView"
+            },
+            "type": "array",
+            "title": "Annotations"
+          },
           "consequences": {
             "$ref": "#/components/schemas/AnnotationCorrectionConsequencesView"
           }
@@ -14373,7 +14489,6 @@
             },
             "type": "array",
             "maxItems": 200,
-            "minItems": 1,
             "title": "Operations"
           },
           "allow_partial_words": {
@@ -14384,11 +14499,8 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "operations"
-        ],
         "title": "AnnotationEditorialCorrectionPreviewRequest",
-        "description": "Dry run of formal editorial corrections on a submitted annotation."
+        "description": "Dry run of formal editorial corrections on a submitted annotation.\n\nWithout operations the dry run only lists the submission's annotations\n(``annotations``) and is not available for confirming."
       },
       "AnnotationEditorialCorrectionRequest": {
         "properties": {
@@ -35722,6 +35834,17 @@
             ],
             "title": "Editorial Correction Operations Count"
           },
+          "editorial_correction_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editorial Correction Count"
+          },
           "report_answered": {
             "type": "boolean",
             "title": "Report Answered",
@@ -39249,6 +39372,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "corrected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected At"
           }
         },
         "additionalProperties": false,

@@ -115,6 +115,30 @@ What for: take a final result back, for example before finished texts are annota
 
 The text asks for a final result again, and its submitted annotations can get a new work round again: **More actions** › **Start a round…** skips texts with a final result ([Start a new round for several texts](lead-documents.md#start-a-new-round-for-several-texts)), and so does **More actions** › **Change mode…** ([Change the annotation mode of several texts](lead-documents.md#change-the-annotation-mode-of-several-texts)). **History** in the text card shows the withdrawal with your reason. If someone changed the final result meanwhile, nothing is withdrawn: the dialog says *This final result changed. Nothing was withdrawn.* and loads the current one. Check it, then tick **I understand** again to withdraw it, or click **Cancel**.
 
+### Correct a submitted annotation without reopening it
+
+What for: fix a small formal error in a submitted annotation yourself, without sending the task back. Ontotator calls this an editorial correction of the annotation. The web interface has no button for it yet: use the MCP tool `correct_submitted_annotations` ([MCP server guide](../../mcp/README.md)) or `POST /api/v1/projects/{key}/documents/{document_id}/submissions/{submission_id}/editorial-correction` (dry run: the same path with `/preview`), with a project token of a lead that has the scope *Project administration*.
+
+What can be corrected:
+
+- A mention boundary: the finding marks one word too many or too few. The new mention must overlap or touch the old one; a finding cannot be moved to another passage this way.
+- A modifier the finding already has gets its words in the text.
+- A finding that is an exact duplicate of another one in the same submission is removed.
+
+Anything else changes the content of the annotation: another term, other values, a finding added or removed, a modifier added or removed, or a finding moved to another passage. For that, reopen the task ([Remove, reassign or reopen an assignment](lead-documents.md#remove-reassign-or-reopen-an-assignment)). The correction is refused while the task is open or reopened, for a submission that is not the latest of its task, and while an open consolidation uses the submission.
+
+1. Run the dry run without operations. It lists the annotations of the submission: their IDs, terms and the offsets of their mentions and modifiers, without the text.
+2. Run it with the operations. It checks them and names each problem, for example a new mention that would move the finding (*reopen the task instead*), and returns a `preview_token` only when the correction can be made.
+3. Confirm with the `preview_token` and a reason. The annotator reads the reason.
+
+What follows:
+
+- The corrected annotation is saved as a new version of the annotator's submission; the original stays. Agreement keeps comparing the annotation as the annotator submitted it.
+- The corrected version keeps the time the annotator submitted. **Submissions** in the text card and in the text view name the correction under it, for example *Corrected by a lead, 2 Dec, 10:14: Trim the full stop*, and only the newest version is *latest*. **History** has a line for it with your reason, for example *annotation of Ana Weber (ann-0003) corrected by you*.
+- If the text's final result is the corrected submission, the final result follows the corrected version, and **Finalization** reads *Check changes, annotation corrected*. **Review changes…** names who corrected it, when and why; **Keep the current final result** confirms it. Choosing a submission that was corrected before as the final result asks for nothing more.
+- The final export names the correction in `index.csv` (`corrected_at`, `corrected_by`, `correction_reason`), and its README explains the columns ([scientific workflow](../scientific-workflow.md#a-leads-editorial-correction-of-a-submitted-annotation)).
+- The annotator sees the correction in **My tasks**, under **My submissions** in the task and in the text view's **Submissions** ([After a correction by the lead](annotator.md#after-a-correction-by-the-lead)).
+
 ### Accept or change the final result of several texts
 
 What for: settle many texts at once on **Documents**: accept every selected text whose annotations agree, or move final results to newer submissions after a second round, a reopened annotation or a consolidation.

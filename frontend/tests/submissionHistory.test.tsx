@@ -163,3 +163,23 @@ it('shows Guidelines: not recorded', async () => {
   expect(within(table).getAllByText('Guidelines: not recorded')).toHaveLength(2);
   expect(screen.queryByText('Guidelines unavailable')).toBeNull();
 });
+
+// Issue 688: the annotator's history marks only superseded submissions "earlier submission" and names a lead's corrections.
+it('marks the current submission latest and names the corrections a lead made for a non-lead', async () => {
+  const correction = (previous: string, reason: string, at: string) =>
+    ({ previous_submission_id: previous, reason, corrected_at: at, corrected_by_label: null, operations_count: 1 });
+  const own = { ...summary, round_id: 'round-1', round_ordinal: 1, created_at: '2026-10-18T12:00:00Z' };
+  // Newest first, as the server lists them; the corrections keep the time the person submitted.
+  vi.mocked(api.listSubmissionHistory).mockResolvedValue([
+    { ...own, submission_id: 'sub-3', editorial_correction: correction('sub-2', 'Trim one more letter', '2026-10-19T09:00:00Z') },
+    { ...own, submission_id: 'sub-2', editorial_correction: correction('sub-1', 'Trim the full stop', '2026-10-19T08:00:00Z') },
+    { ...own, submission_id: 'sub-1' },
+  ]);
+  render(<SubmissionHistory {...base} />);
+  const table = await openHistory();
+  expect(within(table).getAllByRole('link').map(link => link.textContent)).toEqual(['Round 1, earlier submission', 'Round 1, earlier submission', 'Round 1, latest']);
+  const notes = within(table).getAllByText(/^Corrected by a lead/).map(note => note.textContent);
+  expect(notes).toHaveLength(2);
+  expect(notes[0]).toMatch(/: Trim the full stop$/);
+  expect(notes[1]).toMatch(/: Trim one more letter$/);
+});

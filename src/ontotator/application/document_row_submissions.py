@@ -922,9 +922,16 @@ def build_submissions(
     from ontotator.application.typo_fix_carry import submitted_times, typo_fix_moves
 
     found = _submissions(conn, pid, documents)
+    from ontotator.application.annotation_editorial_corrections import (
+        editorial_root_times,
+    )
+
     moved = typo_fix_moves(conn, pid) if found else {}
+    # Issue 688: a lead's editorial correction keeps the person's time too.
     submitted_at = submitted_times(
-        moved, {row.submission_id: row.recorded_at for row in found}
+        moved,
+        {row.submission_id: row.recorded_at for row in found},
+        editorial_root_times(conn, pid, [row.submission_id for row in found]),
     )
     rows = sorted(
         found,

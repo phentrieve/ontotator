@@ -1167,6 +1167,8 @@ async def test_correct_submitted_annotations_dry_run_confirm_and_content_gating(
                 "preview": build(
                     "AnnotationEditorialCorrectionPreview",
                     preview_token=PT_B,
+                    available=True,
+                    reason=None,
                     changes=[change],
                 )
             },
@@ -1220,3 +1222,138 @@ async def test_correct_submitted_annotations_dry_run_confirm_and_content_gating(
             args | {"confirm": True, "preview_token": PT_A},
         )
         assert done_with_text["result"]["changes"][0]["after_text"] == "headache"
+
+
+async def test_correct_submitted_annotations_lists_annotations_and_explains_refusals(
+    fake: FakeApi, mcp_client: Client
+) -> None:
+    """Issue 688 follow-up: a dry run without operations lists the
+    submission's annotations without text; an unavailable plan offers no
+    preview_token; an empty reason is refused before any request; a confirm
+    whose fresh plan is unavailable says so instead of asking to confirm."""
+    route = f"{P}/documents/{{doc}}/submissions/{{submission_id}}/editorial-correction"
+    listed = build(
+        "AnnotationEditorialCorrectionPreview",
+        document_id="d",
+        submission_id="s1",
+        available=False,
+        reason="operations_required",
+        preview_token=PT_A,
+        changes=[],
+        annotations=[
+            {
+                "annotation_id": "ann-1",
+                "layer_id": "hpo",
+                "term_id": "HP:0002315",
+                "term_label": "Headache",
+                "mentions": [
+                    {"evidence_id": "ev-1", "segments": [{"start": 0, "end": 15}]}
+                ],
+                "modifiers": [
+                    {
+                        "term_id": "HP:0012828",
+                        "term_label": "Severe",
+                        "segments": [],
+                        "linked": False,
+                    }
+                ],
+            }
+        ],
+    )
+    fake.on("POST", f"{route}/preview", listed)
+    base = {"project": "p", "document_id": "d", "submission_id": "s1"}
+    dry = await call(mcp_client, "correct_submitted_annotations", base)
+    assert fake.calls_to("POST", f"{route}/preview")[-1].json() == {
+        "operations": [],
+        "allow_partial_words": False,
+    }
+    plan = dry["plan"]
+    assert plan["annotations"][0]["annotation_id"] == "ann-1"
+    assert plan["annotations"][0]["modifiers"][0]["linked"] is False
+    assert "preview_token" not in plan
+    assert "Not available (operations_required)" in plan["note"]
+    assert "plan.annotations" in plan["note"]
+
+    # A whitespace-only reason is refused before any request.
+    calls = len(fake.calls)
+    with pytest.raises(ToolFailed, match="reason is empty"):
+        await call(
+            mcp_client, "correct_submitted_annotations", base | {"reason": "   "}
+        )
+    assert len(fake.calls) == calls
+
+    # Confirm without operations or without a reason is refused locally.
+    with pytest.raises(ToolFailed, match="confirm needs operations"):
+        await call(
+            mcp_client,
+            "correct_submitted_annotations",
+            base | {"reason": "Trim", "confirm": True, "preview_token": PT_A},
+        )
+    ops = [{"op": "remove_duplicate", "annotation_id": "ann-1"}]
+    with pytest.raises(ToolFailed, match="confirm needs a reason"):
+        await call(
+            mcp_client,
+            "correct_submitted_annotations",
+            base | {"operations": ops, "confirm": True, "preview_token": PT_A},
+        )
+
+    # The submission changed and the fresh plan is unavailable: no token offered.
+    fake.on(
+        "POST",
+        route,
+        refusal(
+            409,
+            "PREVIEW_STALE",
+            {
+                "preview": build(
+                    "AnnotationEditorialCorrectionPreview",
+                    preview_token=PT_B,
+                    available=False,
+                    reason="not_latest",
+                    changes=[],
+                )
+            },
+        ),
+    )
+    stale = await call(
+        mcp_client,
+        "correct_submitted_annotations",
+        base
+        | {
+            "operations": ops,
+            "reason": "Trim",
+            "confirm": True,
+            "preview_token": PT_A,
+        },
+    )
+    assert stale["stale"] is True
+    assert "preview_token" not in stale["plan"]
+    assert "no longer available" in stale["note"]
+    assert "confirm with its preview_token" not in stale["note"]
+
+
+async def test_version_not_found_hint_names_only_tools_of_this_server(
+    fake: FakeApi, mcp_client: Client, settings: Any
+) -> None:
+    """Without ONTOTATOR_MCP_READ_CONTENT=1 the hint does not name
+    list_annotation_versions, which exists only with it."""
+    from dataclasses import replace
+
+    import httpx
+
+    from ontotator_mcp.server import build_server
+
+    route = f"{P}/documents/{{doc}}/submissions/{{submission_id}}/editorial-correction"
+    fake.on("POST", f"{route}/preview", refusal(404, "VERSION_NOT_FOUND", None))
+    args = {"project": "p", "document_id": "d", "submission_id": "nope"}
+    with pytest.raises(ToolFailed) as plain:
+        await call(mcp_client, "correct_submitted_annotations", args)
+    assert "get_text_detail" in str(plain.value)
+    assert "list_annotation_versions" not in str(plain.value)
+    content_server = build_server(
+        replace(settings, read_content=True), transport=httpx.MockTransport(fake)
+    )
+    async with Client(content_server) as content_client:
+        with pytest.raises(ToolFailed) as content:
+            await call(content_client, "correct_submitted_annotations", args)
+    assert "list_annotation_versions" in str(content.value)

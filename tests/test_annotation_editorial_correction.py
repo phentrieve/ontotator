@@ -1010,3 +1010,282 @@ def test_proposal_check_updates_review_decision_replacement(tmp_path):
     assert new_sub.decisions[0].replacement == AnnotationRef(
         annotation_id="p1", version=new_snap.version
     )
+
+
+# --- Acceptance follow-ups of 0.18 candidate (main dada6b5c) ----------------- #
+
+
+def test_choosing_a_corrected_submission_keeps_times_counts_and_exports_it(
+    tmp_path,
+):
+    """Choosing an already corrected submission raises no cause; every view
+    keeps the annotator's submission time and names the correction apart;
+    My tasks counts the corrections; index.csv names the correction."""
+    env = plan_env(tmp_path)
+    c2 = doc("c2", "en")
+    period = span_of(env, c2, "Neonatalzeit")
+    wider = (period[0], period[1] + 1)
+    ana_aid = assign(env, c2, "ana", "annotate")
+    ana_sid, _ = _submit_custom(
+        env,
+        ana_aid,
+        "sub-c2-ana-times",
+        [{"id": "x1", "term": SEIZURE, "segments": [wider]}],
+    )
+    svc = AnnotationEditorialCorrectionService(env.db)
+    lead = _lead_actor(env)
+
+    def correct(sid: str, segment: tuple[int, int], reason: str) -> str:
+        ops = [
+            {
+                "op": "set_span",
+                "annotation_id": "x1",
+                "segments": [{"start": segment[0], "end": segment[1]}],
+            }
+        ]
+        plan = svc.preview(
+            lead, "proj", c2, sid, operations=ops, allow_partial_words=True
+        )
+        assert plan["available"] is True, plan
+        done = svc.correct(
+            lead,
+            "proj",
+            c2,
+            sid,
+            operations=ops,
+            reason=reason,
+            preview_token=plan["preview_token"],
+            allow_partial_words=True,
+        )
+        return str(done["submission_id"])
+
+    first = correct(ana_sid, period, "Trim the full stop")
+    second = correct(first, (period[0], period[1] - 1), "Trim one more letter")
+
+    # Point 1: the final result chosen after the corrections raises no cause.
+    select_final(env, c2, second)
+    preflight = env.lead.post(f"{BASE}/exports/final/preflight", headers=ORIGIN).json()
+    assert "SELECTED_ANNOTATION_CORRECTED" not in [
+        w["code"] for w in preflight["warnings"]
+    ]
+
+    with env.db.transaction() as conn:
+        from ontotator.storage.tables import SubmissionRow
+
+        times = dict(
+            conn.execute(
+                select(SubmissionRow.submission_id, SubmissionRow.created_at).where(
+                    SubmissionRow.project_id == env.pid
+                )
+            )
+            .tuples()
+            .all()
+        )
+        recorded = dict(
+            conn.execute(
+                select(SubmissionRow.submission_id, SubmissionRow.recorded_at).where(
+                    SubmissionRow.project_id == env.pid
+                )
+            )
+            .tuples()
+            .all()
+        )
+        updated = conn.execute(
+            select(AssignmentRow.updated_at).where(AssignmentRow.id == ana_aid)
+        ).scalar_one()
+    # Point 2: the copies keep the annotator's submission time.
+    assert times[first] == times[second] == times[ana_sid]
+    assert updated < recorded[second]
+
+    with logged_in(env.app, "ana") as ana_client:
+        history = ana_client.get(f"{BASE}/documents/{c2}/submissions").json()
+        assert [h["submission_id"] for h in history] == [second, first, ana_sid]
+        assert len({h["created_at"] for h in history}) == 1
+        assert history[0]["editorial_correction"]["reason"] == "Trim one more letter"
+        assert history[2]["editorial_correction"] is None
+
+        refs = ana_client.get(f"{BASE}/documents/{c2}/annotation-versions").json()
+        own = [r for r in refs if r["kind"] == "own"]
+        assert [r["id"] for r in own] == [second, first, ana_sid]
+        assert len({r["created_at"] for r in own}) == 1
+        assert own[0]["corrected_at"] is not None
+        assert own[2]["corrected_at"] is None
+
+        # Point 6: My tasks counts both corrections and names the last one.
+        task = next(
+            t
+            for t in ana_client.get("/api/v1/me/tasks").json()
+            if t["assignment_id"] == ana_aid
+        )
+        assert task["editorial_correction_count"] == 2
+        assert task["editorial_correction_reason"] == "Trim one more letter"
+
+    row_subs = env.lead.get(f"{BASE}/document-rows/c2/en/submissions").json()
+    by_id = {s["submission_id"]: s for s in row_subs["submissions"]}
+    assert (
+        by_id[second]["recorded_at"]
+        == by_id[first]["recorded_at"]
+        == by_id[ana_sid]["recorded_at"]
+    )
+    assert [s["submission_id"] for s in row_subs["submissions"]] == [
+        ana_sid,
+        first,
+        second,
+    ]
+    panel = env.lead.get(f"{BASE}/document-rows/c2/en/final-panel").json()
+    chosen = next(s for s in panel["submissions"] if s["submission_id"] == second)
+    assert chosen["recorded_at"] == by_id[ana_sid]["recorded_at"]
+    assert chosen["editorial_correction"]["reason"] == "Trim one more letter"
+
+    lead_refs = env.lead.get(f"{BASE}/documents/{c2}/annotation-versions").json()
+    lead_times = {r["id"]: r for r in lead_refs if r["kind"] == "submission"}
+    assert lead_times[second]["created_at"] == lead_times[ana_sid]["created_at"]
+    assert lead_times[second]["corrected_at"] is not None
+
+    # Point 2: the final export names the correction; submitted_at stays.
+    archive = final_archive(env, "editorial-times-check")
+    index = {r["submission_id"]: r for r in rows(archive.read("index.csv"))}
+    selected = index[second]
+    assert selected["row_type"] == "selected"
+    expected = recorded[ana_sid].astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    assert selected["submitted_at"] == expected
+    assert selected["corrected_at"]
+    assert selected["corrected_by"] == _lead_pseudonym(env)
+    assert selected["correction_reason"] == "Trim one more letter"
+    readme = archive.read("README.txt").decode("utf-8")
+    assert "corrected_at, corrected_by and correction_reason" in readme
+
+
+def _lead_pseudonym(env: Any) -> str:
+    lead = _lead_actor(env)
+    with env.db.transaction() as conn:
+        return str(
+            conn.execute(
+                select(UserRow.pseudonym).where(UserRow.id == lead.user_id)
+            ).scalar_one()
+        )
+
+
+def test_correction_after_choosing_still_raises_the_cause(tmp_path):
+    """The cause stays for a correction made after the final result was chosen."""
+    env = plan_env(tmp_path)
+    c2 = doc("c2", "en")
+    period = span_of(env, c2, "Neonatalzeit")
+    ana_aid = assign(env, c2, "ana", "annotate")
+    ana_sid, _ = _submit_custom(
+        env,
+        ana_aid,
+        "sub-c2-ana-after",
+        [{"id": "x1", "term": SEIZURE, "segments": [(period[0], period[1] + 1)]}],
+    )
+    select_final(env, c2, ana_sid)
+    svc = AnnotationEditorialCorrectionService(env.db)
+    lead = _lead_actor(env)
+    ops = [
+        {
+            "op": "set_span",
+            "annotation_id": "x1",
+            "segments": [{"start": period[0], "end": period[1]}],
+        }
+    ]
+    plan = svc.preview(lead, "proj", c2, ana_sid, operations=ops)
+    done = svc.correct(
+        lead,
+        "proj",
+        c2,
+        ana_sid,
+        operations=ops,
+        reason="Trim",
+        preview_token=plan["preview_token"],
+    )
+    preflight = env.lead.post(f"{BASE}/exports/final/preflight", headers=ORIGIN).json()
+    assert [
+        w["cause_id"]
+        for w in preflight["warnings"]
+        if w["code"] == "SELECTED_ANNOTATION_CORRECTED"
+    ] == [f"SELECTED_ANNOTATION_CORRECTED:{done['submission_id']}"]
+
+
+def test_dry_run_lists_annotations_refuses_moves_and_names_valid_ids(tmp_path):
+    env = plan_env(tmp_path)
+    c2 = doc("c2", "en")
+    period = span_of(env, c2, "Neonatalzeit")
+    since = span_of(env, c2, "Seit 2")
+    ana_aid = assign(env, c2, "ana", "annotate")
+    ana_sid, _ = _submit_custom(
+        env,
+        ana_aid,
+        "sub-c2-ana-list",
+        [
+            {
+                "id": "x1",
+                "term": SEIZURE,
+                "segments": [period],
+                "modifiers": [{"term_id": SEVERE, "segments": []}],
+            }
+        ],
+    )
+    url = f"{BASE}/documents/{c2}/submissions/{ana_sid}/editorial-correction/preview"
+
+    # Without operations: the annotations, no text, nothing to confirm.
+    listed = env.lead.post(url, json={}, headers=ORIGIN)
+    assert listed.status_code == 200, listed.text
+    plan = listed.json()
+    assert plan["available"] is False
+    assert plan["reason"] == "operations_required"
+    assert plan["annotations"] == [
+        {
+            "annotation_id": "x1",
+            "layer_id": "hpo",
+            "term_id": SEIZURE,
+            "term_label": plan["annotations"][0]["term_label"],
+            "mentions": [
+                {
+                    "evidence_id": "ev-x1",
+                    "segments": [{"start": period[0], "end": period[1]}],
+                }
+            ],
+            "modifiers": [
+                {
+                    "term_id": SEVERE,
+                    "term_label": plan["annotations"][0]["modifiers"][0]["term_label"],
+                    "segments": [],
+                    "linked": False,
+                }
+            ],
+        }
+    ]
+    assert plan["annotations"][0]["term_label"]
+
+    # Point 7: moving the finding to an unrelated passage is refused.
+    moved = env.lead.post(
+        url,
+        json={
+            "operations": [
+                {
+                    "op": "set_span",
+                    "annotation_id": "x1",
+                    "segments": [{"start": since[0], "end": since[1]}],
+                }
+            ]
+        },
+        headers=ORIGIN,
+    ).json()
+    assert moved["available"] is False
+    check = next(c for c in moved["checks"] if c["code"] == "span_stays_in_place")
+    assert check["passed"] is False
+    assert check["violations"][0]["code"] == "span_moved"
+    assert "reopen the task" in check["violations"][0]["message"]
+
+    # A wrong annotation_id names the valid ones.
+    wrong = env.lead.post(
+        url,
+        json={"operations": [{"op": "remove_duplicate", "annotation_id": "nope"}]},
+        headers=ORIGIN,
+    ).json()
+    violation = next(c for c in wrong["checks"] if c["code"] == "operations_valid")[
+        "violations"
+    ][0]
+    assert violation["code"] == "annotation_not_found"
+    assert violation["valid_annotation_ids"] == ["x1"]
+    assert "x1" in violation["message"]
