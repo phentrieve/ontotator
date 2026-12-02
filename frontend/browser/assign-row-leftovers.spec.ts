@@ -139,3 +139,57 @@ test("the Edit & Replace copy is listed with its proposal, not under Your own fi
   await expect(proposal).toContainText("Pending");
   await expect(proposal).toBeFocused();
 });
+
+test("the save status keeps the bar's height while a note is typed, and a held click on Discard copy asks (1440 px)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const response = await page.request.post("/__test_modifiers__", { params: { proposal: "1" }, timeout: 120_000 });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const s = (await response.json()) as ReviewFlowScenario;
+  await loginScenarioUser(page, s, "annotator");
+  await page.goto(`/#/tasks/${s.assignments.modifiers}`);
+  await page.locator('.sidebar [data-list-key^="target:"]').click();
+  // Enter on Edit & Replace: the button goes, focus lands on the copy's row (not on the page).
+  await page.getByRole("button", { name: /Edit & Replace/ }).focus();
+  await page.keyboard.press("Enter");
+  const copy = page.locator('.sidebar [data-list-key^="annotation:"]');
+  await expect(copy).toBeFocused();
+  const status = page.locator(".case-toolbar .status-badge");
+  await expect(status).toHaveText("Saved");
+  const header = page.locator(".shell-header");
+  // The header's height, and the least width the case controls need (#627: below it they take a second line).
+  const measure = async () => ({
+    header: (await header.boundingBox())!.height,
+    least: await page.locator(".shell-case-bar").evaluate((bar: HTMLElement) => {
+      bar.style.width = "min-content"; bar.style.flex = "none";
+      const width = bar.getBoundingClientRect().width;
+      bar.style.width = ""; bar.style.flex = "";
+      return Math.round(width);
+    }),
+  });
+  const saved = await measure();
+  const note = page.locator("textarea[id^='annotation-note-']");
+  await note.click();
+  await page.keyboard.type("Verifier note");
+  await expect(status).toHaveText("Note not saved");
+  // Neither the bar's height nor the width the case controls need changes with the status.
+  expect(await measure()).toEqual(saved);
+  await shot(page, "6-note-typed-1440");
+  // A held click on Discard copy: mousedown blurs the note (Saving…, Saved) and the page must not move under it.
+  const discard = page.locator("[data-replacement-strip]").getByRole("button", { name: "Discard copy" });
+  // Scroll the details back to the strip with the wheel (the note keeps focus, as in the reported steps).
+  const noteBox = (await note.boundingBox())!;
+  await page.mouse.move(noteBox.x + 50, noteBox.y - 40);
+  await page.mouse.wheel(0, -3000);
+  await expect(discard).toBeInViewport();
+  await expect(note).toBeFocused();
+  const box = (await discard.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  const dialog = page.getByRole("dialog", { name: "Discard your copy?" });
+  await expect(dialog).toBeVisible();
+  await expect(status).toHaveText("Saved");
+  expect(await measure()).toEqual(saved);
+  await dialog.getByRole("button", { name: "Keep editing", exact: true }).click();
+});

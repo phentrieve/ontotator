@@ -3561,6 +3561,21 @@ details.case-version-controls > .btn { vertical-align: bottom; }
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
   }
   .case-toolbar--merged .app-title--single-case .case-navigation { display: none; }
+  /* The save status changes with every keystroke and blur ("Note not saved", "Saving...", "Saved"). It must not change
+     the bar's minimum (#627), or the case controls jump to a second line and back while a note is typed (release check
+     of 0.18: the page moved under a held click). So the status counts for the minimum as wide as "Saved", whatever it
+     says: its text may break anywhere and shows one line only. Where the bar has room it shows whole; in a bar too
+     tight for it, after the case name has given way (the actions shrink last), it ends in an ellipsis, and a screen
+     reader still reads all of it. An error keeps its full text and may wrap the bar instead. */
+  .case-toolbar--merged > .app-actions { flex-shrink: 0.001; }
+  .case-toolbar--merged .app-actions .status-badge:not(.status-error) { min-width: 3.5em; }
+  .case-toolbar--merged .status-badge:not(.status-error) .status-badge__text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
+  }
 }
 /* A low window (below 800 px): the bar is tighter still, so the tree and the text keep every pixel the bar can spare. */
 @media (min-width: 1025px) and (max-height: 799px) {

@@ -1111,8 +1111,9 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       : queueError instanceof ApiError && queueError.code === "PROJECT_BUSY" ? "Project busy – changes not saved"
       : "Save error – changes not saved"
     )
-    : unsavedAnnotationNotes().length > 0 ? "Annotation note changes not saved"
-    : decisionIntentKeys.length > 0 ? "Draft review decision not saved"
+    // Short words (issue: release check of 0.18): the status keeps one width, so the bar never wraps while typing.
+    : unsavedAnnotationNotes().length > 0 ? "Note not saved"
+    : decisionIntentKeys.length > 0 ? "Decision not saved"
     : hasInvalidReviewNote ? "Reviewer note required – changes not saved"
     : queueState === "saving" ? "Saving..."
     : queueState === "dirty" ? "Unsaved changes"
@@ -2805,6 +2806,19 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
   };
 
   /**
+   * After Edit & Replace (or Open your copy) the button that had focus is gone: focus goes to the copy's list row, or
+   * to the replacement strip where the list is hidden, instead of falling to the page. Focus elsewhere stays.
+   */
+  const focusCopy = (annotationId: string) => window.requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    const row = [...sidebarScrollRef.current?.querySelectorAll<HTMLElement>("[data-list-key]") ?? []]
+      .find(item => item.dataset.listKey === `annotation:${annotationId}`);
+    if (row && !panesLayout) row.focus();
+    else inspectorRef.current?.querySelector<HTMLElement>("[data-replacement-strip]")?.focus();
+  });
+
+  /**
    * Issue 257: removes the Edit & Replace copy of a proposal and opens the proposal again, as the reset (key 0) does.
    * An unchanged copy goes without a question; a changed one asks first and names what is lost.
    * Pending edits of the copy are saved first, so nothing reaches the copy after it is gone.
@@ -4140,7 +4154,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
   }, { ...reviewShortcutOptions, description: "Reject selected proposal" });
   useShortcut("3", () => {
     if (!selectedTarget) return false;
-    void handleAdoptAndEditTarget(selectedTarget);
+    void handleAdoptAndEditTarget(selectedTarget).then(id => { if (id) focusCopy(id); });
   }, { ...reviewShortcutOptions, description: "Adopt proposal as editable copy" });
   useShortcut("4", () => {
     if (!selectedTarget) return false;
@@ -5006,7 +5020,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                 noteDraftsRef.current = { ...noteDraftsRef.current, [k]: value };
                 setNoteDrafts((prev) => ({ ...prev, [k]: value }));
               }}
-              onAdoptAndEdit={() => { void handleAdoptAndEditTarget(selectedTarget); }}
+              onAdoptAndEdit={() => { void handleAdoptAndEditTarget(selectedTarget).then(id => { if (id) focusCopy(id); }); }}
               modifierControls={proposalModifierControls(selectedTarget)}
               onShowInTree={handleShowInTree}
               hasCopy={proposalHasCopy(selectedTarget)}
@@ -5017,6 +5031,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                 setSelectedAnnotationId(repId);
                 setSelectedEvidenceId(null);
                 setMobilePane("details");
+                focusCopy(repId);
               }}
               onDeselect={handleDeselectAll}
               onRepeatDecision={outcome => { repeatDecision(selectedTarget, outcome); }}
@@ -5038,13 +5053,13 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
               const proposalName = termLabel(replaced.layer_id ?? selectedAnnotation.annotation.layer_id, replaced.term_id ?? replaced.annotation_id) ?? replaced.term_id ?? replaced.annotation_id;
               const nextOpenIndex = !readOnly && changes.length > 0 ? nextOpenProposalIndexAfter(replaced, draft) : undefined;
               const nextOpenProposal = nextOpenIndex === undefined ? null : reviewTargets[nextOpenIndex];
-              return <div className="review-actions__block replacement-strip" data-replacement-strip>
+              return <div className="review-actions__block replacement-strip" data-replacement-strip tabIndex={-1}>
                 <p className="review-actions__block-title">Your replacement for the proposal {proposalName}</p>
                 <p className="field-hint">{changes.length ? `Changes: ${changes.join("; ")}.` : "No changes yet. Edit the term, values or text below; the proposal counts as replaced once the copy differs."}</p>
                 {/* Issue 257, issue 612, issue 695: read-only shows Back to the proposal; unchanged shows only Discard copy; changed shows Next open proposal (if any), Back to the proposal, and Discard copy. */}
                 <div className="review-actions__row">
                   {readOnly ? (
-                    <Button type="button" variant="secondary" size="sm" onClick={() => { selectProposal(replaced); }}>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => { returnToProposal(replaced); }}>
                       Back to the proposal
                     </Button>
                   ) : (<>

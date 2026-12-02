@@ -578,7 +578,7 @@ describe("CaseScreen integration", () => {
     selectEditableFinding();
     fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Clinical explanation" } });
     // N-8: an unsaved note is not drawn in the green "Saved" style.
-    const badge = screen.getByText("Annotation note changes not saved").closest(".status-badge")!;
+    const badge = screen.getByText("Note not saved").closest(".status-badge")!;
     expect(badge.classList.contains("status-saved")).toBe(false);
     expect(badge.classList.contains("status-saving")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
@@ -4097,8 +4097,23 @@ describe("CaseScreen: finding modifiers (attach mode, Modifiers section, marks)"
         expect(backBtn.className).toContain("btn-secondary");
         expect(within(stripEl).queryByRole("button", { name: "Next open proposal" })).toBeNull();
         expect(within(stripEl).queryByRole("button", { name: /Discard copy/ })).toBeNull();
+        backBtn.focus();
         fireEvent.click(backBtn);
         await waitFor(() => expect(proposalRow(container).getAttribute("aria-pressed")).toBe("true"));
+        // Release check of 0.18: focus goes to the proposal's row, not to the page.
+        await waitFor(() => expect(document.activeElement).toBe(proposalRow(container)));
+      });
+
+      it("Edit & Replace puts focus on the copy's row once the button is gone (release check of 0.18)", async () => {
+        const { view } = reviewView([], false);
+        const { container } = await setup(view, severeHits, false);
+        draftSpy(view);
+        fireEvent.click(proposalRow(container));
+        const button = screen.getByRole("button", { name: /Edit & Replace/ });
+        button.focus();
+        fireEvent.click(button);
+        await waitFor(() => expect(container.querySelector("[data-replacement-strip]")).not.toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(copyRows(container)[0]));
       });
     });
 

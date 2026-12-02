@@ -404,7 +404,9 @@ def build_readme(
         out += [
             bundle_file("provenance"),
             "                    Earlier submissions that selected results refer to",
-            "                    through carried or merged findings. Not final results.",
+            "                    through carried or merged findings, and the",
+            "                    uncorrected original of a result a lead corrected",
+            "                    editorially. Not final results.",
         ]
     if compared_ids:
         out += [
@@ -614,7 +616,8 @@ def build_readme(
         ),
         *_wrap(
             '"provenance" rows are earlier submissions referenced by carried or merged '
-            "findings, not final results.",
+            "findings, and the uncorrected original of a result a lead corrected "
+            "editorially, not final results.",
             "- ",
             "  ",
         ),

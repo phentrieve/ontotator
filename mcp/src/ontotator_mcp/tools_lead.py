@@ -1153,7 +1153,10 @@ def register_lead(
         new immutable submission version and records the correction with its
         reason for the annotator; the annotator's submission time stays theirs.
         The original submission stays readable and continues to be used by
-        agreement statistics, while an active final selection follows the
+        the project's agreement statistics (agreement_summary, agreement.csv;
+        consequences.agreement_unchanged and agreement_source_submission_id
+        are about these), while the text's compare panel (get_text_detail)
+        compares the corrected version. An active final selection follows the
         corrected submission with an acknowledgeable
         SELECTED_ANNOTATION_CORRECTED cause. Passage snippets
         (before_text/after_text) are included only when the MCP server runs

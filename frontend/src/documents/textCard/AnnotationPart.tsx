@@ -129,10 +129,12 @@ export function AnnotationPart({ row, projectKey, query, submissions, changes, c
   // Work a person carried to a newer version is listed once, on that version (issue 543).
   const people = ordered(row.work.filter(item => item.task === "annotate" && item.moved_to_version == null && !carriedOnward(row, item)));
   const documents = new Set(row.versions.map(version => version.document_id));
-  // The newest annotation layer per person on this text.
+  // The newest annotation layer per person on this text. A lead's editorial correction keeps the submission time, so
+  // the original it replaced is left out by its id, not by its time (issue 688 follow-up).
+  const corrected = new Set((submissions ?? []).flatMap(item => item.editorial_correction ? [item.editorial_correction.previous_submission_id] : []));
   const layers = new Map<string, RowSubmissionView>();
   for (const item of submissions ?? []) {
-    if (!LAYER_KINDS.has(item.kind) || !documents.has(item.document_id)) continue;
+    if (!LAYER_KINDS.has(item.kind) || !documents.has(item.document_id) || corrected.has(item.submission_id)) continue;
     const key = `${item.author_label}\u0000${item.document_id}`;
     const seen = layers.get(key);
     if (!seen || seen.recorded_at < item.recorded_at) layers.set(key, item);
@@ -183,7 +185,8 @@ export function AnnotationPart({ row, projectKey, query, submissions, changes, c
         // Issue 543: an annotation a typo fix moved is the person's own: their submission day and assignment, and the move.
         const moved = item.moved_by_typo_fix && layer?.submission_id === item.moved_by_typo_fix.submission_id ? item.moved_by_typo_fix : null;
         const day = layer ? rowDay(moved?.submitted_at ?? layer.recorded_at, now) : null;
-        const submittedText = layer ? `Submitted${day ? ` ${day}` : ""}, ${plural(layer.finding_count, "finding")}` : null;
+        const correctedDay = layer?.editorial_correction ? rowDay(layer.editorial_correction.corrected_at, now) : null;
+        const submittedText = layer ? `Submitted${day ? ` ${day}` : ""}, ${plural(layer.finding_count, "finding")}${layer.editorial_correction ? `, corrected by a lead${correctedDay ? ` ${correctedDay}` : ""}` : ""}` : null;
         const movedText = moved ? `moved from ${moved.from_version != null ? `v${moved.from_version}` : "the old version"} by the typo fix ${rowDay(moved.moved_at, now) ?? ""}`.trim() : null;
         const assignedItem = item.moved_by_typo_fix ? { ...item, assigned_at: item.moved_by_typo_fix.assigned_at ?? null, assigned_by: item.moved_by_typo_fix.assigned_by ?? null } : item;
         // "Assigned 18 Oct by you, from proposals · v2"; "Submitted 22 Oct, 14 findings · assigned 15 Oct · v1" (the

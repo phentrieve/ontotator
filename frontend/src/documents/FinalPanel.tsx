@@ -25,7 +25,7 @@ import {
   noMoreFinalsText,
 } from "./finalPanelText";
 import { versionName } from "./labels";
-import { submissionVersion } from "./SubmissionsTable";
+import { correctionNote, submissionVersion } from "./SubmissionsTable";
 import { isPlainClick, rowKeyOf, rowName } from "./RowCells";
 import { acknowledgeableItems, causeLines, notAcceptedLines, OWN_RESULT_REASON, waitingLines } from "./SelectionNotice";
 import { useFinalPanel, type FinalPanelData } from "./useFinalPanel";
@@ -504,6 +504,7 @@ function SubmissionTable(props: ContentProps & { listed: FinalPanelSubmissionVie
           return <li key={submission.submission_id} className={isFinal ? "submissions-list-item final-row" : "submissions-list-item"}>
             <span id={nameId} className="submissions-list-label">{submissionName(submission)}</span>
             <span className="cell-secondary">{submissionWhen(submission, now)}</span>
+            {correctionNote(submission, now)}
             <span className="cell-secondary">{submissionGuidelineLabel(submission.guideline_version, submission.guideline_withdrawn, guidelineCurrent, submission.guideline_label)}</span>
             <span className="submissions-list-findings">{`${plural(submission.finding_count, "finding")}, only here: ${onlyHereText(submission, row.parallel_roots)}`}</span>
             <div className="submissions-list-line">{actions(submission, nameId, triggerId, isFinal)}</div>
@@ -526,6 +527,7 @@ function SubmissionTable(props: ContentProps & { listed: FinalPanelSubmissionVie
           <th scope="row" id={nameId}>
             {submissionName(submission)}
             <div className="cell-secondary">{submissionWhen(submission, now)}</div>
+            {submission.editorial_correction && <div>{correctionNote(submission, now)}</div>}
             <div className="cell-secondary">{submissionGuidelineLabel(submission.guideline_version, submission.guideline_withdrawn, guidelineCurrent, submission.guideline_label)}</div>
           </th>
           <td>{submission.finding_count}</td>

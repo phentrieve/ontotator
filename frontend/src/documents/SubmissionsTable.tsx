@@ -90,7 +90,7 @@ export function proposalsSeenNote(row: Pick<RowSubmissionView, "mode" | "proposa
 }
 
 /** Issue 688: "Corrected by a lead, 2 Dec, 10:14: Trim the full stop" under a submission a lead corrected editorially. */
-export function correctionNote(row: Pick<RowSubmissionView, "editorial_correction">, now?: Date): ReactNode {
+export function correctionNote(row: { editorial_correction?: { corrected_at: string; reason: string } | null }, now?: Date): ReactNode {
   const correction = row.editorial_correction;
   if (!correction) return null;
   const reason = correction.reason?.trim();

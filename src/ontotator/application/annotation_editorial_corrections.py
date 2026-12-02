@@ -16,9 +16,11 @@ modifier term is out of scope.
 Confirming stores a new immutable ``SubmissionRow`` (``draft_revision + 1``) in
 the same work round and records an append-only row in
 ``submission_editorial_corrections``. The original submission stays readable
-and continues to be used by agreement statistics; if the final selection
-currently points to the corrected submission, it follows to the new submission
-and raises the acknowledgeable cause ``SELECTED_ANNOTATION_CORRECTED``.
+and continues to be used by the project's agreement statistics (GET /agreement,
+agreement.csv); the text's final panel compares the current, corrected
+version. If the final selection currently points to the corrected submission,
+it follows to the new submission and raises the acknowledgeable cause
+``SELECTED_ANNOTATION_CORRECTED``.
 """
 
 from __future__ import annotations
