@@ -368,7 +368,7 @@ Once someone is assigned, started or submitted work, a line *Fixed: …* says wh
 - To **From scratch**, the dialog also names who has already seen the tool proposals of this text, for example *2 people have seen the tool proposals of this text:*, in a proposal check, a consolidation or by viewing *Tool proposals*. You may assign them again; their new annotation from scratch is then not blind, and their submission, the **Submission history** and the final export say that they had seen the proposals before ([Results for analysis](../scientific-workflow.md#annotation-from-scratch-after-a-look-at-the-proposals)). To keep the from-scratch annotation blind, assign other people.
 - The mode change always discards the work of the whole text, never of single people.
 - Once a final result is chosen, the mode is locked: **Change mode…** is refused and the dialog says *A final result was chosen for this text, so its annotation mode stays.* The API and the MCP server refuse it with the error code `ANNOTATION_MODE_FINAL_SELECTED`. Withdraw the final result first ([Withdraw a final result](lead-results.md#withdraw-a-final-result)), then change the mode.
-- **Restore…** in the text card brings the discarded work back while no new annotation has started.
+- **Restore…** in the text card brings the discarded work back while no new annotation has started. A change that only removed unsubmitted assignments shows as *Mode changed on …: now annotated …; removed 1 unsubmitted assignment.* with **Restore…** while it can still be restored; **Restore…** brings the assignments back. After restoring, focus is on **Change mode…**.
 
 **History** in the text card shows the change and its reason.
 
