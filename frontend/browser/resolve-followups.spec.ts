@@ -138,7 +138,7 @@ test("1440 px: the correction step repeats its label; a greyed Discard has its r
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`1440 px ${scheme}: Edit the translation… opens Fix typos and the correction with focus on their primary action (defect 3, rules 4 and 6)`, async ({ page }) => {
+  test(`1440 px ${scheme}: Edit the translation… opens Fix typos on its text (Save greyed, issue 690) and the correction on its primary action (defect 3, rules 4 and 6)`, async ({ page }) => {
     await page.setViewportSize(WIDE);
     await page.emulateMedia({ colorScheme: scheme });
     const errors = consoleErrors(page);
