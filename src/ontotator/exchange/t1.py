@@ -882,11 +882,29 @@ def submission_to_unit(
         for s in snapshots
         if (s.annotation.annotation_id, s.version) not in kept_targets
     }
+    # A corrected copy left behind when the reopened task then rejected or
+    # replaced the proposal is not a finding of the submission.
+    replacements = {
+        (d.replacement.annotation_id, d.replacement.version)
+        for d in submission.decisions
+        if d.replacement is not None
+    }
+    dropped_ids = {
+        d.target.annotation_id
+        for d in submission.decisions
+        if is_review_like(key.mode) and d.outcome in {"rejected", "changed"}
+    }
     snapshots = [
         s
         for s in snapshots
-        if (s.annotation.annotation_id, s.version) not in kept_targets
-        or s.annotation.annotation_id not in copy_ids
+        if (
+            (s.annotation.annotation_id, s.version) not in kept_targets
+            or s.annotation.annotation_id not in copy_ids
+        )
+        and (
+            s.annotation.annotation_id not in dropped_ids
+            or (s.annotation.annotation_id, s.version) in replacements
+        )
     ]
     present = {(s.annotation.annotation_id, s.version) for s in snapshots}
     corrected = {

@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
+import pytest
 from test_final_export_guide import _sub, payload
 
 from ontotator.domain.annotations import AnnotationRef
@@ -270,13 +271,14 @@ def _submit(env, username: str, workspace: str, revision: int, tag: str) -> str:
     return str(submitted.json()["submission_id"])
 
 
-def test_a_task_reopened_after_a_correction_submits_each_id_once(tmp_path):
+@pytest.mark.parametrize("then", ["keep", "reject"])
+def test_a_task_reopened_after_a_correction_submits_each_id_once(tmp_path, then):
     """A lead corrects the span of a confirmed proposal (#688), then reopens
     the task and the annotator submits again: the new submission holds the
     corrected copy only, not the proposal next to it, and the annotations
     export passes (no duplicate_annotation)."""
     from auth_harness import ORIGIN
-    from proposal_check_support import BASE, assign, open_task
+    from proposal_check_support import BASE, assign, client, open_task
     from sqlalchemy import select
 
     from ontotator.application.annotation_editorial_corrections import (
@@ -328,24 +330,32 @@ def test_a_task_reopened_after_a_correction_submits_each_id_once(tmp_path):
 
     AssignmentService(env.db).reopen(lead, task["id"], reason="Check again")
     opened = open_task(env, "anno", task["id"])
-    again = _submit(
-        env,
-        "anno",
-        opened["workspace_id"],
-        opened["view"]["draft"]["revision"],
-        "submit-again",
-    )
+    revision = opened["view"]["draft"]["revision"]
+    if then == "reject":
+        rejected = client(env, "anno").post(
+            f"/api/v1/workspaces/{opened['workspace_id']}/decisions",
+            json={
+                "mutation_id": "reject-after-reopen",
+                "expected_revision": revision,
+                "payload": {
+                    "target": target.model_dump(),
+                    "outcome": "rejected",
+                    "note": None,
+                },
+            },
+        )
+        assert rejected.status_code == 200, rejected.text
+        revision = rejected.json()["revision"]
+    again = _submit(env, "anno", opened["workspace_id"], revision, "submit-again")
 
     resubmitted = repo.get_submission(again, "proj")
     ids = [s.annotation.annotation_id for s in resubmitted.snapshots]
     assert len(ids) == len(set(ids)), ids
-    copy = next(
-        s
-        for s in resubmitted.snapshots
-        if s.annotation.annotation_id == target.annotation_id
-    )
-    assert copy.version != target.version
-    assert copy.evidence[0].mention.segments[0].end == segment.end - 1
+    if then == "reject":
+        # The corrected copy of the rejected proposal is not a finding.
+        assert target.annotation_id not in ids
+    else:
+        _assert_corrected(resubmitted, target, segment)
 
     queued = env.lead.post(f"{BASE}/exports", json={"kind": "t1"}, headers=ORIGIN)
     assert queued.status_code in (200, 202), queued.text
@@ -353,6 +363,16 @@ def test_a_task_reopened_after_a_correction_submits_each_id_once(tmp_path):
     job_id = queued.json()["job_id"]
     result = jobs.run(jobs.claim(job_id, "reopen-test"), "reopen-test")
     assert result.status == "succeeded", result.error
+
+
+def _assert_corrected(resubmitted, target, segment) -> None:
+    copy = next(
+        s
+        for s in resubmitted.snapshots
+        if s.annotation.annotation_id == target.annotation_id
+    )
+    assert copy.version != target.version
+    assert copy.evidence[0].mention.segments[0].end == segment.end - 1
 
 
 def proposal_env_for_reopen(tmp_path):

@@ -495,8 +495,15 @@ class SubmissionService:
             rep_ids = {
                 d.replacement.annotation_id for d in draft.decisions if d.replacement
             }
+            # A corrected copy of a proposal the reopened task then rejected
+            # or replaced is left behind, not a finding (#688).
+            dropped_ids = {
+                d.target.annotation_id
+                for d in draft.decisions
+                if d.outcome in {"rejected", "changed"}
+            } - rep_ids
             for a in draft.annotations:
-                if a.annotation.annotation_id not in rep_ids:
+                if a.annotation.annotation_id not in rep_ids | dropped_ids:
                     snapshots.append(a)
         else:
             snapshots = list(draft.annotations)
