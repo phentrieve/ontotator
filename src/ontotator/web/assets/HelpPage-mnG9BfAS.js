@@ -1,4 +1,4 @@
-import{i as e,n as t,r as n,s as r,t as i}from"./index-BGxFJP2T.js";import{n as a,t as o}from"./lib-CTZlYSxO.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
+import{i as e,n as t,r as n,s as r,t as i}from"./index-C7JZ8zes.js";import{n as a,t as o}from"./lib-BcOaB3_a.js";var s=r(e(),1),c=t();function l(){let[e,t]=(0,s.useState)(null);return(0,s.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,c.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,c.jsxs)(c.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var u=`# Ontotator user handbook
 
 This handbook explains how to work with Ontotator in the browser. It is for everyone who uses the app: annotators, translation reviewers, consolidators, leads and system administrators. It describes the version of Ontotator that you open it from. If you run the server, read the [server operations guide (for server operators)](../operations.md) instead.
 
@@ -703,6 +703,8 @@ To undo a decision without a copy, click **Reset decision (open)** or press \`0\
 To drop your copy, click **Discard copy**, in the copy's details or in the proposal's details, or press \`0\` on the proposal. The copy is removed and the proposal is open (**Pending**) and selected again. A copy without changes goes at once. A changed copy asks first and names the changes you lose; click **Discard copy** to confirm or **Keep editing** to keep it.
 
 **Unresolved** is a flag for the lead, not clinical uncertainty. For clinical uncertainty ("possible seizures"), use the value **Uncertain**.
+
+A lead may correct the text span or a modifier's span of a proposal you confirmed or marked **Unresolved**, and then reopen your task. The proposal keeps your decision, and the lead's correction is listed under it as your copy, so the proposal reads as one finding with the corrected span. Submit it as it is, or decide again: **Reject** drops the proposal and the correction; **Edit & Replace** continues from the corrected copy. If you delete the copy, the correction is gone and the proposal is open again, so you decide it anew.
 
 ![The tool proposed “Keine Krampfanfälle” (no seizures) as Present. The annotator chose Edit & Replace: the editable copy keeps Seizure and sets the assertion to Absent](images/annotator-proposal-review.png)
 
