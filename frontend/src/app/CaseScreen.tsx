@@ -77,7 +77,7 @@ import { formatTime, fullTimestamp } from "./submissionLabels";
 import { axisOptionLabel, findingAxes } from "../editor/axisLabels";
 import { replacementChanges } from "../editor/replacementChanges";
 import { StatusBadge } from "../ui/StatusBadge";
-import { defaultedResults, resultSnapshots } from "../editor/decisionSemantics";
+import { correctedCopyOf, defaultedResults, resultSnapshots } from "../editor/decisionSemantics";
 import { LayerControls } from "../editor/LayerControls";
 import {
   initLayerSelection,
@@ -756,8 +756,9 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
     for (const target of reviewTargets) {
       if (!target.layer_id || !layerSelection.visibleLayerIds.includes(target.layer_id)) continue;
       const dec = decisionsMap[refKey(target)];
-      // If target is replaced or rejected, its markings completely disappear from text
-      if (dec?.outcome === "changed" || dec?.outcome === "rejected") {
+      // If target is replaced or rejected, its markings completely disappear from text; a lead's corrected copy
+      // (issue 707) marks the text in its place.
+      if (dec?.outcome === "changed" || dec?.outcome === "rejected" || correctedCopyOf({ annotations: draft.annotations }, target)) {
         continue;
       }
       const snap = (view.available_inputs ?? []).find(
@@ -780,7 +781,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       }
     }
     return mentions;
-  }, [view.key.mode, reviewTargets, view.available_inputs, layerSelection.visibleLayerIds, decisionsMap, selectedTargetId]);
+  }, [view.key.mode, reviewTargets, view.available_inputs, layerSelection.visibleLayerIds, decisionsMap, selectedTargetId, draft.annotations]);
 
   const visibleSources = useMemo(() => view.key.mode === "independent" ? [] :
     (view.available_inputs ?? []).filter(s =>
@@ -2728,9 +2729,12 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       return false;
     }
     setRequiredNoteKey(null); setSubmitError(null);
+    // A lead's corrected copy (issue 707) stays the result of a confirmed or unresolved decision, as on the server.
+    const keptId = payload.replacement?.annotation_id
+      ?? (payload.outcome === "confirmed" || payload.outcome === "uncertain" ? target.annotation_id : undefined);
     const abandonedCopies = (latestDraft.current.annotations ?? []).filter((a) =>
       a.annotation.provenance.source_refs?.includes(`${target.annotation_id}:${target.version}`)
-      && a.annotation.annotation_id !== payload.replacement?.annotation_id);
+      && a.annotation.annotation_id !== keptId);
     if (abandonedCopies.length > 0 && !copyDiscardSettled) {
       const ok = await askConfirm(
         "Discard adopted copy?",
@@ -2930,6 +2934,26 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       const src = sourceTargetOf(a);
       return src !== null && refKey(src) === key;
     });
+
+    // Issue 707: a lead's corrected copy is the proposal's result already; Edit & Replace edits it as the replacement
+    // instead of resetting the decision, which would discard the correction.
+    const corrected = correctedCopyOf(latestDraft.current, target);
+    if (corrected) {
+      const copyId = corrected.annotation.annotation_id;
+      if (existingDecision?.outcome !== "changed") {
+        const ok = implicit || !existingDecision || await askConfirm(
+          "Replace existing decision?",
+          `This proposal is already marked as ${existingDecision.outcome}. Editing its corrected copy marks it as "changed", replaced by the copy.`,
+          "Replace and edit copy",
+        );
+        if (!ok) return null;
+        try {
+          await enqueueDecision(target, "changed", copyId, currentNoteFor(key));
+        } catch (error) { reportError(error); return null; }
+      }
+      openCopy(copyId);
+      return copyId;
+    }
 
     const sourceSnapshot = targetSnapshotOf(target);
     if (!existingCopy && view.enforce_spanless_rules && !sourceSnapshot?.annotation.evidence_refs?.length && !supportingSegments?.length) {
@@ -4717,11 +4741,14 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                 </ReasonButton>}
               </div>
               {isReviewLike(view.key.mode) && (() => {
-                const proposals = completionResults.filter(s => reviewTargets.some(t => t.annotation_id === s.annotation.annotation_id && t.version === s.version));
+                // A lead's corrected copy (issue 707) counts as its confirmed or unresolved proposal.
+                const proposalOf = (s: AnnotationSnapshot) => reviewTargets.find(t => t.annotation_id === s.annotation.annotation_id
+                  && (t.version === s.version || ["confirmed", "uncertain"].includes(decisionsMap[refKey(t)]?.outcome ?? "")));
+                const proposals = completionResults.filter(s => proposalOf(s));
                 // Issue 148: a proposal in the result is confirmed or unresolved; count it by its decision.
-                const unresolved = proposals.filter(s => decisionsMap[refKey({ annotation_id: s.annotation.annotation_id, version: s.version })]?.outcome === "uncertain").length;
+                const unresolved = proposals.filter(s => decisionsMap[refKey(proposalOf(s)!)]?.outcome === "uncertain").length;
                 const confirmed = proposals.length - unresolved;
-                const replaced = completionResults.filter(s => copyIds.has(s.annotation.annotation_id)).length;
+                const replaced = completionResults.filter(s => copyIds.has(s.annotation.annotation_id) && !proposalOf(s)).length;
                 const own = completionResults.length - proposals.length - replaced;
                 // #35/#26: only the non-zero parts; nothing in the result shows no line.
                 const parts = [...(confirmed ? [plural(confirmed, "confirmed proposal")] : []),

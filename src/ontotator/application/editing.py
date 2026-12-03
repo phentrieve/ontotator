@@ -348,7 +348,13 @@ _edit_adapter: TypeAdapter[EditCommand] = TypeAdapter(EditCommand)
 
 
 def remove_draft_annotation(draft: Draft, annotation_id: str) -> None:
-    """Remove a finding, replacement decisions naming it and orphaned evidence; unchecks its layer."""
+    """Remove a finding, decisions it is the result of and orphaned evidence; unchecks its layer.
+
+    Besides a replacement, that is the confirmed or unresolved decision on a
+    proposal a lead corrected (#688): the corrected copy keeps the proposal's
+    id. Removing the copy leaves the proposal open, so the annotator decides
+    on the uncorrected proposal again instead of submitting it unnoticed.
+    """
     target = next(
         (a for a in draft.annotations if a.annotation.annotation_id == annotation_id),
         None,
@@ -364,6 +370,11 @@ def remove_draft_annotation(draft: Draft, annotation_id: str) -> None:
         d
         for d in draft.decisions
         if not (d.replacement and d.replacement.annotation_id == annotation_id)
+        and not (
+            target is not None
+            and d.outcome in {"confirmed", "uncertain"}
+            and d.target.annotation_id == annotation_id
+        )
     ]
     active = {
         r.evidence_id for a in draft.annotations for r in a.annotation.evidence_refs

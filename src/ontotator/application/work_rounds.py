@@ -48,6 +48,10 @@ from ontotator.domain.reanchor import (
     reanchor_annotation,
     text_map,
 )
+from ontotator.domain.resulting_findings import (
+    resulting_findings,
+    resulting_findings_of,
+)
 from ontotator.domain.review import ReviewDecision, ReviewTargetSet
 from ontotator.domain.scopes import TaskScope, build_scope, is_review_like
 from ontotator.domain.serialization import encode_snapshot
@@ -594,13 +598,18 @@ class WorkRoundService:
     def _round_source(
         self, conn: Connection, project: str, pid: int, source: str | int
     ) -> RoundSource:
-        """One round source: a submission ID or a ``draft_snapshots`` ID."""
+        """One round source: a submission ID or a ``draft_snapshots`` ID.
+
+        Its snapshots are the source's ``resulting_findings``: a lead's
+        corrected copy of a proposal stands for its decision; the proposal's
+        version next to it (stored before #706) and a copy left next to a
+        rejected or replaced proposal are no inputs (#707)."""
         if isinstance(source, str):
             submission = self.repo.get_submission(source, project)
             if submission is None:
                 raise DomainError("SUBMISSION_NOT_FOUND")
             return RoundSource(
-                snapshots=list(submission.snapshots),
+                snapshots=resulting_findings(submission).snapshots,
                 origin_key=submission.origin_key,
                 scope=submission.scope,
                 source_submission_id=source,
@@ -616,7 +625,11 @@ class WorkRoundService:
             raise DomainError("ROUND_INPUT_INVALID", "Unknown draft snapshot")
         payload = DraftSnapshotPayload.model_validate(stored)
         return RoundSource(
-            snapshots=payload.snapshots,
+            snapshots=resulting_findings_of(
+                payload.snapshots,
+                payload.decisions,
+                review_like=is_review_like(payload.origin_key.mode),
+            ).snapshots,
             origin_key=payload.origin_key,
             scope=payload.scope,
             source_submission_id=None,

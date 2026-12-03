@@ -301,6 +301,8 @@ To drop your copy, click **Discard copy**, in the copy's details or in the propo
 
 **Unresolved** is a flag for the lead, not clinical uncertainty. For clinical uncertainty ("possible seizures"), use the value **Uncertain**.
 
+A lead may correct the text span or a modifier's span of a proposal you confirmed or marked **Unresolved**, and then reopen your task. The proposal keeps your decision, and the lead's correction is listed under it as your copy, so the proposal reads as one finding with the corrected span. Submit it as it is, or decide again: **Reject** drops the proposal and the correction; **Edit & Replace** continues from the corrected copy. If you delete the copy, the correction is gone and the proposal is open again, so you decide it anew.
+
 ![The tool proposed “Keine Krampfanfälle” (no seizures) as Present. The annotator chose Edit & Replace: the editable copy keeps Seizure and sets the assertion to Absent](images/annotator-proposal-review.png)
 
 ## Review carried findings

@@ -64,7 +64,11 @@ from ontotator.storage.plan_tables import (
     DiscardedVariantRow,
     SubmissionEditorialCorrectionRow,
 )
-from ontotator.storage.repository import Repository, _lock_id
+from ontotator.storage.repository import (
+    Repository,
+    _lock_id,
+    restored_draft_annotations,
+)
 from ontotator.storage.tables import (
     AssignmentRow,
     DocumentRow,
@@ -177,10 +181,54 @@ def _normalize_operations(
     return normalized
 
 
+def _current_snapshots(submission: Submission) -> list[AnnotationSnapshot]:
+    """The snapshots of ``submission``, each annotation id once.
+
+    A correction of a confirmed or unresolved proposal keeps the proposal's
+    annotation id and gives it a new version, while the review decision still
+    names the proposal's version. A submission stored before #706 may hold
+    both under one id: the corrected copy is the decision's result and wins,
+    as in the export (``exchange.t1.submission_to_unit``). A copy left next
+    to a proposal that was then rejected or replaced is not a finding.
+    """
+    replacements = {
+        (d.replacement.annotation_id, d.replacement.version)
+        for d in submission.decisions
+        if d.replacement is not None
+    }
+    dropped = {
+        d.target.annotation_id
+        for d in submission.decisions
+        if d.outcome in ("rejected", "changed")
+    }
+    kept_targets = {
+        (d.target.annotation_id, d.target.version)
+        for d in submission.decisions
+        if d.outcome in ("confirmed", "uncertain")
+    }
+    copy_ids = {
+        s.annotation.annotation_id
+        for s in submission.snapshots
+        if (s.annotation.annotation_id, s.version) not in kept_targets
+    }
+    return [
+        s
+        for s in submission.snapshots
+        if (
+            s.annotation.annotation_id not in copy_ids
+            or (s.annotation.annotation_id, s.version) not in kept_targets
+        )
+        and (
+            s.annotation.annotation_id not in dropped
+            or (s.annotation.annotation_id, s.version) in replacements
+        )
+    ]
+
+
 def _duplicate_signature(
     snap: AnnotationSnapshot,
     defaults: Mapping[str, Mapping[str, str]],
-    uncertain_refs: set[tuple[str, str]],
+    uncertain_ids: set[str],
 ) -> tuple[Any, ...]:
     ann = snap.annotation
     axes = tuple(
@@ -198,7 +246,8 @@ def _duplicate_signature(
             for ev in snap.evidence
         )
     )
-    unresolved = (ann.annotation_id, snap.version) in uncertain_refs
+    # By id: a corrected copy of an unresolved proposal stays unresolved.
+    unresolved = ann.annotation_id in uncertain_ids
     return (
         ann.layer_id,
         ann.type_id,
@@ -591,28 +640,32 @@ class AnnotationEditorialCorrectionService:
     ]:
         """Apply operations sequentially in memory and run all validation checks."""
         text = document.text
-        orig_order = [snap.annotation.annotation_id for snap in submission.snapshots]
+        current_snapshots = _current_snapshots(submission)
+        orig_order = list(
+            dict.fromkeys(snap.annotation.annotation_id for snap in current_snapshots)
+        )
         orig_by_id: dict[str, AnnotationSnapshot] = {
-            snap.annotation.annotation_id: snap for snap in submission.snapshots
+            snap.annotation.annotation_id: snap for snap in current_snapshots
         }
         working_order = list(orig_order)
         working_by_id: dict[str, AnnotationSnapshot] = dict(orig_by_id)
 
-        # Decisions targeting original proposal/input refs (confirmed/uncertain targets
-        # cannot be deleted by remove_duplicate).
-        protected_targets: set[tuple[str, str]] = {
-            (d.target.annotation_id, d.target.version)
+        # Confirmed/uncertain decision targets cannot be deleted by
+        # remove_duplicate. By annotation id: a corrected copy (set_span,
+        # link_modifier, in this or an earlier correction) keeps the id under
+        # a new version and is still the decision's result; removing it would
+        # bring the uncorrected proposal back in the export.
+        protected_ids: set[str] = {
+            d.target.annotation_id
             for d in submission.decisions
             if d.outcome in ("confirmed", "uncertain")
         }
-        uncertain_refs: set[tuple[str, str]] = set()
+        uncertain_ids: set[str] = set()
         for d in submission.decisions:
             if d.outcome == "uncertain":
-                uncertain_refs.add((d.target.annotation_id, d.target.version))
+                uncertain_ids.add(d.target.annotation_id)
                 if d.replacement is not None:
-                    uncertain_refs.add(
-                        (d.replacement.annotation_id, d.replacement.version)
-                    )
+                    uncertain_ids.add(d.replacement.annotation_id)
 
         op_violations: list[dict[str, Any]] = []
         bounds_violations: list[dict[str, Any]] = []
@@ -855,7 +908,7 @@ class AnnotationEditorialCorrectionService:
                 modifiers_edited.setdefault(aid, set()).add(term_id)
 
             elif kind == "remove_duplicate":
-                if (aid, current.version) in protected_targets:
+                if aid in protected_ids:
                     op_violations.append(
                         {
                             "index": index,
@@ -869,7 +922,7 @@ class AnnotationEditorialCorrectionService:
                         }
                     )
                     continue
-                sig = _duplicate_signature(current, defaults, uncertain_refs)
+                sig = _duplicate_signature(current, defaults, uncertain_ids)
                 twin_id = next(
                     (
                         other_id
@@ -877,7 +930,7 @@ class AnnotationEditorialCorrectionService:
                         if other_id != aid
                         and other_id in working_by_id
                         and _duplicate_signature(
-                            working_by_id[other_id], defaults, uncertain_refs
+                            working_by_id[other_id], defaults, uncertain_ids
                         )
                         == sig
                     ),
@@ -1173,8 +1226,10 @@ class AnnotationEditorialCorrectionService:
                     )
             updated_resolutions.append(resolution)
 
+        # Compared with the submission's current state: dropping the stale
+        # proposal version of a legacy submission alone is no correction.
         changed = [(s.annotation.annotation_id, s.version) for s in new_snapshots] != [
-            (s.annotation.annotation_id, s.version) for s in submission.snapshots
+            (s.annotation.annotation_id, s.version) for s in current_snapshots
         ]
         return (
             checks,
@@ -1507,11 +1562,16 @@ class AnnotationEditorialCorrectionService:
                         ReviewDecisionRow.draft_id == draft_id
                     )
                 )
+                # As a reopen restores it (#707): a corrected copy of a
+                # confirmed or unresolved proposal is the proposal's copy.
+                restored = restored_draft_annotations(new_sub)
+                restored_evidence = [ev for a in restored for ev in a.evidence]
+                Repository._insert_snapshots(conn, pid, restored, restored_evidence)
                 Repository._write_draft_content(
                     conn,
                     draft_id,
-                    plan.new_snapshots,
-                    plan.new_evidence,
+                    restored,
+                    restored_evidence,
                     plan.updated_decisions,
                 )
 
@@ -1776,7 +1836,7 @@ def annotation_targets(submission: Submission) -> list[dict[str, Any]]:
                 for mod in snap.annotation.modifiers
             ],
         }
-        for snap in submission.snapshots
+        for snap in _current_snapshots(submission)
     ]
 
 

@@ -86,21 +86,37 @@ def verify_snapshot(snapshot: AnnotationSnapshot) -> None:
     if not snapshot.layer_config_sha256:
         raise InvalidAnnotation("v3 snapshot must bind layer_config_sha256")
 
-    sorted_ev = sorted(
-        snapshot.evidence, key=lambda e: (e.mention.evidence_id, e.version)
-    )
-    content = {
-        "schema_version": snapshot.schema_version,
-        "annotation": annotation_content(snapshot.annotation),
-        "document_id": snapshot.document_id,
-        "evidence": [e.model_dump() for e in sorted_ev],
-        "layer_config_sha256": snapshot.layer_config_sha256,
-        "ontology_sha256": snapshot.ontology_sha256,
-        "text_sha256": snapshot.text_sha256,
-    }
-    computed = canonical_hash(content)
+    computed = _content_hash(snapshot)
     if computed != snapshot.version:
         raise InvalidAnnotation(
             f"HASH_MISMATCH: Computed hash {computed} does not match "
             f"version {snapshot.version}"
         )
+
+
+def _content_hash(snapshot: AnnotationSnapshot) -> str:
+    """The canonical hash a snapshot's ``version`` must equal."""
+    sorted_ev = sorted(
+        snapshot.evidence, key=lambda e: (e.mention.evidence_id, e.version)
+    )
+    return canonical_hash(
+        {
+            "schema_version": snapshot.schema_version,
+            "annotation": annotation_content(snapshot.annotation),
+            "document_id": snapshot.document_id,
+            "evidence": [e.model_dump() for e in sorted_ev],
+            "layer_config_sha256": snapshot.layer_config_sha256,
+            "ontology_sha256": snapshot.ontology_sha256,
+            "text_sha256": snapshot.text_sha256,
+        }
+    )
+
+
+def with_annotation(
+    snapshot: AnnotationSnapshot, annotation: Annotation
+) -> AnnotationSnapshot:
+    """``snapshot`` holding ``annotation`` instead, under its new version.
+
+    The text, ontology and layer configuration digests stay the snapshot's."""
+    changed = snapshot.model_copy(update={"annotation": annotation, "version": ""})
+    return changed.model_copy(update={"version": _content_hash(changed)})

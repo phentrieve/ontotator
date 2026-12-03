@@ -1289,3 +1289,256 @@ def test_dry_run_lists_annotations_refuses_moves_and_names_valid_ids(tmp_path):
     assert violation["code"] == "annotation_not_found"
     assert violation["valid_annotation_ids"] == ["x1"]
     assert "x1" in violation["message"]
+
+
+# --- #707: corrected copies of confirmed/unresolved proposals ---------------- #
+
+
+def _two_word_spans(
+    env: Any, document_id: str
+) -> tuple[tuple[int, int], tuple[int, int]]:
+    """A two-word span and its second word, both on word boundaries."""
+    text = env.app.state.repo.get_document("proj", document_id).text
+    words = [w.strip(".,;:") for w in text.split() if len(w.strip(".,;:")) >= 4]
+    s1 = text.index(words[0])
+    s2 = text.index(words[1], s1 + len(words[0]))
+    return (s1, s2 + len(words[1])), (s2, s2 + len(words[1]))
+
+
+def _spec_version(env: Any, document_id: str, item: dict[str, Any]) -> str:
+    """The snapshot version ``_submit_custom`` gives ``item`` (ana's work)."""
+    repo = env.app.state.repo
+    document = repo.get_document("proj", document_id)
+    with env.db.transaction() as conn:
+        pseudonym = conn.execute(
+            select(UserRow.pseudonym).where(UserRow.username == "ana")
+        ).scalar_one()
+    ev = EvidenceSnapshot.create(
+        EvidenceMention(
+            evidence_id=item.get("evidence_id") or f"ev-{item['id']}",
+            segments=[Segment(start=s, end=e) for s, e in item["segments"]],
+        ),
+        document,
+    )
+    ann = Annotation(
+        annotation_id=item["id"],
+        document_id=document_id,
+        layer_id="hpo",
+        type_id="phenotype",
+        term_id=item["term"],
+        axes_values={"assertion": "present", "experiencer": "patient"},
+        evidence_refs=[
+            EvidenceRef(evidence_id=ev.mention.evidence_id, version=ev.version)
+        ],
+        provenance=Provenance(
+            actor=ActorRef(actor_id=pseudonym, kind="human"), method="manual"
+        ),
+    )
+    return snapshot(ann, [ev], document, repo.get_task_profile("proj")).version
+
+
+def _proposal_check_submission(
+    env: Any,
+    document_id: str,
+    sid: str,
+    outcome: str,
+    specs: list[dict[str, Any]],
+) -> str:
+    """Submit ``specs`` in proposal check; the first one is the proposal the
+    decision ``outcome`` names (target = its snapshot itself)."""
+    target = AnnotationRef(
+        annotation_id=specs[0]["id"],
+        version=_spec_version(env, document_id, specs[0]),
+    )
+    decision = ReviewDecision(
+        decision_id=f"dec-{sid}",
+        target=target,
+        outcome=outcome,  # type: ignore[arg-type]
+        reviewer_id="R-ana",
+    )
+    aid = assign(env, document_id, "ana", "annotate")
+    _submit_custom(
+        env,
+        aid,
+        sid,
+        specs,
+        mode="proposal_check",
+        decisions=[decision],
+        targets=[target],
+    )
+    return target.version
+
+
+def _op_violations(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    return next(c for c in plan["checks"] if c["code"] == "operations_valid")[
+        "violations"
+    ]
+
+
+def test_corrected_copy_of_a_confirmed_proposal_cannot_be_removed(tmp_path):
+    """#707 gap 3: after set_span (same request or an earlier correction) the
+    confirmed proposal's copy is still the decision's result."""
+    env = plan_env(tmp_path)
+    c1 = doc("c1", "en")
+    wide, narrow = _two_word_spans(env, c1)
+    _proposal_check_submission(
+        env,
+        c1,
+        "sub-707-conf",
+        "confirmed",
+        [
+            {"id": "p1", "term": SEIZURE, "segments": [wide]},
+            {"id": "d1", "term": SEIZURE, "segments": [narrow]},
+        ],
+    )
+    svc = AnnotationEditorialCorrectionService(env.db)
+    lead = _lead_actor(env)
+    trim = {
+        "op": "set_span",
+        "annotation_id": "p1",
+        "segments": [{"start": narrow[0], "end": narrow[1]}],
+    }
+    remove = {"op": "remove_duplicate", "annotation_id": "p1"}
+
+    # One request: trim, then remove the trimmed copy.
+    same = svc.preview(lead, "proj", c1, "sub-707-conf", operations=[trim, remove])
+    assert same["available"] is False
+    assert [v["code"] for v in _op_violations(same)] == [
+        "cannot_remove_decision_target"
+    ]
+
+    # Two corrections: trim first, then remove the copy.
+    plan = svc.preview(lead, "proj", c1, "sub-707-conf", operations=[trim])
+    done = svc.correct(
+        lead,
+        "proj",
+        c1,
+        "sub-707-conf",
+        operations=[trim],
+        reason="Trim span",
+        preview_token=plan["preview_token"],
+    )
+    later = svc.preview(lead, "proj", c1, done["submission_id"], operations=[remove])
+    assert later["available"] is False
+    assert [v["code"] for v in _op_violations(later)] == [
+        "cannot_remove_decision_target"
+    ]
+    # The other half of the pair can still go.
+    other = svc.preview(
+        lead,
+        "proj",
+        c1,
+        done["submission_id"],
+        operations=[{"op": "remove_duplicate", "annotation_id": "d1"}],
+    )
+    assert other["available"] is True
+    assert other["changes"][0]["duplicate_of"] == "p1"
+
+
+def test_corrected_copy_of_an_unresolved_proposal_stays_unresolved(tmp_path):
+    """#707 gap 4: a trimmed unresolved proposal is no duplicate of a resolved
+    finding with the same content, in one request or a later correction."""
+    env = plan_env(tmp_path)
+    c1 = doc("c1", "en")
+    wide, narrow = _two_word_spans(env, c1)
+    _proposal_check_submission(
+        env,
+        c1,
+        "sub-707-unc",
+        "uncertain",
+        [
+            {"id": "p1", "term": SEIZURE, "segments": [wide]},
+            {"id": "d1", "term": SEIZURE, "segments": [narrow]},
+        ],
+    )
+    svc = AnnotationEditorialCorrectionService(env.db)
+    lead = _lead_actor(env)
+    trim = {
+        "op": "set_span",
+        "annotation_id": "p1",
+        "segments": [{"start": narrow[0], "end": narrow[1]}],
+    }
+    remove = {"op": "remove_duplicate", "annotation_id": "d1"}
+
+    same = svc.preview(lead, "proj", c1, "sub-707-unc", operations=[trim, remove])
+    assert same["available"] is False
+    assert [v["code"] for v in _op_violations(same)] == ["not_a_duplicate"]
+
+    plan = svc.preview(lead, "proj", c1, "sub-707-unc", operations=[trim])
+    done = svc.correct(
+        lead,
+        "proj",
+        c1,
+        "sub-707-unc",
+        operations=[trim],
+        reason="Trim span",
+        preview_token=plan["preview_token"],
+    )
+    later = svc.preview(lead, "proj", c1, done["submission_id"], operations=[remove])
+    assert later["available"] is False
+    assert [v["code"] for v in _op_violations(later)] == ["not_a_duplicate"]
+
+
+def test_legacy_submission_with_both_versions_is_corrected_to_one_per_id(tmp_path):
+    """#707 gap 7: a submission stored before #706 holds the confirmed
+    proposal's version next to its corrected copy. A further correction lists
+    and stores each id once; the copy wins and the decision keeps its target."""
+    env = plan_env(tmp_path)
+    c1 = doc("c1", "en")
+    wide, narrow = _two_word_spans(env, c1)
+    copy_spec = {"id": "p1", "term": SEIZURE, "segments": [narrow]}
+    target_version = _proposal_check_submission(
+        env,
+        c1,
+        "sub-707-legacy",
+        "confirmed",
+        [
+            {"id": "p1", "term": SEIZURE, "segments": [wide]},
+            copy_spec,
+            {"id": "x1", "term": STATUS, "segments": [wide]},
+        ],
+    )
+    copy_version = _spec_version(env, c1, copy_spec)
+    assert copy_version != target_version
+    svc = AnnotationEditorialCorrectionService(env.db)
+    lead = _lead_actor(env)
+    ops = [
+        {
+            "op": "set_span",
+            "annotation_id": "x1",
+            "segments": [{"start": narrow[0], "end": narrow[1]}],
+        }
+    ]
+    plan = svc.preview(lead, "proj", c1, "sub-707-legacy", operations=ops)
+    assert plan["available"] is True, plan["checks"]
+    assert [a["annotation_id"] for a in plan["annotations"]] == ["p1", "x1"]
+    assert plan["annotations"][0]["mentions"][0]["segments"] == [
+        {"start": narrow[0], "end": narrow[1]}
+    ]
+    assert [c["annotation_id"] for c in plan["changes"]] == ["x1"]
+    done = svc.correct(
+        lead,
+        "proj",
+        c1,
+        "sub-707-legacy",
+        operations=ops,
+        reason="Trim span",
+        preview_token=plan["preview_token"],
+    )
+    new_sub = env.app.state.repo.get_submission(done["submission_id"], "proj")
+    assert new_sub is not None
+    assert [s.annotation.annotation_id for s in new_sub.snapshots] == ["p1", "x1"]
+    assert new_sub.snapshots[0].version == copy_version
+    assert new_sub.decisions[0].target.version == target_version
+
+    # A repeat correction of the corrected copy itself still works.
+    widen = [
+        {
+            "op": "set_span",
+            "annotation_id": "p1",
+            "segments": [{"start": wide[0], "end": wide[1]}],
+        }
+    ]
+    again = svc.preview(lead, "proj", c1, done["submission_id"], operations=widen)
+    assert again["available"] is True, again["checks"]
+    assert again["changes"][0]["annotation_id"] == "p1"

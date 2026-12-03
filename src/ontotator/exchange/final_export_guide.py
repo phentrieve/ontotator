@@ -14,6 +14,10 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
+from ontotator.domain.annotations import Annotation, AnnotationRef, AnnotationSnapshot
+from ontotator.domain.resulting_findings import resulting_findings_of
+from ontotator.domain.review import ReviewDecision
+from ontotator.domain.scopes import is_review_like
 from ontotator.domain.work_rounds import CARRY_ROUND_KINDS
 from ontotator.exchange.spreadsheet import spreadsheet_row
 
@@ -157,7 +161,7 @@ def build_index_csv(
             "submission_kind": submission_kind(sub, round_kinds),
             "author": sub["origin_key"]["annotator_id"],
             "submitted_at": recorded.get(sid, ""),
-            "findings": str(len(sub["snapshots"])),
+            "findings": str(_finding_count(sub)),
             "archive_file": archive,
             "bundle_entry": bundle_entry(index),
             "annotation_set_id": f"submission-{sid}",
@@ -767,3 +771,41 @@ def guide_files(
     if payload.get("planned_out"):
         files[PLANNED_OUT_FILE] = build_planned_out_csv(payload)
     return files
+
+
+def _ref(raw: Mapping[str, Any] | None) -> AnnotationRef | None:
+    if not raw:
+        return None
+    return AnnotationRef.model_construct(
+        annotation_id=raw["annotation_id"], version=raw["version"]
+    )
+
+
+def _finding_count(sub: Mapping[str, Any]) -> int:
+    """The submission's findings as its T1 unit holds them (#707): a lead's
+    corrected copy counts once, a stale proposal version or a copy left next
+    to a rejected or replaced proposal not at all. Reads only ids, versions
+    and decisions, so the stored payload is not validated again."""
+    review_like = is_review_like(sub["origin_key"]["mode"])
+    if not review_like or not sub.get("decisions"):
+        return len(sub.get("snapshots", []))
+    snapshots = [
+        AnnotationSnapshot.model_construct(
+            annotation=Annotation.model_construct(
+                annotation_id=raw["annotation"]["annotation_id"]
+            ),
+            version=raw.get("version", ""),
+        )
+        for raw in sub.get("snapshots", [])
+    ]
+    decisions = [
+        ReviewDecision.model_construct(
+            target=_ref(raw["target"]),
+            outcome=raw["outcome"],
+            replacement=_ref(raw.get("replacement")),
+        )
+        for raw in sub.get("decisions", [])
+    ]
+    return len(
+        resulting_findings_of(snapshots, decisions, review_like=review_like).snapshots
+    )

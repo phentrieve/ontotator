@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import uuid4
 
+import pytest
 from proposal_check_support import (
     BASE,
     assign,
@@ -410,6 +411,71 @@ def test_plan_matches_an_independent_import_by_span_and_term(tmp_path):
     # Accepted without a unique counterpart: an own finding, Check needed.
     [item] = plan.items
     assert (_local(item.original), item.checked, item.proposal) == ("p3", False, None)
+
+
+def _corrected_copy(env: Any, proposal: Any) -> Any:
+    """A lead's span correction (#688) of ``proposal``: same id, the span one
+    character shorter, a new version."""
+    from ontotator.domain.annotations import Annotation, snapshot
+    from ontotator.domain.documents import EvidenceRef, EvidenceSnapshot, Segment
+
+    repo = env.app.state.repo
+    document = repo.get_document("proj", env.c1)
+    (evidence,) = proposal.evidence
+    (segment,) = evidence.mention.segments
+    mention = evidence.mention.model_copy(
+        update={"segments": [Segment(start=segment.start, end=segment.end - 1)]}
+    )
+    trimmed = EvidenceSnapshot.create(mention, document)
+    annotation = Annotation.model_validate(
+        proposal.annotation.model_copy(
+            update={
+                "evidence_refs": [
+                    EvidenceRef(
+                        evidence_id=mention.evidence_id, version=trimmed.version
+                    )
+                ]
+            }
+        ).model_dump()
+    )
+    copy = snapshot(annotation, [trimmed], document, repo.get_task_profile("proj"))
+    assert copy.version != proposal.version
+    return copy
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+@pytest.mark.parametrize("outcome", ["confirmed", "uncertain", "rejected"])
+def test_plan_carries_a_corrected_copy_as_its_decisions_result(
+    tmp_path, outcome, legacy
+):
+    """#707: a lead's corrected copy of a decided proposal is that decision's
+    result, not an extra own finding next to the carried decision. Confirmed:
+    a correction of the counterpart; unresolved: the adopted own finding; a
+    copy left next to a rejected proposal is not carried. Submissions stored
+    before #706 also hold the proposal's version: it is not carried either."""
+    env = proposal_env(tmp_path)
+    v2 = _correction_of_c1(env)
+    _run_reanchor_jobs(env)
+    old = {_local(s): s for s in _proposals(env, env.c1)}
+    new = {s.annotation.annotation_id: _local(s) for s in _proposals(env, v2)}
+    copy = _corrected_copy(env, old["p1"])
+    held = [old["p1"], copy] if legacy and outcome != "rejected" else [copy]
+    plan = _plan(env, v2, held, [_decision(old["p1"], outcome)])
+    if outcome == "rejected":
+        assert plan.items == ()
+        assert [
+            (new[d.target.annotation_id], d.decision.outcome) for d in plan.decisions
+        ] == [("a1", "rejected")]
+        return
+    assert plan.decisions == ()  # not carried onto the counterpart as well
+    [item] = plan.items
+    assert item.original == copy
+    assert item.decision is not None and item.decision.outcome == outcome
+    if outcome == "confirmed":
+        assert item.proposal is not None and new[item.proposal.annotation_id] == "a1"
+        assert item.checked is True
+    else:
+        assert (item.proposal, item.checked) == (None, False)
 
 
 # --- carry, move and finish-then-carry ------------------------------------------ #
