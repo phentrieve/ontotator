@@ -866,12 +866,29 @@ def submission_to_unit(
     note_sources: dict[tuple[str, str], list[tuple[str, str]]] = {}
     unresolved: dict[tuple[str, str], ReviewDecision] = {}
     snapshots = list(submission.snapshots)
-    present = {(s.annotation.annotation_id, s.version) for s in snapshots}
     # A lead's editorial correction (#688) of a confirmed or unresolved
     # proposal keeps its annotation id and gives it a new version, while the
     # decision still names the proposal's version. The corrected copy is then
     # the result of that decision; adding the proposal as well would put one
-    # annotation id into the set twice.
+    # annotation id into the set twice. A task reopened after the correction
+    # and submitted again may hold both: the copy wins there too.
+    kept_targets = {
+        (d.target.annotation_id, d.target.version)
+        for d in submission.decisions
+        if is_review_like(key.mode) and d.outcome in {"confirmed", "uncertain"}
+    }
+    copy_ids = {
+        s.annotation.annotation_id
+        for s in snapshots
+        if (s.annotation.annotation_id, s.version) not in kept_targets
+    }
+    snapshots = [
+        s
+        for s in snapshots
+        if (s.annotation.annotation_id, s.version) not in kept_targets
+        or s.annotation.annotation_id not in copy_ids
+    ]
+    present = {(s.annotation.annotation_id, s.version) for s in snapshots}
     corrected = {
         s.annotation.annotation_id: (s.annotation.annotation_id, s.version)
         for s in snapshots
