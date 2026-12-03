@@ -554,14 +554,17 @@ def test_unresolved_bundle_includes_flag_and_historical_warning(db, note):
     )
 
 
+@pytest.mark.parametrize("reopened", [False, True])
 @pytest.mark.parametrize("outcome", ["confirmed", "uncertain"])
 def test_a_corrected_proposal_exports_once_with_its_corrected_span(
-    db: Database, outcome: str
+    db: Database, outcome: str, reopened: bool
 ) -> None:
     """A lead's set_span correction (#688) of a confirmed or unresolved
     proposal keeps the annotation id with a new version, while the decision
     still names the proposal's version. The export holds the corrected copy
-    only, not the proposal next to it (duplicate_annotation)."""
+    only, not the proposal next to it (duplicate_annotation). A task reopened
+    after the correction and submitted again holds both versions; the copy
+    wins there too."""
     proposal = _proposals(db)[0]
     ref = AnnotationRef(
         annotation_id=proposal.annotation.annotation_id, version=proposal.version
@@ -594,7 +597,7 @@ def test_a_corrected_proposal_exports_once_with_its_corrected_span(
         db,
         "ann-0003",
         "review",
-        [copy],
+        [proposal, copy] if reopened else [copy],
         submission_id="s-corrected-copy",
         decisions=[
             ReviewDecision(
