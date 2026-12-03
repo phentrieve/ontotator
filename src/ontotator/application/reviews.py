@@ -204,26 +204,26 @@ class ReviewService:
 
     @staticmethod
     def _discard_abandoned_adoptions(draft: Draft, cmd: DecisionCommand) -> None:
-        """Remove only adopted counterversions of this target, retaining authored findings."""
+        """Remove only adopted counterversions of this target, retaining authored findings.
+
+        A lead's corrected copy (#688) keeps the target's annotation id: it is
+        the result of a confirmed or unresolved decision and stays with them.
+        """
         source = f"{cmd.target.annotation_id}:{cmd.target.version}"
+        kept_id = (
+            cmd.replacement.annotation_id
+            if cmd.replacement is not None
+            else cmd.target.annotation_id
+            if cmd.outcome in {"confirmed", "uncertain"}
+            else None
+        )
         removed = [
             a
             for a in draft.annotations
             if source in a.annotation.provenance.source_refs
-            and (
-                cmd.replacement is None
-                or a.annotation.annotation_id != cmd.replacement.annotation_id
-            )
+            and a.annotation.annotation_id != kept_id
         ]
-        draft.annotations = [
-            a
-            for a in draft.annotations
-            if source not in a.annotation.provenance.source_refs
-            or (
-                cmd.replacement is not None
-                and a.annotation.annotation_id == cmd.replacement.annotation_id
-            )
-        ]
+        draft.annotations = [a for a in draft.annotations if a not in removed]
         used = {
             (r.evidence_id, r.version)
             for a in draft.annotations

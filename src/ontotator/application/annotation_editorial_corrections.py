@@ -64,7 +64,11 @@ from ontotator.storage.plan_tables import (
     DiscardedVariantRow,
     SubmissionEditorialCorrectionRow,
 )
-from ontotator.storage.repository import Repository, _lock_id
+from ontotator.storage.repository import (
+    Repository,
+    _lock_id,
+    restored_draft_annotations,
+)
 from ontotator.storage.tables import (
     AssignmentRow,
     DocumentRow,
@@ -1507,11 +1511,16 @@ class AnnotationEditorialCorrectionService:
                         ReviewDecisionRow.draft_id == draft_id
                     )
                 )
+                # As a reopen restores it (#707): a corrected copy of a
+                # confirmed or unresolved proposal is the proposal's copy.
+                restored = restored_draft_annotations(new_sub)
+                restored_evidence = [ev for a in restored for ev in a.evidence]
+                Repository._insert_snapshots(conn, pid, restored, restored_evidence)
                 Repository._write_draft_content(
                     conn,
                     draft_id,
-                    plan.new_snapshots,
-                    plan.new_evidence,
+                    restored,
+                    restored_evidence,
                     plan.updated_decisions,
                 )
 

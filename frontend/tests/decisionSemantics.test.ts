@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { AnnotationSnapshot, Draft } from "../src/api/client";
-import { defaultedResults, resultSnapshots } from "../src/editor/decisionSemantics";
+import { correctedCopyOf, defaultedResults, resultSnapshots } from "../src/editor/decisionSemantics";
 
 const snap = (id: string, version = "v1", defaults: string[] = []): AnnotationSnapshot => ({
   schema_version: "ontotator-annotation/v3", ontology_sha256: "ontology", layer_config_sha256: "layer",
@@ -83,6 +83,33 @@ describe("result selection", () => {
     expect(results.map(ref)).toEqual([ref(replacement), ref(confirmed), ref(uncertain)]);
     expect(defaultedResults(results).map(ref)).toEqual([ref(replacement), ref(uncertain)]);
     expect(confirmed.annotation.axes_defaulted).toEqual(["experiencer"]);
+  });
+
+  it("takes a lead's corrected copy as the result of its confirmed or unresolved proposal (#707)", () => {
+    const confirmed = snap("confirmed", "v1", ["experiencer"]); const uncertain = snap("uncertain", "v1", ["experiencer"]);
+    const confirmedCopy = snap("confirmed", "v2", ["experiencer"]); confirmedCopy.annotation.provenance.source_refs = ["confirmed:v1"];
+    const uncertainCopy = snap("uncertain", "v2", ["experiencer"]); uncertainCopy.annotation.provenance.source_refs = ["uncertain:v1"];
+    const draft = draftOf("proposal_check", [confirmedCopy, uncertainCopy], [ref(confirmed), ref(uncertain)], [
+      { decision_id: "confirm", reviewer_id: "curator", target: ref(confirmed), outcome: "confirmed" },
+      { decision_id: "uncertain", reviewer_id: "curator", target: ref(uncertain), outcome: "uncertain", note: "unsure" },
+    ]);
+    expect(correctedCopyOf(draft, ref(confirmed))).toBe(confirmedCopy);
+    const results = resultSnapshots(draft, [confirmed, uncertain]);
+    // One result per proposal: the copy, not the proposal next to it.
+    expect(results.map(ref)).toEqual([ref(confirmedCopy), ref(uncertainCopy)]);
+    // Confirm decided the copy's defaults too; an unresolved copy keeps them.
+    expect(defaultedResults(results).map(ref)).toEqual([ref(uncertainCopy)]);
+  });
+
+  it("drops a corrected copy whose proposal is rejected and keeps the replacement of a changed one", () => {
+    const rejected = snap("rejected"); const changed = snap("changed");
+    const rejectedCopy = snap("rejected", "v2"); rejectedCopy.annotation.provenance.source_refs = ["rejected:v1"];
+    const changedCopy = snap("changed", "v2"); changedCopy.annotation.provenance.source_refs = ["changed:v1"];
+    const draft = draftOf("proposal_check", [rejectedCopy, changedCopy], [ref(rejected), ref(changed)], [
+      { decision_id: "reject", reviewer_id: "curator", target: ref(rejected), outcome: "rejected" },
+      { decision_id: "change", reviewer_id: "curator", target: ref(changed), outcome: "changed", replacement: ref(changedCopy) },
+    ]);
+    expect(resultSnapshots(draft, [rejected, changed]).map(ref)).toEqual([ref(changedCopy)]);
   });
 
   it("counts three defaulted axes on one exact annotation as one result", () => {
