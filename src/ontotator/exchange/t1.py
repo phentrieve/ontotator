@@ -179,8 +179,11 @@ def recorded_digests(
 ) -> dict[str, set[str]]:
     """Per ontology, the release digests the submission's findings are bound to."""
     snapshots = list(submission.snapshots)
+    present_ids = {s.annotation.annotation_id for s in snapshots}
     for decision in submission.decisions:
         target = (decision.target.annotation_id, decision.target.version)
+        if target[0] in present_ids:
+            continue  # the submission holds it, perhaps as a corrected copy
         if decision.outcome in {"confirmed", "uncertain"} and target in proposals:
             snapshots.append(proposals[target])
     digests: dict[str, set[str]] = {}
@@ -864,10 +867,33 @@ def submission_to_unit(
     unresolved: dict[tuple[str, str], ReviewDecision] = {}
     snapshots = list(submission.snapshots)
     present = {(s.annotation.annotation_id, s.version) for s in snapshots}
+    # A lead's editorial correction (#688) of a confirmed or unresolved
+    # proposal keeps its annotation id and gives it a new version, while the
+    # decision still names the proposal's version. The corrected copy is then
+    # the result of that decision; adding the proposal as well would put one
+    # annotation id into the set twice.
+    corrected = {
+        s.annotation.annotation_id: (s.annotation.annotation_id, s.version)
+        for s in snapshots
+    }
     decision: ReviewDecision
     for decision in submission.decisions if is_review_like(key.mode) else []:
         target = (decision.target.annotation_id, decision.target.version)
         source = proposal_ref(decision.target.annotation_id)
+        copy = corrected.get(target[0]) if target not in present else None
+        if copy is not None and decision.outcome in {"confirmed", "uncertain"}:
+            if target not in proposals:
+                raise DomainError(
+                    "TARGET_NOT_FOUND",
+                    {"annotation_id": target[0], "version": target[1]},
+                )
+            note_sources.setdefault(copy, []).append(target)
+            if decision.outcome == "confirmed":
+                # Adopted, then changed by the correction: edited.
+                reviewed.setdefault(copy, ("edited", []))[1].append(source)
+            else:
+                unresolved[copy] = decision
+            continue
         if decision.outcome == "confirmed":
             reviewed[target] = ("adopted", [source])
             if target not in present:
