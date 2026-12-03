@@ -554,6 +554,78 @@ def test_unresolved_bundle_includes_flag_and_historical_warning(db, note):
     )
 
 
+@pytest.mark.parametrize("outcome", ["confirmed", "uncertain"])
+def test_a_corrected_proposal_exports_once_with_its_corrected_span(
+    db: Database, outcome: str
+) -> None:
+    """A lead's set_span correction (#688) of a confirmed or unresolved
+    proposal keeps the annotation id with a new version, while the decision
+    still names the proposal's version. The export holds the corrected copy
+    only, not the proposal next to it (duplicate_annotation)."""
+    proposal = _proposals(db)[0]
+    ref = AnnotationRef(
+        annotation_id=proposal.annotation.annotation_id, version=proposal.version
+    )
+    document = _document(db)
+    (old,) = proposal.evidence
+    narrower = Segment(
+        start=old.mention.segments[0].start + 1, end=old.mention.segments[0].end
+    )
+    evidence = snapshot_evidence(
+        old.mention.model_copy(update={"segments": [narrower]}), document
+    )
+    copy = snapshot(
+        proposal.annotation.model_copy(
+            update={
+                "evidence_refs": [
+                    EvidenceRef(
+                        evidence_id=evidence.mention.evidence_id,
+                        version=evidence.version,
+                    )
+                ]
+            }
+        ),
+        [evidence],
+        document,
+        hpo_profile(),
+    )
+    assert copy.version != proposal.version
+    _submit(
+        db,
+        "ann-0003",
+        "review",
+        [copy],
+        submission_id="s-corrected-copy",
+        decisions=[
+            ReviewDecision(
+                decision_id="d",
+                target=ref,
+                outcome=outcome,  # type: ignore[arg-type]
+                reviewer_id="ann-0003",
+                note="Check the onset" if outcome == "uncertain" else None,
+            )
+        ],
+        targets=[ref],
+    )
+
+    job = _run(db, "t1_export")
+    _manifest, [exported] = _read(db, job)
+
+    [item] = exported.annotation_set.annotations
+    assert item.annotation_id == ref.annotation_id
+    assert item.mentions[0].segments[0].start == narrower.start
+    if outcome == "confirmed":
+        assert item.provenance.method == "edited"
+        assert item.provenance.actor.actor_id == "ann-0003"
+        assert ref.annotation_id in item.provenance.source_refs
+        assert item.review_resolution is None
+    else:
+        assert item.review_resolution is not None
+        assert item.review_resolution.note == "Check the onset"
+        assert job.result is not None
+        assert job.result["counts"]["uncertain"] == 1
+
+
 @pytest.mark.parametrize(
     ("invalid", "cause_code"),
     [
