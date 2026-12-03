@@ -410,3 +410,32 @@ def test_snapshots_before_planned_out_keep_their_files():
     )
     assert "work plan" not in old["README.txt"].decode()
     assert "planned_out" not in old["index.csv"].decode("utf-8-sig")
+
+
+def test_index_counts_a_corrected_proposal_copy_once():
+    """#707: a stored submission holding a proposal's version next to the
+    lead's corrected copy, plus a copy left next to a rejected proposal,
+    counts the findings its T1 unit holds."""
+    from ontotator.exchange.final_export_guide import _finding_count
+
+    def snap(annotation_id: str, version: str) -> dict:
+        return {"annotation": {"annotation_id": annotation_id}, "version": version}
+
+    def ref(annotation_id: str, version: str) -> dict:
+        return {"annotation_id": annotation_id, "version": version}
+
+    sub = {
+        "origin_key": {"mode": "proposal_check"},
+        "snapshots": [
+            snap("p1", "old"),
+            snap("p1", "corrected"),
+            snap("p2", "copy"),
+            snap("own", "v1"),
+        ],
+        "decisions": [
+            {"target": ref("p1", "old"), "outcome": "confirmed"},
+            {"target": ref("p2", "orig"), "outcome": "rejected"},
+        ],
+    }
+    assert _finding_count(sub) == 2
+    assert _finding_count({**sub, "decisions": []}) == 4

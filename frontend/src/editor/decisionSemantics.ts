@@ -6,7 +6,7 @@ const snapshotKey = (snapshot: AnnotationSnapshot) => identity({ annotation_id: 
 
 /**
  * A lead's corrected copy of a proposal (#688): the draft annotation under the proposal's own id with another
- * version. A reopened task restores it as the proposal's copy (#707); under a confirmed or unresolved decision it is
+ * version. A reopened task restores it as the proposal's copy (issue 707); under a confirmed or unresolved decision it is
  * that decision's result in place of the proposal.
  */
 export function correctedCopyOf(draft: Pick<Draft, "annotations">, target: { annotation_id: string; version: string }) {

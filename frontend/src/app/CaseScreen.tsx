@@ -757,7 +757,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       if (!target.layer_id || !layerSelection.visibleLayerIds.includes(target.layer_id)) continue;
       const dec = decisionsMap[refKey(target)];
       // If target is replaced or rejected, its markings completely disappear from text; a lead's corrected copy
-      // (#707) marks the text in its place.
+      // (issue 707) marks the text in its place.
       if (dec?.outcome === "changed" || dec?.outcome === "rejected" || correctedCopyOf({ annotations: draft.annotations }, target)) {
         continue;
       }
@@ -2729,7 +2729,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       return false;
     }
     setRequiredNoteKey(null); setSubmitError(null);
-    // A lead's corrected copy (#707) stays the result of a confirmed or unresolved decision, as on the server.
+    // A lead's corrected copy (issue 707) stays the result of a confirmed or unresolved decision, as on the server.
     const keptId = payload.replacement?.annotation_id
       ?? (payload.outcome === "confirmed" || payload.outcome === "uncertain" ? target.annotation_id : undefined);
     const abandonedCopies = (latestDraft.current.annotations ?? []).filter((a) =>
@@ -2935,7 +2935,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
       return src !== null && refKey(src) === key;
     });
 
-    // #707: a lead's corrected copy is the proposal's result already; Edit & Replace edits it as the replacement
+    // Issue 707: a lead's corrected copy is the proposal's result already; Edit & Replace edits it as the replacement
     // instead of resetting the decision, which would discard the correction.
     const corrected = correctedCopyOf(latestDraft.current, target);
     if (corrected) {
@@ -4741,7 +4741,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
                 </ReasonButton>}
               </div>
               {isReviewLike(view.key.mode) && (() => {
-                // A lead's corrected copy (#707) counts as its confirmed or unresolved proposal.
+                // A lead's corrected copy (issue 707) counts as its confirmed or unresolved proposal.
                 const proposalOf = (s: AnnotationSnapshot) => reviewTargets.find(t => t.annotation_id === s.annotation.annotation_id
                   && (t.version === s.version || ["confirmed", "uncertain"].includes(decisionsMap[refKey(t)]?.outcome ?? "")));
                 const proposals = completionResults.filter(s => proposalOf(s));
