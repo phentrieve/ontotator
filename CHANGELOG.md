@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-03
+
+### Fixed
+
+- A task reopened after a lead's span correction (#688) of a confirmed machine proposal no longer submits the proposal next to its corrected copy under the same id; the annotations export no longer fails with `T1_INVALID duplicate_annotation` on such submissions, and stored ones export without repair (#706).
+- A corrected copy left next to a proposal that the reopened task then rejected or replaced is no longer submitted or exported as an extra finding (#706).
+
+## [0.18.1] - 2026-12-03
+
+### Fixed
+
+- The final and annotations exports no longer fail with `T1_INVALID duplicate_annotation` after a lead's span correction (#688) of a confirmed or unresolved machine proposal. The export now holds only the corrected copy: a confirmed one as `edited` with the proposal in `source_refs`, an unresolved one with its reviewer resolution. Stored submissions need no repair (#705).
+
 ## [0.18.0] - 2026-12-03
 
 ### Added
@@ -800,7 +813,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 First public release.
 
-[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/phentrieve/ontotator/compare/v0.18.1...v0.18.2
+[0.18.1]: https://github.com/phentrieve/ontotator/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/phentrieve/ontotator/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/phentrieve/ontotator/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/phentrieve/ontotator/compare/v0.15.2...v0.16.0
