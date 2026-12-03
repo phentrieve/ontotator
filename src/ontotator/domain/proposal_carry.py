@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 from ontotator.domain.annotations import AnnotationRef, AnnotationSnapshot
 from ontotator.domain.reanchor import Carried, NeedsReview, TextMap, reanchor_annotation
+from ontotator.domain.resulting_findings import resulting_findings_of
 from ontotator.domain.review import ReviewDecision
 
 
@@ -133,7 +134,22 @@ def plan_proposal_carry(
     ``old_proposals`` the old version's proposals, ``new_proposals`` the new
     version's targets. Each new proposal takes at most one decision; one the
     old work did not reach stays undecided.
+
+    A lead's corrected copy of a confirmed or unresolved proposal (#688, same
+    id, new version) is that decision's result (``resulting_findings``), not
+    an extra own finding (#707): a confirmed one is carried as a correction
+    of the counterpart (``changed``), else, and when unresolved, as the
+    adopted own finding the proposal would have become. The proposal's
+    version stored next to the copy and a copy left next to a rejected or
+    replaced proposal are not carried.
     """
+    resolved = resulting_findings_of(snapshots, decisions)
+    snapshots = resolved.snapshots
+    corrected_of: dict[tuple[str, str], ReviewDecision] = {}
+    for decision in decisions:
+        copy = resolved.corrected_copy(decision)
+        if copy is not None:
+            corrected_of[_key(_ref(copy))] = decision
     by_ref = {_key(_ref(s)): s for s in [*old_proposals, *snapshots]}
     used: set[tuple[str, str]] = set()
 
@@ -156,8 +172,8 @@ def plan_proposal_carry(
     items: list[CarriedItem] = []
     ordered = sorted(decisions, key=lambda d: _key(d.target))
     for decision in ordered:
-        if decision.outcome == "changed":
-            continue  # with its replacement below
+        if decision.outcome == "changed" or decision in corrected_of.values():
+            continue  # with its replacement or corrected copy below
         found = match(decision.target)
         if found is not None:
             carried.append(CarriedDecision(_ref(found), decision))
@@ -178,6 +194,23 @@ def plan_proposal_carry(
         if identity in decided:
             continue  # a confirmed or uncertain proposal: carried as a decision
         mapped = mapped_of(snapshot)
+        kept = corrected_of.get(identity)
+        if kept is not None:
+            found = (
+                match(kept.target)
+                if kept.outcome == "confirmed" and isinstance(mapped, Carried)
+                else None
+            )
+            items.append(
+                CarriedItem(
+                    snapshot,
+                    mapped,
+                    checked=found is not None,
+                    decision=kept,
+                    proposal=_ref(found) if found is not None else None,
+                )
+            )
+            continue
         changed = replaced.get(identity)
         if changed is None:
             items.append(

@@ -181,7 +181,7 @@ def round_members(
     )
     authors: dict[str, str] = {}
     # Source submission -> its Unresolved decisions (``unresolved_notes``).
-    unresolved: dict[str, dict[tuple[str, str], str | None]] = {}
+    unresolved: dict[str, dict[str, str | None]] = {}
     if sids:
         for source in conn.execute(
             select(
@@ -232,8 +232,8 @@ def round_members(
                 order=position[submission],
                 defaults=defaults,
                 roles=roles,
-                unresolved=source_ref in notes,
-                unresolved_note=notes.get(source_ref),
+                unresolved=source_ref[0] in notes,
+                unresolved_note=notes.get(source_ref[0]),
             ),
             source_id=source_ref[0],
         )

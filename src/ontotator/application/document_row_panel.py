@@ -63,6 +63,7 @@ from ontotator.domain.consolidation_origins import finding_origins, origin_count
 from ontotator.domain.errors import DomainError
 from ontotator.domain.profiles import TaskProfile
 from ontotator.domain.project_rules import ModifierRoles
+from ontotator.domain.resulting_findings import resulting_findings
 from ontotator.domain.review import ReviewDecision
 from ontotator.domain.workspace import Submission
 from ontotator.ontology.modifiers import (
@@ -139,12 +140,14 @@ def row_comparison(ctx: _Context, case_id: str, language: str) -> RowComparison:
 
 def unresolved_notes(
     decisions: Iterable[ReviewDecision],
-) -> dict[tuple[str, str], str | None]:
-    """(annotation id, version) -> note of the Unresolved decisions on them."""
+) -> dict[str, str | None]:
+    """Annotation id -> note of the Unresolved decision on it.
+
+    Keyed by id, not version: a lead's correction (#688) gives the unresolved
+    proposal a new version under the same id and the decision still names
+    the old one; the corrected copy keeps the flag and note (#707)."""
     return {
-        (d.target.annotation_id, d.target.version): d.note
-        for d in decisions
-        if d.outcome == "uncertain"
+        d.target.annotation_id: d.note for d in decisions if d.outcome == "uncertain"
     }
 
 
@@ -159,24 +162,27 @@ def findings_of(
     Axis values are filled with the layer's defaults (``axis_defaults``);
     modifiers and standalone modifier findings as ``finding_of``. A finding
     without evidence is spanless. A target its author left Unresolved stays a
-    finding of the submission, flagged ``unresolved``.
+    finding of the submission, flagged ``unresolved``. The findings are the
+    submission's ``resulting_findings``: a lead's corrected copy of a
+    proposal is that decision's result (keeping an Unresolved flag and note),
+    the proposal's version next to it and a copy left next to a rejected or
+    replaced proposal are none (#707).
     """
     editable = {
         layer.layer_id for layer in profile.layers if layer.access == "editable"
     }
-    notes = unresolved_notes(submission.decisions)
     return [
         finding_of(
-            item,
-            key=item.annotation.annotation_id,
+            item.snapshot,
+            key=item.annotation_id,
             order=order,
             defaults=defaults,
             roles=roles,
-            unresolved=(item.annotation.annotation_id, item.version) in notes,
-            unresolved_note=notes.get((item.annotation.annotation_id, item.version)),
+            unresolved=item.unresolved,
+            unresolved_note=item.unresolved_note,
         )
-        for order, item in enumerate(submission.snapshots)
-        if item.annotation.layer_id in editable
+        for order, item in enumerate(resulting_findings(submission).findings)
+        if item.snapshot.annotation.layer_id in editable
     ]
 
 
@@ -753,7 +759,7 @@ def _changed_passages(
         )
     }
     unplaced = unplaced_findings(
-        editable_findings(submission.snapshots, profile),
+        editable_findings(resulting_findings(submission).snapshots, profile),
         texts[final["document_id"]],
         texts[target.document_id],
     )
@@ -773,7 +779,11 @@ def _consolidation_origins(
         if item["kind"] == "consolidation"
     }
     origins = {
-        sid: asdict(origin_counts(finding_origins(sub.snapshots, sub.decisions)))
+        sid: asdict(
+            origin_counts(
+                finding_origins(resulting_findings(sub).snapshots, sub.decisions)
+            )
+        )
         for sid, sub in _payloads(conn, pid, rounds, strict=False).items()
     }
     with_round = {sid: rid for sid, rid in rounds.items() if rid and sid in origins}

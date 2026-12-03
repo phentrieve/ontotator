@@ -590,6 +590,18 @@ def _resulting_hash(draft: Draft, decision: ReviewDecision, item: _Group) -> str
         )
         return consolidated_content_sha256(current) if current is not None else None
     if decision.outcome == "confirmed":
+        # A lead's corrected copy of the target (#688, same id, new version)
+        # in a reopened draft is the result, as ``_state`` reads it (#707).
+        copy = next(
+            (
+                a.annotation
+                for a in draft.annotations
+                if a.annotation.annotation_id == decision.target.annotation_id
+            ),
+            None,
+        )
+        if copy is not None:
+            return consolidated_content_sha256(copy)
         member = next(
             (m for m in item.members.values() if member_ref(m) == decision.target),
             None,

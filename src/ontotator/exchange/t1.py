@@ -43,6 +43,7 @@ from ontotator.domain.profiles import (
 from ontotator.domain.profiles import (
     T1Profile as T1Profile,
 )
+from ontotator.domain.resulting_findings import resulting_findings_of
 from ontotator.domain.review import ReviewDecision
 from ontotator.domain.scopes import is_review_like
 from ontotator.domain.variants import VariantInfo
@@ -865,58 +866,27 @@ def submission_to_unit(
     reviewed: dict[tuple[str, str], tuple[Method, list[str]]] = {}
     note_sources: dict[tuple[str, str], list[tuple[str, str]]] = {}
     unresolved: dict[tuple[str, str], ReviewDecision] = {}
-    snapshots = list(submission.snapshots)
     # A lead's editorial correction (#688) of a confirmed or unresolved
     # proposal keeps its annotation id and gives it a new version, while the
     # decision still names the proposal's version. The corrected copy is then
-    # the result of that decision; adding the proposal as well would put one
-    # annotation id into the set twice. A task reopened after the correction
-    # and submitted again may hold both: the copy wins there too.
-    kept_targets = {
-        (d.target.annotation_id, d.target.version)
-        for d in submission.decisions
-        if is_review_like(key.mode) and d.outcome in {"confirmed", "uncertain"}
-    }
-    copy_ids = {
-        s.annotation.annotation_id
-        for s in snapshots
-        if (s.annotation.annotation_id, s.version) not in kept_targets
-    }
-    # A corrected copy left behind when the reopened task then rejected or
-    # replaced the proposal is not a finding of the submission.
-    replacements = {
-        (d.replacement.annotation_id, d.replacement.version)
-        for d in submission.decisions
-        if d.replacement is not None
-    }
-    dropped_ids = {
-        d.target.annotation_id
-        for d in submission.decisions
-        if is_review_like(key.mode) and d.outcome in {"rejected", "changed"}
-    }
-    snapshots = [
-        s
-        for s in snapshots
-        if (
-            (s.annotation.annotation_id, s.version) not in kept_targets
-            or s.annotation.annotation_id not in copy_ids
-        )
-        and (
-            s.annotation.annotation_id not in dropped_ids
-            or (s.annotation.annotation_id, s.version) in replacements
-        )
-    ]
+    # the result of that decision (``resulting_findings``): the proposal's
+    # version is not added next to it (one annotation id twice), also when a
+    # task reopened after the correction holds both, and a copy left next to
+    # a proposal the reopened task then rejected or replaced is no finding.
+    resolved = resulting_findings_of(
+        submission.snapshots,
+        submission.decisions,
+        review_like=is_review_like(key.mode),
+    )
+    snapshots = resolved.snapshots
     present = {(s.annotation.annotation_id, s.version) for s in snapshots}
-    corrected = {
-        s.annotation.annotation_id: (s.annotation.annotation_id, s.version)
-        for s in snapshots
-    }
     decision: ReviewDecision
     for decision in submission.decisions if is_review_like(key.mode) else []:
         target = (decision.target.annotation_id, decision.target.version)
         source = proposal_ref(decision.target.annotation_id)
-        copy = corrected.get(target[0]) if target not in present else None
-        if copy is not None and decision.outcome in {"confirmed", "uncertain"}:
+        found = resolved.corrected_copy(decision)
+        copy = (found.annotation.annotation_id, found.version) if found else None
+        if copy is not None:
             if target not in proposals:
                 raise DomainError(
                     "TARGET_NOT_FOUND",

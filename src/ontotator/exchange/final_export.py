@@ -16,6 +16,7 @@ from ontotator.auth.audit import Actor
 from ontotator.authz.scoped import ScopedRepository
 from ontotator.domain.consolidation_origins import finding_origins, origin_counts
 from ontotator.domain.errors import DomainError
+from ontotator.domain.resulting_findings import resulting_findings
 from ontotator.domain.workspace import Submission
 from ontotator.exchange.final_content import thaw_content
 from ontotator.exchange.final_export_guide import (
@@ -65,7 +66,8 @@ def consolidation_records(
         )
         if kind != "consolidation":
             continue
-        origins = finding_origins(sub.snapshots, sub.decisions)
+        # The findings as the T1 export writes them (#707).
+        origins = finding_origins(resulting_findings(sub).snapshots, sub.decisions)
         records[sub.submission_id] = {
             "consolidator": sub.origin_key.annotator_id,
             "counts": asdict(origin_counts(origins)),
