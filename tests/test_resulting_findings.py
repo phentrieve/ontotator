@@ -212,3 +212,47 @@ def test_a_round_input_from_an_uncertain_copy_keeps_the_note():
     source = {"annotation_id": "p1", "version": COPY.version}
     assert unresolved_note(source, decisions) == "Which seizure type?"
     assert unresolved_note({"annotation_id": "p2", "version": "x"}, decisions) is None
+
+
+def test_a_copy_left_next_to_a_rejected_or_replaced_proposal_is_not_restored():
+    """#707: a submission stored before #706 may keep a lead's corrected copy
+    next to a proposal that the reopened task then rejected or replaced. A
+    reopened draft and the editorial correction leave it out; a replacement
+    and the annotator's own findings stay."""
+    from ontotator.application.annotation_editorial_corrections import (
+        _current_snapshots,
+    )
+    from ontotator.storage.repository import restored_draft_annotations
+
+    replacement = _snap("own-2", TRIMMED, kind="human")
+    for outcome, extra in (("rejected", []), ("changed", [replacement])):
+        decision = _decision(
+            PROPOSAL,
+            outcome,
+            replacement=replacement if outcome == "changed" else None,
+        )
+        targets = ReviewTargetSet.create([_ref(PROPOSAL)])
+        submission = Submission(
+            submission_id=f"s-{outcome}",
+            origin_key=WorkspaceKey(
+                project_key="proj",
+                document_id=DOCUMENT.document_id,
+                annotator_id="anno",
+                mode="proposal_check",
+                target_set_id=targets.target_set_id,
+            ),
+            targets=targets,
+            draft_revision=1,
+            snapshots=[COPY, OWN, *extra],
+            decisions=[decision],
+            created_at="2026-12-03T10:00:00Z",
+        )
+        expected = [OWN.annotation.annotation_id] + [
+            s.annotation.annotation_id for s in extra
+        ]
+        restored = [
+            s.annotation.annotation_id for s in restored_draft_annotations(submission)
+        ]
+        current = [s.annotation.annotation_id for s in _current_snapshots(submission)]
+        assert restored == expected, outcome
+        assert current == expected, outcome

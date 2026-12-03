@@ -188,8 +188,19 @@ def _current_snapshots(submission: Submission) -> list[AnnotationSnapshot]:
     annotation id and gives it a new version, while the review decision still
     names the proposal's version. A submission stored before #706 may hold
     both under one id: the corrected copy is the decision's result and wins,
-    as in the export (``exchange.t1.submission_to_unit``).
+    as in the export (``exchange.t1.submission_to_unit``). A copy left next
+    to a proposal that was then rejected or replaced is not a finding.
     """
+    replacements = {
+        (d.replacement.annotation_id, d.replacement.version)
+        for d in submission.decisions
+        if d.replacement is not None
+    }
+    dropped = {
+        d.target.annotation_id
+        for d in submission.decisions
+        if d.outcome in ("rejected", "changed")
+    }
     kept_targets = {
         (d.target.annotation_id, d.target.version)
         for d in submission.decisions
@@ -203,8 +214,14 @@ def _current_snapshots(submission: Submission) -> list[AnnotationSnapshot]:
     return [
         s
         for s in submission.snapshots
-        if s.annotation.annotation_id not in copy_ids
-        or (s.annotation.annotation_id, s.version) not in kept_targets
+        if (
+            s.annotation.annotation_id not in copy_ids
+            or (s.annotation.annotation_id, s.version) not in kept_targets
+        )
+        and (
+            s.annotation.annotation_id not in dropped
+            or (s.annotation.annotation_id, s.version) in replacements
+        )
     ]
 
 

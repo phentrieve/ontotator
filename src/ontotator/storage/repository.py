@@ -492,9 +492,26 @@ def restored_draft_annotations(submission: Submission) -> list[AnnotationSnapsho
         for d in submission.decisions
         if d.outcome in {"confirmed", "uncertain"}
     }
+    # A copy left next to a proposal that was then rejected or replaced
+    # (stored before #706) is not a finding and does not come back.
+    replacements = {
+        (d.replacement.annotation_id, d.replacement.version)
+        for d in submission.decisions
+        if d.replacement is not None
+    }
+    dropped = {
+        d.target.annotation_id
+        for d in submission.decisions
+        if d.outcome in {"rejected", "changed"}
+    }
     restored: list[AnnotationSnapshot] = []
     for snap in submission.snapshots:
         annotation = snap.annotation
+        if (
+            annotation.annotation_id in dropped
+            and (annotation.annotation_id, snap.version) not in replacements
+        ):
+            continue
         version = kept.get(annotation.annotation_id)
         if version is None:
             restored.append(snap)
