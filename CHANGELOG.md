@@ -34,6 +34,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A translation version accepted twice by query decisions (the reviewer's text taken as v2, then a query on v2 kept as it is) shows the later decision in the text card; before, either one could show.
 - After **Fix typos** saves, focus stays in the text card also when the refreshed card has already dropped **Edit the translation…** as the dialog closes (it fell to the page on a busy browser).
+- Last findings of the release check of main 6927b735 before 0.18.0:
+  - Editor at 1440 px: the save status no longer changes the width the case bar needs, so typing a note no longer moves the case controls to a second line and back on blur; a held click on **Discard copy** right after typing a note opens its question again. The status says **Note not saved** and **Decision not saved** (before: *Annotation note changes not saved*, *Draft review decision not saved*); in a bar too tight for it, it ends in an ellipsis.
+  - Text card: **Finalization**'s compare table names a lead's editorial correction under the corrected submission (*Corrected by a lead, …*), and the **Annotation** part shows the corrected submission's finding count with *corrected by a lead* (it showed the original's).
+  - Handbook, MCP README and tool description: the project's agreement statistics (**Agreement**, `agreement.csv`, `agreement_summary`) keep comparing the original of an editorially corrected submission; the text card's compare panel compares the current, corrected version. No behaviour change.
+  - Text card: after **Restore…** of a mode change the toast says *restored*, and the restored *Not started* rows offer **Reassign…** at once (the page reloads its assignments).
+  - Editor: after **Edit & Replace** focus goes to the copy's row (or the replacement strip where the list is hidden), and the read-only **Back to the proposal** puts focus on the proposal's row, instead of the page.
+  - Handbook screenshots regenerated (among them the consolidator's submit dialog with its current warning count).
+  - Final export README and scientific workflow: `provenance` rows include the uncorrected original of a result a lead corrected editorially.
 - **Accept single submissions…** after the acceptance of main dada6b5c (#691):
   - The message with **Undo** after **Accept single submissions…** and **Change final…** stays until it is closed or used, as the Undo works once within an hour and has no other way back in the interface; the consequences step says so. After **Undo** (or **Dismiss**) from the message, focus goes to **More actions** instead of the page body (any toast now returns focus where it came from).
   - A text paused by a lead is skipped with its own reason `paused_by_lead` (*paused by a lead: release the text first*) in the API, the MCP tool and the dialog, instead of *other work on the text is still open or paused*. It stays skipped on purpose.

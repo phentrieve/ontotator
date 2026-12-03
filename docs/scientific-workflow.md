@@ -129,10 +129,10 @@ People appear as pseudonyms in every export.
 | File | Content |
 |---|---|
 | `README.txt` | Plain-language guide to the archive, with the left-out texts, the texts taken out of the work plan and the warnings acknowledged at export. |
-| `index.csv` | One row per selected result (`row_type` `selected`), left-out text (`omitted`), earlier submission the results refer to (`provenance`), other annotation of a text accepted directly (`compared`) and text taken out of the work plan (`planned_out`), naming the bundle file and entry that holds it. |
+| `index.csv` | One row per selected result (`row_type` `selected`), left-out text (`omitted`), earlier submission the results refer to (`provenance`: referenced by carried or merged findings, or the uncorrected original of a result a lead corrected editorially), other annotation of a text accepted directly (`compared`) and text taken out of the work plan (`planned_out`), naming the bundle file and entry that holds it. |
 | `planned-out.csv` | Only when texts were taken out of the work plan: one row per such text with its plan revision, time and reason. |
 | `selected-results.ontospan.zip` | The final results as an Ontospan bundle, one unit per result. |
-| `provenance-results.ontospan.zip` | The submissions the final results were consolidated or carried from. Not final results. |
+| `provenance-results.ontospan.zip` | The submissions the final results were consolidated or carried from, and the uncorrected originals of results a lead corrected editorially. Not final results. |
 | `compared-results.ontospan.zip` | For a text whose result was accepted directly, without consolidation: the other people's latest annotations of it, so that the agreement covers every text. Not final results. |
 | `source-texts.jsonl` | The exact text versions, one per line; `source_text_line` in the tables names the line. |
 | `findings.csv` | One row per finding of every submission in the two bundles. |
@@ -236,7 +236,8 @@ result is such a copy, `index.csv` names the correction:
 
 The columns are empty for a submission no lead corrected. `submitted_at`
 stays the time the author submitted, and `agreement.csv` compares the
-author's submission as submitted, before the correction. The README says so
+author's submission as submitted, before the correction; that original is
+listed as a `provenance` row. The README says so
 when an export contains a corrected submission. An export of a snapshot
 frozen before this record existed has the columns empty.
 

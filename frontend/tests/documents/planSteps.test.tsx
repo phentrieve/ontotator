@@ -178,6 +178,7 @@ describe("CardPlanSelect mode change focus (issue 683)", () => {
     vi.spyOn(api, "changeMode").mockResolvedValue(changeResult);
     vi.spyOn(api, "listModeChanges").mockResolvedValue({ case_id: "case-0101", language: "de", changes: [changeResult.change] });
 
+    const kinds: string[] = [];
     function CardHarness() {
       const [locked, setLocked] = useState(true);
       const [discarded, setDiscarded] = useState(0);
@@ -186,7 +187,7 @@ describe("CardPlanSelect mode change focus (issue 683)", () => {
       const current = de(mode({ mode: locked ? "proposals" : "scratch", source: locked ? "locked" : "plan", locked, discarded_count: discarded }));
       return <>
         <CardPlanSelect row={current} step="annotation" groupRevision={3} saves={saves}
-          modeChange={{ projectKey: "p", onChanged: () => { setLocked(false); setDiscarded(1); } }} />
+          modeChange={{ projectKey: "p", onChanged: kind => { kinds.push(kind); setLocked(false); setDiscarded(1); } }} />
         <Toast toast={toast} onDismiss={dismiss} />
       </>;
     }
@@ -203,6 +204,7 @@ describe("CardPlanSelect mode change focus (issue 683)", () => {
     expect(screen.queryByRole("button", { name: "Change mode…" })).toBeNull();
     const restore = await screen.findByRole("button", { name: "Restore…" });
     await waitFor(() => expect(document.activeElement).toBe(restore));
+    expect(kinds).toEqual(["changed"]);
   });
 
   it("issue 690: restores a change that only removed unsubmitted assignments and lands focus on Change mode…", async () => {
@@ -215,6 +217,8 @@ describe("CardPlanSelect mode change focus (issue 683)", () => {
     };
     const list = vi.spyOn(api, "listModeChanges").mockResolvedValue({ case_id: "case-0101", language: "de", changes: [change] });
     vi.spyOn(api, "restoreModeChange").mockResolvedValue({ change: { ...change, restored_at: "2026-10-22T09:00:00Z", restorable: false }, revision: 5 });
+    // Issue 683 follow-up: the page hears "restored" (its toast says so, and it reloads the returned assignments).
+    const kinds: string[] = [];
 
     function CardHarness() {
       // After a reload: the text is unlocked in the new mode, no submission discarded, only the change on the row.
@@ -226,7 +230,7 @@ describe("CardPlanSelect mode change focus (issue 683)", () => {
         : de(mode({ mode: "scratch", source: "plan", discarded_count: 0, mode_change: true }));
       return <>
         <CardPlanSelect row={current} step="annotation" groupRevision={3} saves={saves}
-          modeChange={{ projectKey: "p", onChanged: () => { setTimeout(() => setRestored(true), 20); } }} />
+          modeChange={{ projectKey: "p", onChanged: kind => { kinds.push(kind); setTimeout(() => setRestored(true), 20); } }} />
         <Toast toast={toast} onDismiss={dismiss} />
       </>;
     }
@@ -240,5 +244,6 @@ describe("CardPlanSelect mode change focus (issue 683)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const trigger = await screen.findByRole("button", { name: "Change mode…" });
     await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(kinds).toEqual(["restored"]);
   });
 });

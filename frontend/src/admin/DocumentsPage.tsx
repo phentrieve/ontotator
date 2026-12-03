@@ -846,7 +846,11 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
     stageActions={stage => <StageActions {...stageActionProps} row={panelRow} stage={stage} inCard />}
     steps={cardSteps(panelRow)}
     planControl={step => <CardPlanSelect row={panelRow} step={step} groupRevision={groupOf(panelRow.case_id)?.plan_revision ?? 1} saves={planSaves}
-      modeChange={{ projectKey, onChanged: () => { showToast({ message: `Annotation mode of ${panelRow.case_id} ${panelRow.language} changed.` }); reloadAfterAction(); } }} />}
+      modeChange={{ projectKey, onChanged: kind => {
+        showToast({ message: `Annotation mode of ${panelRow.case_id} ${panelRow.language} ${kind}.` });
+        // Restore brings removed assignments back: reload the assignments as well, so their rows offer Reassign… again.
+        if (kind === "restored") void refreshAll(); else reloadAfterAction();
+      } }} />}
     returnFocus={() => { const opener = panelOpenedKey.current === panelKey ? panelOpener.current : null; return opener?.isConnected ? opener : rowElement(panelKey, "header"); }}
     planRevision={planSaves.revisionOf(panelRow.case_id, groupOf(panelRow.case_id)?.plan_revision ?? 1)}
     notice={pendingPanel ? <InlineConfirm title="Discard your unsaved choice?" headingLevel={3}

@@ -227,6 +227,9 @@ def test_readme_lists_everything_in_plain_text():
     ]:
         assert line in text, line
     assert "submitted_at" in text
+    # The uncorrected original of an editorially corrected result is a provenance row too.
+    flat = " ".join(text.split())
+    assert "uncorrected original of a result a lead corrected editorially" in flat
 
 
 def test_readme_says_none_and_hides_provenance_when_empty():

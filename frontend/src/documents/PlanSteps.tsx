@@ -219,8 +219,11 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
   step: "review" | "annotation";
   groupRevision: number;
   saves: PlanSaves;
-  /** Lead's "Change mode…" of a locked mode and "Restore…" of discarded work; without it neither shows. */
-  modeChange?: { projectKey: string; onChanged: () => void };
+  /**
+   * Lead's "Change mode…" of a locked mode and "Restore…" of discarded work; without it neither shows. `onChanged`
+   * says which of the two happened ("restored" brings removed assignments back, so the page reloads them too).
+   */
+  modeChange?: { projectKey: string; onChanged: (kind: "changed" | "restored") => void };
 }): JSX.Element | null {
   const id = useId().replace(/:/g, "");
   const help = useHelp();
@@ -346,10 +349,10 @@ export function CardPlanSelect({ row, step, groupRevision, saves, modeChange }: 
     {changingMode && modeChange && otherMode && <ChangeModeDialog projectKey={modeChange.projectKey} row={row} mode={otherMode} revision={revision}
       onCancel={() => { focusAfterChange.current = false; setChangingMode(false); }}
       returnFocus={() => (focusAfterChange.current ? (restoreButtonRef.current ?? modeNoticeRef.current ?? planGroupRef.current?.querySelector<HTMLElement>("input:checked") ?? planGroupRef.current) : undefined)}
-      onChanged={(change, next) => { focusAfterChange.current = true; setRecentChange(change); setChangingMode(false); saves.noteRevision(row.case_id, next); modeChange.onChanged(); }} />}
+      onChanged={(change, next) => { focusAfterChange.current = true; setRecentChange(change); setChangingMode(false); saves.noteRevision(row.case_id, next); modeChange.onChanged("changed"); }} />}
     {step === "annotation" && modeChange && <ModeChangeNotice projectKey={modeChange.projectKey} row={row} revision={revision}
       recentChange={recentChange} onRestored={() => { rowAtRestore.current = row; setRecentChange(null); setAfterRestore(true); }} noticeRef={modeNoticeRef} restoreRef={restoreButtonRef}
-      onChanged={modeChange.onChanged} />}
+      onChanged={() => modeChange.onChanged("restored")} />}
 
     {plan.open && <div className="text-card-plan-refusal">
       {plan.extras}

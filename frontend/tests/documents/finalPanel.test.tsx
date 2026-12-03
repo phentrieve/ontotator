@@ -216,6 +216,22 @@ describe("choose", () => {
     expect(within(old).getByRole("link", { name: "Open submission, Tom Old" })).toBeTruthy();
   });
 
+  it("names a lead's editorial correction under the corrected submission (issue 688 follow-up)", async () => {
+    const correction = { previous_submission_id: "a0", reason: "Trim the full stop", corrected_at: "2026-10-21T09:30:00Z", corrected_by_label: "lead-0001", operations_count: 1 };
+    panels[rowKey("case-113", "de")] = finalPanel({
+      submissions: [
+        anaSubmission("case-113", "de", { submission_id: "a1", finding_count: 3, only_here: 1, editorial_correction: correction }),
+        tomSubmission("case-113", "de", { submission_id: "t1", only_here: 0 }),
+      ],
+      agreement: agreement({ total: 4, matching: 2 }),
+    });
+    renderPanel("case-113:de", page([group("case-113", [chooseRow("case-113", "de")])]));
+    const table = await screen.findByRole("table", { name: "Submissions, case-113 de" });
+    const [ana, tomRow] = within(table).getAllByRole("row").slice(1);
+    expect(within(ana).getByRole("rowheader").textContent).toContain(`Corrected by a lead, ${time("2026-10-21T09:30:00Z")}: Trim the full stop`);
+    expect(within(tomRow).getByRole("rowheader").textContent).not.toContain("Corrected");
+  });
+
   it("in the sheet (below 700 px) lists each submission with its buttons on their own line, no table (issue 333)", async () => {
     vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: media.includes("max-width: 699px"), addEventListener: () => {}, removeEventListener: () => {} }));
     try {

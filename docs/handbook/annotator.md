@@ -353,7 +353,7 @@ When the lead fixes only spacing or a typo in a text you already submitted (a ty
 
 ### After a correction by the lead
 
-A lead may fix a small formal error in an annotation you submitted without reopening your task: a mention one word too long or too short, a modifier linked to its words, or an exact duplicate removed. You do nothing. Your original submission stays, and agreement still compares it.
+A lead may fix a small formal error in an annotation you submitted without reopening your task: a mention one word too long or too short, a modifier linked to its words, or an exact duplicate removed. You do nothing. Your original submission stays, and the project's agreement statistics still compare it; where the lead compares the annotations of one text to choose its final result, your corrected version is compared.
 
 - **My tasks** says it under the submitted task, for example *Editorial correction by Project lead on 2 Dec, 10:14: Trim the full stop*; after several corrections *Corrected 2 times by a lead, last by …*.
 - **My submissions** in the task lists the corrected version with the same line; **View** opens it.

@@ -123,6 +123,22 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
     await expect(card.getByRole("button", { name: "Restore…" })).toBeVisible();
     expect(await noHorizontalScroll(page)).toBe(true);
     await shot(page, `336-mode-card-restore-after${suffix}`);
+    if (width >= 700) {
+      // Restore of a text whose change removed R. Roe's unstarted task: the toast says "restored" and the restored
+      // row offers Reassign… at once, without reopening the card (release check of 0.18).
+      // A fresh page: its assignments are loaded after the change, so they hold the removed task as removed.
+      await page.keyboard.press("Escape");
+      await expect(card).toHaveCount(0);
+      await page.reload();
+      await documentsReady(page);
+      const other = await openTextCard(page, "EN100023", "en");
+      await showSegment(other, "Annotation");
+      await other.getByRole("button", { name: "Restore…" }).click();
+      const restore = page.getByRole("dialog", { name: "Restore discarded work?" });
+      await restore.getByRole("button", { name: "Restore", exact: true }).click();
+      await expect(toast).toContainText("Annotation mode of EN100023 en restored.");
+      await expect(other.getByRole("button", { name: /^Reassign R\. Roe/ })).toBeVisible();
+    }
     expect(errors).toEqual([]);
   });
 }

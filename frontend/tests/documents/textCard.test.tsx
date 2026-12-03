@@ -189,6 +189,27 @@ describe("annotation part", () => {
     expect(within(tomRow).queryByText("Not started")).toBeNull();
   });
 
+  it("issue 688 follow-up: a lead's editorial correction is the person's layer, with its finding count and the correction", async () => {
+    const correction = { previous_submission_id: "s-tom", reason: "Remove the duplicate", corrected_at: "2026-10-16T08:00:00", corrected_by: null, corrected_by_label: "lead-0001", operations_count: 1 };
+    vi.mocked(api.getRowSubmissions).mockResolvedValue(submissions("case-200", "de", { submissions: [
+      submission({ submission_id: "s-tom", document_id: "case-200-de", author_label: "ann-0004", author: tom, finding_count: 3, recorded_at: "2026-10-15T10:00:00" }),
+      // The corrected copy keeps the submission time of the original.
+      submission({ submission_id: "s-tom-c", document_id: "case-200-de", author_label: "ann-0004", author: tom, finding_count: 2, recorded_at: "2026-10-15T10:00:00", editorial_correction: correction }),
+    ] }));
+    renderCard({ row: assignRow({ work: [
+      annotateItem({ assignment_id: 1, person: tom, author_label: "ann-0004", status: "submitted", assigned_at: "2026-10-14T09:00:00" }),
+    ] }) });
+    const people = within(card()).getByRole("list", { name: "Annotators" });
+    const tomRow = await waitFor(() => {
+      const found = within(people).getByText("Tom Reis").closest("li")!;
+      expect(found.textContent).toContain("Submitted");
+      return found;
+    });
+    expect(tomRow.querySelector(".person-row-details")!.textContent)
+      .toContain(`Submitted ${rowDay("2026-10-15T10:00:00", now)}, 2 findings, corrected by a lead ${rowDay("2026-10-16T08:00:00", now)}`);
+    expect(within(people).getAllByText("Tom Reis")).toHaveLength(1);
+  });
+
   it("issue 543: an annotation a typo fix moved shows the person's submission and assignment, the move and Open annotation", async () => {
     const versions = [
       version({ document_id: "case-200-de", origin: "machine_translation", derived_from: "case-200-en", is_newest_in_chain: false }),

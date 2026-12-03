@@ -133,7 +133,7 @@ Anything else changes the content of the annotation: another term, other values,
 
 What follows:
 
-- The corrected annotation is saved as a new version of the annotator's submission; the original stays. Agreement keeps comparing the annotation as the annotator submitted it.
+- The corrected annotation is saved as a new version of the annotator's submission; the original stays. The project's agreement statistics (**Agreement** under **Progress**, `agreement.csv` of the final export, the MCP tool `agreement_summary`) keep comparing the annotation as the annotator submitted it. The compare panel in the text card's **Finalization** compares the current versions, so it counts the corrected annotation and names the correction under it.
 - The corrected version keeps the time the annotator submitted. **Submissions** in the text card and in the text view name the correction under it, for example *Corrected by a lead, 2 Dec, 10:14: Trim the full stop*, and only the newest version is *latest*. **History** has a line for it with your reason, for example *annotation of Ana Weber (ann-0003) corrected by you*.
 - If the text's final result is the corrected submission, the final result follows the corrected version, and **Finalization** reads *Check changes, annotation corrected*. **Review changes…** names who corrected it, when and why; **Keep the current final result** confirms it. Choosing a submission that was corrected before as the final result asks for nothing more.
 - The final export names the correction in `index.csv` (`corrected_at`, `corrected_by`, `correction_reason`), and its README explains the columns ([scientific workflow](../scientific-workflow.md#a-leads-editorial-correction-of-a-submitted-annotation)).
