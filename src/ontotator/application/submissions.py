@@ -458,6 +458,10 @@ class SubmissionService:
             current = {
                 (a.annotation.annotation_id, a.version): a for a in draft.annotations
             }
+            # A draft reopened after a lead's correction (#688) holds the
+            # corrected copy of a confirmed proposal under the proposal's id;
+            # that copy is the decision's result, not a second annotation.
+            draft_ids = {a.annotation.annotation_id for a in draft.annotations}
             for dec in draft.decisions:
                 target = members.get((dec.target.annotation_id, dec.target.version))
                 if target is None:
@@ -465,7 +469,8 @@ class SubmissionService:
                         "TARGET_NOT_FOUND", "Reviewed target is unavailable"
                     )
                 if dec.outcome in {"confirmed", "uncertain"}:
-                    snapshots.append(target)
+                    if dec.target.annotation_id not in draft_ids:
+                        snapshots.append(target)
                 elif dec.outcome == "changed":
                     rep = dec.replacement
                     rep_snap = (
@@ -490,8 +495,15 @@ class SubmissionService:
             rep_ids = {
                 d.replacement.annotation_id for d in draft.decisions if d.replacement
             }
+            # A corrected copy of a proposal the reopened task then rejected
+            # or replaced is left behind, not a finding (#688).
+            dropped_ids = {
+                d.target.annotation_id
+                for d in draft.decisions
+                if d.outcome in {"rejected", "changed"}
+            } - rep_ids
             for a in draft.annotations:
-                if a.annotation.annotation_id not in rep_ids:
+                if a.annotation.annotation_id not in rep_ids | dropped_ids:
                     snapshots.append(a)
         else:
             snapshots = list(draft.annotations)

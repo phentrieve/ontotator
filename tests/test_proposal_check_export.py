@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
+import pytest
 from test_final_export_guide import _sub, payload
 
 from ontotator.domain.annotations import AnnotationRef
@@ -245,3 +246,158 @@ def test_receipt_names_the_newest_set_only(tmp_path):
     assert [d["proposal_ref"] for d in record["decisions"]] == [
         "urn:ontospan:b-2:set-newer:q1"
     ]
+
+
+def _submit(env, username: str, workspace: str, revision: int, tag: str) -> str:
+    """Submit a proposal check, acknowledging the axis warning as the editor does."""
+    from proposal_check_support import client
+
+    payload: dict = {"document_checked": True}
+    for attempt in (tag, f"{tag}-ack"):
+        submitted = client(env, username).post(
+            f"/api/v1/workspaces/{workspace}/submit",
+            json={
+                "mutation_id": attempt,
+                "expected_revision": revision,
+                "payload": payload,
+            },
+        )
+        if submitted.json().get("code") != "AXIS_CONFIRMATION_WARNING":
+            break
+        payload["warning_acknowledgement"] = submitted.json()["details"][
+            "acknowledgement"
+        ]
+    assert submitted.status_code == 200, submitted.text
+    return str(submitted.json()["submission_id"])
+
+
+@pytest.mark.parametrize("then", ["keep", "reject"])
+def test_a_task_reopened_after_a_correction_submits_each_id_once(tmp_path, then):
+    """A lead corrects the span of a confirmed proposal (#688), then reopens
+    the task and the annotator submits again: the new submission holds the
+    corrected copy only, not the proposal next to it, and the annotations
+    export passes (no duplicate_annotation)."""
+    from auth_harness import ORIGIN
+    from proposal_check_support import BASE, assign, client, open_task
+    from sqlalchemy import select
+
+    from ontotator.application.annotation_editorial_corrections import (
+        AnnotationEditorialCorrectionService,
+    )
+    from ontotator.assignments.service import AssignmentService
+    from ontotator.auth.audit import Actor
+    from ontotator.storage.tables import UserRow
+
+    env = proposal_env_for_reopen(tmp_path)
+    task = assign(env, env.c1, "anno")
+    first = _proposal_check_task(env, "anno", task["id"])
+    repo = env.app.state.repo
+    submission = repo.get_submission(first, "proj")
+    target = submission.decisions[0].target
+    (evidence,) = next(
+        s.evidence
+        for s in submission.snapshots
+        if s.annotation.annotation_id == target.annotation_id
+    )
+    (segment,) = evidence.mention.segments
+    with env.db.transaction() as conn:
+        lead_id = conn.execute(
+            select(UserRow.id).where(UserRow.username == "leader")
+        ).scalar_one()
+    lead = Actor.user(int(lead_id), "leader")
+    ops = [
+        {
+            "op": "set_span",
+            "annotation_id": target.annotation_id,
+            "segments": [{"start": segment.start, "end": segment.end - 1}],
+        }
+    ]
+    svc = AnnotationEditorialCorrectionService(env.db)
+    plan = svc.preview(
+        lead, "proj", env.c1, first, operations=ops, allow_partial_words=True
+    )
+    assert plan["available"] is True, plan
+    svc.correct(
+        lead,
+        "proj",
+        env.c1,
+        first,
+        operations=ops,
+        reason="Trim the span",
+        preview_token=plan["preview_token"],
+        allow_partial_words=True,
+    )
+
+    AssignmentService(env.db).reopen(lead, task["id"], reason="Check again")
+    opened = open_task(env, "anno", task["id"])
+    revision = opened["view"]["draft"]["revision"]
+    if then == "reject":
+        rejected = client(env, "anno").post(
+            f"/api/v1/workspaces/{opened['workspace_id']}/decisions",
+            json={
+                "mutation_id": "reject-after-reopen",
+                "expected_revision": revision,
+                "payload": {
+                    "target": target.model_dump(),
+                    "outcome": "rejected",
+                    "note": None,
+                },
+            },
+        )
+        assert rejected.status_code == 200, rejected.text
+        revision = rejected.json()["revision"]
+    again = _submit(env, "anno", opened["workspace_id"], revision, "submit-again")
+
+    resubmitted = repo.get_submission(again, "proj")
+    ids = [s.annotation.annotation_id for s in resubmitted.snapshots]
+    assert len(ids) == len(set(ids)), ids
+    if then == "reject":
+        # The corrected copy of the rejected proposal is not a finding.
+        assert target.annotation_id not in ids
+    else:
+        _assert_corrected(resubmitted, target, segment)
+
+    queued = env.lead.post(f"{BASE}/exports", json={"kind": "t1"}, headers=ORIGIN)
+    assert queued.status_code in (200, 202), queued.text
+    jobs = env.app.state.jobs
+    job_id = queued.json()["job_id"]
+    result = jobs.run(jobs.claim(job_id, "reopen-test"), "reopen-test")
+    assert result.status == "succeeded", result.error
+
+
+def _assert_corrected(resubmitted, target, segment) -> None:
+    copy = next(
+        s
+        for s in resubmitted.snapshots
+        if s.annotation.annotation_id == target.annotation_id
+    )
+    assert copy.version != target.version
+    assert copy.evidence[0].mention.segments[0].end == segment.end - 1
+
+
+def proposal_env_for_reopen(tmp_path):
+    from proposal_check_support import proposal_env
+
+    return proposal_env(tmp_path, per_text=1)
+
+
+def _proposal_check_task(env, username: str, assignment_id: int) -> str:
+    """Confirm every target of an assigned proposal check and submit it."""
+    from proposal_check_support import client, open_task
+
+    opened = open_task(env, username, assignment_id)
+    workspace = opened["workspace_id"]
+    revision = opened["view"]["draft"]["revision"]
+    person = client(env, username)
+    for n, target in enumerate(opened["view"]["targets"]["targets"]):
+        decided = person.post(
+            f"/api/v1/workspaces/{workspace}/decisions",
+            json={
+                "mutation_id": f"c{n}",
+                "expected_revision": revision,
+                "payload": {"target": target, "outcome": "confirmed", "note": None},
+            },
+        )
+        assert decided.status_code == 200, decided.text
+        revision = decided.json()["revision"]
+    return _submit(env, username, workspace, revision, "submit-first")
