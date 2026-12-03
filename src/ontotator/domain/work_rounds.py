@@ -204,11 +204,18 @@ def unresolved_note(
 ) -> str | None:
     """The note of the Unresolved decision the source work left on the input's
     proposal ``source_ref`` (carried without counterpart, #414); the last one
-    wins, None without a note."""
+    wins, None without a note.
+
+    Matched by annotation id: a lead's correction (#688) gives the unresolved
+    proposal a new version under the same id while the decision still names
+    the old one, and the corrected copy keeps the note (#707)."""
     found: str | None = None
     for decision in decisions:
         note = (decision.get("note") or "").strip()
-        if decision["outcome"] == "uncertain" and decision["target"] == source_ref:
+        if (
+            decision["outcome"] == "uncertain"
+            and decision["target"]["annotation_id"] == source_ref["annotation_id"]
+        ):
             found = note or found
     return found
 
