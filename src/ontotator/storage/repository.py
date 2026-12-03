@@ -60,7 +60,11 @@ from ontotator.domain.reanchor_resolution import (
 from ontotator.domain.results import latest_submissions
 from ontotator.domain.review import ReviewDecision, ReviewTargetSet
 from ontotator.domain.scopes import TaskScope, build_scope, is_review_like
-from ontotator.domain.serialization import decode_snapshot, encode_snapshot
+from ontotator.domain.serialization import (
+    decode_snapshot,
+    encode_snapshot,
+    with_annotation,
+)
 from ontotator.domain.variants import VariantInfo
 from ontotator.domain.work_rounds import (
     CARRY_ROUND_KINDS,
@@ -469,6 +473,44 @@ class EditEvent:
     state: dict[str, Any]
     submission_id: str | None
     step_id: str | None = None
+
+
+def restored_draft_annotations(submission: Submission) -> list[AnnotationSnapshot]:
+    """The draft annotations a submission is restored with.
+
+    All its snapshots outside review-like modes. In them, a confirmed or
+    unresolved proposal stays a decision, not a draft annotation. A lead's editorial correction (#688) of such a proposal keeps
+    its annotation id under a new version; that copy is the decision's result
+    and comes back as the proposal's adopted copy (``source_refs`` names the
+    proposal), so the editor lists it under the proposal, and rejecting the
+    proposal or clearing its decision discards it like any adopted copy.
+    """
+    if not is_review_like(submission.origin_key.mode):
+        return list(submission.snapshots)
+    kept = {
+        d.target.annotation_id: d.target.version
+        for d in submission.decisions
+        if d.outcome in {"confirmed", "uncertain"}
+    }
+    restored: list[AnnotationSnapshot] = []
+    for snap in submission.snapshots:
+        annotation = snap.annotation
+        version = kept.get(annotation.annotation_id)
+        if version is None:
+            restored.append(snap)
+            continue
+        if snap.version == version:
+            continue
+        source = f"{annotation.annotation_id}:{version}"
+        if source not in annotation.provenance.source_refs:
+            provenance = annotation.provenance.model_copy(
+                update={"source_refs": [*annotation.provenance.source_refs, source]}
+            )
+            snap = with_annotation(
+                snap, annotation.model_copy(update={"provenance": provenance})
+            )
+        restored.append(snap)
+    return restored
 
 
 class Repository:
@@ -3413,17 +3455,11 @@ class Repository:
                 },
             )
         latest = current[0]
-        confirmed = {
-            (d.target.annotation_id, d.target.version)
-            for d in latest.decisions
-            if d.outcome == "confirmed"
-        }
-        annotations = [
-            a
-            for a in latest.snapshots
-            if not is_review_like(key.mode)
-            or (a.annotation.annotation_id, a.version) not in confirmed
-        ]
+        annotations = (
+            restored_draft_annotations(latest)
+            if is_review_like(key.mode)
+            else list(latest.snapshots)
+        )
         evidence = [ev for a in annotations for ev in a.evidence]
         decisions = [
             # Rebind the local decision identity to this workspace.

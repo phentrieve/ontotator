@@ -315,6 +315,48 @@ describe("A4/A5: review decisions and notes", () => {
     expect(apply).not.toHaveBeenCalled();
   });
 
+  // #707: a reopened task restores a lead's correction of a confirmed proposal as its copy under the proposal's id.
+  const correctedCopy = () => {
+    const copy = proposal("prop", "p-v2", "HP:0001", [{ start: 0, end: 4 }]);
+    copy.annotation.provenance = { ...copy.annotation.provenance, source_refs: ["prop:p-v1"] } as any;
+    return copy;
+  };
+
+  it("keeps a lead's corrected copy when the proposal is decided again", async () => {
+    const copy = correctedCopy();
+    const view = reviewView([{ ...rejected, outcome: "uncertain" }], [copy], copy.evidence);
+    const decide = vi.spyOn(api, "recordDecision").mockImplementation(async (_ws, env: any) => ({
+      ...view.draft, revision: 1, decisions: [{ ...rejected, outcome: env.payload.outcome, note: env.payload.note }],
+    }));
+    render(<CaseScreen view={view} workspaceId="ws" onClose={vi.fn()} />);
+    fireEvent.keyDown(window, { key: "j" });
+    await waitFor(() => expect(screen.getByLabelText("Reviewer note")).toBeDefined());
+    fireEvent.keyDown(window, { key: "1" });
+    await waitFor(() => expect(decide).toHaveBeenCalledTimes(1));
+    expect(decide.mock.calls[0][1].payload.outcome).toBe("confirmed");
+    expect(screen.queryByRole("dialog", { name: /Discard adopted copy/i })).toBeNull();
+  });
+
+  it("edits a lead's corrected copy as the replacement instead of copying the uncorrected proposal", async () => {
+    const copy = correctedCopy();
+    const view = reviewView([{ ...rejected, outcome: "confirmed", note: undefined }], [copy], copy.evidence);
+    const apply = vi.spyOn(api, "applyCommand");
+    const decide = vi.spyOn(api, "recordDecision").mockImplementation(async (_ws, env: any) => ({
+      ...view.draft, revision: 1,
+      decisions: [{ ...rejected, outcome: env.payload.outcome, replacement: env.payload.replacement, note: env.payload.note }],
+    }));
+    render(<CaseScreen view={view} workspaceId="ws" onClose={vi.fn()} />);
+    fireEvent.keyDown(window, { key: "j" });
+    await waitFor(() => expect(screen.getByLabelText("Reviewer note")).toBeDefined());
+    fireEvent.keyDown(window, { key: "3" });
+    const dialog = await screen.findByRole("dialog", { name: /Replace existing decision/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Replace and edit copy/i }));
+    await waitFor(() => expect(decide).toHaveBeenCalledTimes(1));
+    expect(decide.mock.calls[0][1].payload).toEqual(expect.objectContaining({
+      outcome: "changed", replacement: { annotation_id: "prop", version: "p-v2" } }));
+    expect(apply).not.toHaveBeenCalled();
+  });
+
   it("rolls back a partially adopted copy when attaching further mentions fails", async () => {
     const view = reviewView();
     const target = proposal("prop", "p-v1", "HP:0001");

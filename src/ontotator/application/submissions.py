@@ -195,11 +195,20 @@ def validate_completion(
                 in snap.annotation.provenance.source_refs
             ]
             if linked_targets and not any(
-                d.outcome == "changed"
-                and d.target in linked_targets
-                and d.replacement is not None
-                and d.replacement.annotation_id == snap.annotation.annotation_id
-                and d.replacement.version == snap.version
+                (
+                    d.outcome == "changed"
+                    and d.target in linked_targets
+                    and d.replacement is not None
+                    and d.replacement.annotation_id == snap.annotation.annotation_id
+                    and d.replacement.version == snap.version
+                )
+                # A lead's corrected copy (#688) keeps the proposal's id and is
+                # the result of its confirmed or unresolved decision.
+                or (
+                    d.outcome in {"confirmed", "uncertain"}
+                    and d.target in linked_targets
+                    and d.target.annotation_id == snap.annotation.annotation_id
+                )
                 for d in draft.decisions
             ):
                 raise DomainError(
@@ -547,10 +556,19 @@ class SubmissionService:
         rules = self.repo.get_project_rules(key.project_key)
         roles = self._term_roles(task_profile, key.project_key)
         # Confirm decides a proposal's defaulted values; a replaced copy keeps its own.
+        # A lead's corrected copy (#688) of a confirmed proposal keeps the
+        # proposal's id: it is the confirmed result, so Confirm decided it too.
+        confirmed_ids = {
+            d.target.annotation_id for d in decisions if d.outcome == "confirmed"
+        }
         decided_defaults = frozenset(
             (d.target.annotation_id, d.target.version)
             for d in decisions
             if d.outcome == "confirmed"
+        ) | frozenset(
+            (s.annotation.annotation_id, s.version)
+            for s in deduped_snaps
+            if s.annotation.annotation_id in confirmed_ids
         )
         violations = rule_violations(
             deduped_snaps,
