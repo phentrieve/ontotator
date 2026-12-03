@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-04
+
+### Fixed
+
+- A lead's editorial correction (#688) of a confirmed or unresolved machine proposal is handled consistently on every path (#707, #709):
+  - Reopening the task shows the correction as the annotator's copy under the proposal, as one finding. Keep, reject, Edit & Replace (continuing from the corrected copy) and Unresolved work as for any proposal. Deleting the copy opens the proposal again, so the uncorrected proposal never returns silently. A kept corrected copy no longer raises the "values not chosen" warning.
+  - Editorial correction protects a corrected copy by its id (`remove_duplicate` refuses it), keeps a corrected unresolved copy unresolved, and corrects a submission holding two versions of one id into one.
+  - Final panel, agreement, consolidation inputs, carry rounds, the text-change carry, final-export origins and `index.csv` read the corrected copy as the decision's result. Submissions stored before 0.18.2 with both versions, or with a copy left next to a rejected or replaced proposal, are read correctly without repair.
+  - The annotator handbook describes a lead's correction in a reopened proposal check.
+
 ## [0.18.2] - 2026-12-03
 
 ### Fixed
@@ -813,7 +823,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 First public release.
 
-[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.18.2...HEAD
+[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/phentrieve/ontotator/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/phentrieve/ontotator/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/phentrieve/ontotator/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/phentrieve/ontotator/compare/v0.17.0...v0.18.0
