@@ -555,7 +555,7 @@ def test_unresolved_bundle_includes_flag_and_historical_warning(db, note):
 
 
 @pytest.mark.parametrize("reopened", [False, True])
-@pytest.mark.parametrize("outcome", ["confirmed", "uncertain"])
+@pytest.mark.parametrize("outcome", ["confirmed", "uncertain", "rejected"])
 def test_a_corrected_proposal_exports_once_with_its_corrected_span(
     db: Database, outcome: str, reopened: bool
 ) -> None:
@@ -614,6 +614,10 @@ def test_a_corrected_proposal_exports_once_with_its_corrected_span(
     job = _run(db, "t1_export")
     _manifest, [exported] = _read(db, job)
 
+    if outcome == "rejected":
+        # A copy left behind next to a rejected proposal is not a finding.
+        assert exported.annotation_set.annotations == ()
+        return
     [item] = exported.annotation_set.annotations
     assert item.annotation_id == ref.annotation_id
     assert item.mentions[0].segments[0].start == narrower.start
