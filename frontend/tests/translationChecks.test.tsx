@@ -19,7 +19,7 @@ it("collapses one failed check into a one-line band with a Details disclosure", 
   const text = block.textContent!;
   expect(text).toContain("It does not point to a text location; compare the texts yourself.");
   expect(within(block).getByText("“mg added”")).toBeTruthy();
-  expect(text).toContain("Choose Accepted unchanged (or Accepted with corrections if you edited it). You can say in the rationale why the difference is correct. If it changes the clinical meaning, choose Query or Rejected with the category Number or unit.");
+  expect(text).toContain("Choose Accepted unchanged (or Accepted with corrections if you edited it). You can say in the rationale why the difference is correct. If it changes the clinical meaning, choose Rejected with the category Number or unit.");
   const technical = within(block).getByText("Technical details").closest("details")!;
   expect(technical.open).toBe(false);
   expect(technical.textContent).toContain("units_added");
@@ -31,10 +31,10 @@ it("lists two short labels and the rest as a count for several failures", () => 
   expect(screen.getByRole("region", { name: "Automatic translation checks" }).textContent)
     .toContain("3 automatic checks failed: Units added, Numbers changed and 1 more");
 });
-it("ends the guidance after Query or Rejected for codes other than units and numbers", () => {
+it("ends the guidance after Rejected for codes other than units and numbers", () => {
   render(<ChecksSummary failed={[{ code: "glossary_miss", passed: false }]} all={null} />);
   fireEvent.click(screen.getByRole("button", { name: "Details" }));
-  expect(screen.getByText(/choose Query or Rejected\.$/)).toBeTruthy();
+  expect(screen.getByText(/choose Rejected\.$/)).toBeTruthy();
   expect(screen.getByText(/Ontotator has no description for it; ask the project lead what it checks\./)).toBeTruthy();
 });
 it("shows the calm states without a fill", () => {

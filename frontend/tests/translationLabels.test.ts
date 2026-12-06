@@ -37,7 +37,7 @@ describe("translation review labels", () => {
     expect(allChecksLine(4, 1)).toBe("All checks: 4 passed, 1 failed");
   });
   it("ends the guidance by code", () => {
-    const start = "Choose Accepted unchanged (or Accepted with corrections if you edited it). You can say in the rationale why the difference is correct. If it changes the clinical meaning, choose Query or Rejected";
+    const start = "Choose Accepted unchanged (or Accepted with corrections if you edited it). You can say in the rationale why the difference is correct. If it changes the clinical meaning, choose Rejected";
     expect(checkDeviationGuidance("units_added")).toBe(`${start} with the category Number or unit.`);
     expect(checkDeviationGuidance("numbers_changed")).toBe(`${start} with the category Number or unit.`);
     expect(checkDeviationGuidance("glossary_miss")).toBe(`${start}.`);

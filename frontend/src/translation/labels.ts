@@ -160,7 +160,7 @@ export const checkNoLocation = "It does not point to a text location; compare th
 const valueCheckCodes: ReadonlySet<string> = new Set(["units_added", "numbers_changed"]);
 /** What to do when a check failed but the translation is right; only number and unit checks name the category. */
 export function checkDeviationGuidance(code: string): string {
-  const start = "Choose Accepted unchanged (or Accepted with corrections if you edited it). You can say in the rationale why the difference is correct. If it changes the clinical meaning, choose Query or Rejected";
+  const start = "Choose Accepted unchanged (or Accepted with corrections if you edited it). You can say in the rationale why the difference is correct. If it changes the clinical meaning, choose Rejected";
   return valueCheckCodes.has(code) ? `${start} with the category Number or unit.` : `${start}.`;
 }
 
