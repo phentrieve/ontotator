@@ -8,7 +8,7 @@ CLI: `ontotator admin export-translation-reviews PROJECT OUT.jsonl [--no-wait]`.
 
 ## Record fields
 
-Every record has exactly these keys, in this serialization order:
+Every record has exactly these keys, in this serialization order. The four `guideline_*` keys were added later without a format change, so older consumers may ignore them:
 
 | Key | Value |
 | --- | --- |
@@ -31,6 +31,10 @@ Every record has exactly these keys, in this serialization order:
 | status_after | Recorded reviewed-variant status after this review |
 | review_policy | Recorded review policy |
 | reviewed_at | Record timestamp converted to UTC, seconds only: `YYYY-MM-DDTHH:MM:SSZ` |
+| guideline_version | Upload number of the project guideline version the reviewer worked under, or explicit null when the project had no guideline then |
+| guideline_ref | `urn:ontotator:{project}:guidelines:v{n}#sha256={hash of that version's text}`, or explicit null with `guideline_version` |
+| guideline_withdrawn | Whether that guideline version is withdrawn at export time (not at review time); false without a version |
+| guideline_label | The project's own version of that guideline (for example `3.1`), or explicit null |
 
 All `document_id` values in this format are **external** document IDs. Internal storage IDs are not exported. Hashes are lowercase 64-digit hexadecimal SHA-256 strings. Reviewer metadata comes from the immutable review snapshot; later account/name/qualification/language edits do not rewrite it. No user ID, login name, display name, email, ORCID or session identifier is included in the reviewer object.
 
