@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Translation review of generated texts (#712): a source whose language tag has a private-use part, such as a structured profile tagged `en-x-profile`, counts as its language (`en`) for the language check of assignments and proposals, so reviewers who read English need no language confirmation. The [translation review export guide](docs/translation-review-export.md#reviewing-generated-texts-against-a-structured-profile) describes how to review texts a model wrote from a structured profile, for example referral letters, with the existing format and export.
+
+### Fixed
+
+- The guidance for a failed automatic check no longer tells reviewers to choose Query, which is no longer offered (#597); it now says Rejected.
+
 ## [0.19.0] - 2026-12-04
 
 ### Fixed

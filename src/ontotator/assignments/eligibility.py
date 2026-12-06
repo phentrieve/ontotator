@@ -1,5 +1,6 @@
 """Shared task target/language rules over bounded, metadata-only lineage."""
 
+import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any
 
@@ -23,6 +24,8 @@ from ontotator.storage.tables import AssignmentRow, DocumentRow, ProjectRow
 VARIANT_COLUMNS = tuple(
     getattr(DocumentRow, name) for name in VariantInfo.__dataclass_fields__
 )
+# A BCP 47 private-use part (``-x-...``) runs to the end of the tag.
+_PRIVATE_USE = re.compile(r"-[xX]-.*\Z")
 
 
 def load_variants(
@@ -82,13 +85,25 @@ def translation_context(
         raise
 
 
+def reading_language(code: str) -> str:
+    """The language a person must read for a text tagged ``code``.
+
+    A private-use part names a kind of text, not a language (issue 712): a
+    structured profile tagged ``en-x-profile`` is read in English. Person
+    languages are plain two- or three-letter codes, so it is left out here.
+    """
+    return _PRIVATE_USE.sub("", code)
+
+
 def required_languages(
     variant: VariantInfo, task: Task, lookup: Callable[[str], VariantInfo | None]
 ) -> frozenset[str]:
     if task != "translation_review":
-        return frozenset({variant.language})
+        return frozenset({reading_language(variant.language)})
     _, source = resolve_translation_lineage(variant, lookup)
-    return frozenset({variant.language, source.language})
+    return frozenset(
+        {reading_language(variant.language), reading_language(source.language)}
+    )
 
 
 def reads_all(known: Collection[str], required: Collection[str]) -> bool:
