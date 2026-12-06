@@ -6,13 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-06
+
 ### Changed
 
-- Translation review of generated texts (#712): a source whose language tag has a private-use part, such as a structured profile tagged `en-x-profile`, counts as its language (`en`) for the language check of assignments and proposals, so reviewers who read English need no language confirmation. The [translation review export guide](docs/translation-review-export.md#reviewing-generated-texts-against-a-structured-profile) describes how to review texts a model wrote from a structured profile, for example referral letters, with the existing format and export.
+- Translation review of generated texts (#712, #713): a source whose language tag has a private-use part, such as a structured profile tagged `en-x-profile`, counts as its language (`en`) for the language check of assignments and proposals, so reviewers who read English need no language confirmation. The [translation review export guide](docs/translation-review-export.md#reviewing-generated-texts-against-a-structured-profile) describes how to review texts a model wrote from a structured profile, for example referral letters, with the existing format and export.
 
 ### Fixed
 
-- The guidance for a failed automatic check no longer tells reviewers to choose Query, which is no longer offered (#597); it now says Rejected.
+- The guidance for a failed automatic check no longer tells reviewers to choose Query, which is no longer offered (#597); it now says Rejected (#713).
+- The translation review export guide lists the four `guideline_*` keys every record has carried since #487 (`guideline_version`, `guideline_ref`, `guideline_withdrawn`, `guideline_label`); the format is unchanged (#714).
 
 ## [0.19.0] - 2026-12-04
 
@@ -831,7 +834,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 First public release.
 
-[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/phentrieve/ontotator/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/phentrieve/ontotator/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/phentrieve/ontotator/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/phentrieve/ontotator/compare/v0.18.0...v0.18.1
