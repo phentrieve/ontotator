@@ -766,13 +766,13 @@
 
 .run--negated {
   background-image:
-    repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--mark-negated-hatch) var(--mark-negated-hatch-strength), transparent) 5px 6px),
+    repeating-linear-gradient(135deg, transparent 0 5px, var(--mark-negated-hatch) 5px 6px),
     var(--run-highlight);
 }
 
 .run--negated.run--bands-more {
   background-image:
-    repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--mark-negated-hatch) var(--mark-negated-hatch-strength), transparent) 5px 6px),
+    repeating-linear-gradient(135deg, transparent 0 5px, var(--mark-negated-hatch) 5px 6px),
     var(--run-highlight), var(--run-stripes);
   background-size: auto, 100% 100%, 100% 29%;
   background-position: 0 0, 0 0, 0 16.9%;
