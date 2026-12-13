@@ -22,8 +22,8 @@ export const PAUSE_ACTION_LABELS: Readonly<Record<PauseAction, string>> = { paus
 export function pauseActionLabel(action: PauseAction, count: number): string {
   return count === 1 ? (action === "pause" ? "Pause text…" : "Release text…") : PAUSE_ACTION_LABELS[action];
 }
-export function pauseTitle(action: PauseAction, count: number): string {
-  return pauseActionLabel(action, count).replace(/…$/, "");
+export function pauseTitle(action: PauseAction): string {
+  return action === "pause" ? "Pause" : "Release";
 }
 
 const textsOf = (items: readonly { case_id: string; language: string }[]): string[] => [...new Set(items.map(item => textLabel(item)))];

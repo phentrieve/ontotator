@@ -38,14 +38,14 @@ describe("one-time code dialog", () => {
     const user = userEvent.setup();
     render(<CodeOnceDialog {...props} onClose={close} />);
     const button = footerClose() as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     await user.click(button);
     await user.click(headerClose());
     await user.keyboard("{Escape}");
     fireEvent.click(screen.getByRole("dialog").parentElement!);
     expect(close).not.toHaveBeenCalled();
     await user.click(screen.getByRole("checkbox", { name: acknowledgement }));
-    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
     await user.keyboard("{Escape}");
     expect(close).toHaveBeenCalledOnce();
     await user.click(button);
@@ -63,7 +63,7 @@ describe("one-time code dialog", () => {
     await user.click(checkbox);
     await user.keyboard("{Escape}");
     expect(close).not.toHaveBeenCalled();
-    expect((footerClose() as HTMLButtonElement).disabled).toBe(true);
+    expect(footerClose().getAttribute("aria-disabled")).toBe("true");
   });
 
   it("sends the exact code to the clipboard and confirms only after resolution", async () => {
@@ -80,7 +80,7 @@ describe("one-time code dialog", () => {
     await act(async () => { pending.resolve(); });
     expect(screen.getByRole("button", { name: "Copied" })).toBeDefined();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
-    expect((footerClose() as HTMLButtonElement).disabled).toBe(true);
+    expect(footerClose().getAttribute("aria-disabled")).toBe("true");
   });
 
   it("keeps the code with a useful message when clipboard copying fails, and permits retry", async () => {
@@ -115,7 +115,7 @@ describe("one-time code dialog", () => {
     expect(screen.queryByText(props.code)).toBeNull();
     expect(screen.getByText("replacement-code")).toBeDefined();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
-    expect((footerClose() as HTMLButtonElement).disabled).toBe(true);
+    expect(footerClose().getAttribute("aria-disabled")).toBe("true");
     await act(async () => { pending.resolve(); });
     expect(screen.getByRole("button", { name: "Copy" }).getAttribute("aria-busy")).not.toBe("true");
     expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();

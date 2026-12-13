@@ -269,7 +269,7 @@ describe("Settings › Guidelines", () => {
     expect(line.textContent).toBe(`Not yet seen by: Person 01 (ann-0001, notified), ${people.slice(1).map(entry => `${entry.person.display_name} (${entry.person.pseudonym})`).join(", ")}`);
     const details = line.closest("details")!;
     expect(details.open).toBe(false);
-    expect(details.querySelector("summary")!.textContent).toBe("who not yet?");
+    expect(details.querySelector("summary")!.textContent).toBe("Who not yet?");
   });
 
   it("withdraw dialog for the current version adds the no-guideline sentence", async () => {

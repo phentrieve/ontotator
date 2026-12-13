@@ -193,7 +193,7 @@ for (const [name, size] of [["390", PHONE], ["375", { width: 375, height: 667 }]
     // A real task of the scenario: open, from scratch.
     await readable(taskRows(page).first(), ["Annotation, from scratch", "Open", "Start"]);
     await readable(row("discharge-letter-000123"), ["Annotation, from scratch", "In progress", "Continue"]);
-    await readable(row("case-0102"), ["Annotation, from proposals", "In progress", "Paused", LONG_HOLD, "View paused task"]);
+    await readable(row("case-0102"), ["Annotation, from proposals", "Paused", LONG_HOLD, "View paused task"]);
     await readable(row("case-0103"), ["Reopened", "Continue"]);
     await expect(row("case-0103")).toContainText(`Reason: ${REOPEN_REASON}`);
     await readable(row("case-0104"), [`Reason from the lead: ${CONSOLIDATION_REASON}`, "Open", "Start"]);

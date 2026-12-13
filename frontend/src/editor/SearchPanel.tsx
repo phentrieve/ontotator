@@ -58,6 +58,7 @@ const isModifierHit = (c: SearchCandidate) => c.role === "modifier" || c.role ==
 
 export const SEARCH_DEBOUNCE_MS = 250;
 const DEFAULT_EMPTY_HINT = "Name or code, for example HP:0001250";
+const MODIFIER_EMPTY_HINT = "Name or code, for example HP:0012828";
 /** Typed at the start of the query, switches "Modifiers only" on and is removed from the query (M2 M-3). */
 export const MODIFIER_PREFIX = "mod:";
 export const MODIFIER_PREFIX_HINT = "mod: searches modifiers only.";
@@ -388,11 +389,11 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
         <div id={hintId} className="search-hint">
           {hasQuery && languageHint && !noHits && <span className="search-hint-language">{languageHint}</span>}
           {!hasQuery ? (
-            <>{languageHint ?? DEFAULT_EMPTY_HINT}{offerModifierFilter && !modifiersOnly && `${languageHint ? " " : ". "}${MODIFIER_PREFIX_HINT}`}</>
+            <>{languageHint ?? (modifiersOnly ? MODIFIER_EMPTY_HINT : DEFAULT_EMPTY_HINT)}{offerModifierFilter && !modifiersOnly && `${languageHint ? " " : ". "}${MODIFIER_PREFIX_HINT}`}</>
           ) : searching ? (
             <span role="status">Searching…</span>
           ) : failed ? null : noHits ? (
-            `${languageHint ? `${languageHint} ` : ""}No terms match “${queryInput.trim()}”. Change the words, try a code (HP:0001250) or switch search languages.`
+            `${languageHint ? `${languageHint} ` : ""}No terms match “${queryInput.trim()}”. Change the words, try a code (${modifiersOnly ? "HP:0012828" : "HP:0001250"}) or switch search languages.`
           ) : expanded ? (
             anyUsable ? (
               <>

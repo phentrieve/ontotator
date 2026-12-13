@@ -4,7 +4,7 @@ import { personLabel, textLabel } from "../app/identity";
 import { routeHref, type Route, type TranslationReviewsQuery } from "../app/router";
 import { Time } from "../app/Time";
 import { categoryLabels, decisionLabels } from "../translation/labels";
-import { Button, EmptyState, EmptyValue, InlineMessage, Select, Toolbar } from "../ui";
+import { Button, EmptyState, EmptyValue, InlineMessage, Select, StatusBadge, Toolbar, type StatusTone } from "../ui";
 import { ErrorNotice } from "./ErrorNotice";
 
 export interface TranslationReviewsPageProps { projectKey: string; query: TranslationReviewsQuery; onNavigate: (route: Route) => void }
@@ -15,6 +15,13 @@ export const REVIEW_LIST_DECISIONS: readonly [Decision, string][] = [
   ["accepted_unchanged", decisionLabels.accepted_unchanged], ["accepted_corrected", decisionLabels.accepted_corrected],
   ["query", decisionLabels.query], ["rejected", decisionLabels.rejected], ["open", "Open"],
 ];
+const DECISION_TONES: Record<Decision, StatusTone> = {
+  accepted_unchanged: "success",
+  accepted_corrected: "success",
+  query: "warning",
+  rejected: "danger",
+  open: "neutral",
+};
 const decisionLabel = (decision: Decision) => REVIEW_LIST_DECISIONS.find(([code]) => code === decision)?.[1] ?? decision;
 const isDecision = (value: string | undefined): value is Decision => REVIEW_LIST_DECISIONS.some(([code]) => code === value);
 export const REVIEW_LIST_PAGE = 25;
@@ -110,7 +117,7 @@ export function TranslationReviewsPage({ projectKey, query, onNavigate }: Transl
     {shown && <>
       <p className="translation-reviews-count" role="status">
         {shown.total === 1 ? "1 review" : `${shown.total} reviews`}{filtered ? (shown.total === 1 ? " matches the filters" : " match the filters") : ""}{pages > 1 ? `, page ${Math.min(pageNumber, pages)} of ${pages}` : ""}.
-        {" "}Open reviews come last.
+        {shown.reviews.length > 0 && " Open reviews come last."}
       </p>
       {shown.total === 0 && (filtered
         ? <EmptyState title="No review matches the filters" action={<RouteLink route={{ name: "projectTranslationReviews", key: projectKey }} className="btn btn-secondary" onNavigate={onNavigate}>Show all reviews</RouteLink>} />
@@ -131,7 +138,7 @@ export function TranslationReviewsPage({ projectKey, query, onNavigate }: Transl
             return <tr key={row.review_id === null ? `open-${row.assignment_id}` : `review-${row.review_id}`} aria-label={`${name}, ${decisionLabel(row.decision)}`}>
               <th scope="row">{name}</th>
               <td data-label="Reviewer">{personLabel(row.reviewer)}</td>
-              <td data-label="Decision">{decisionLabel(row.decision)}</td>
+              <td data-label="Decision"><StatusBadge tone={DECISION_TONES[row.decision]}>{decisionLabel(row.decision)}</StatusBadge></td>
               <td data-label="Clinically relevant">{row.clinical_change == null ? <EmptyValue /> : row.clinical_change ? "Yes" : "No"}</td>
               <td data-label="Categories">{row.categories.length ? row.categories.map(category => categoryLabels[category] ?? category).join(", ") : <EmptyValue />}</td>
               <td data-label="Rationale" className="translation-reviews-rationale">{row.rationale?.trim() ? row.rationale : <EmptyValue />}</td>
@@ -146,7 +153,7 @@ export function TranslationReviewsPage({ projectKey, query, onNavigate }: Transl
         <RouteLink route={route({ page: pageNumber - 1 > 1 ? String(pageNumber - 1) : undefined })} disabled={pageNumber <= 1} className="btn btn-secondary btn-sm" onNavigate={onNavigate}>Previous</RouteLink>
         <RouteLink route={route({ page: String(pageNumber + 1) })} disabled={pageNumber >= pages} className="btn btn-secondary btn-sm" onNavigate={onNavigate}>Next</RouteLink>
       </nav>}
-      <p className="muted translation-reviews-note">The Changes column counts the passages the reviewer changed in the text. <strong>Compare versions</strong> opens the reviewed text beside the corrected one; tick <strong>Show changes</strong> there to see the passages. A query or a rejection creates no version, so its row opens the reviewed text.</p>
+      {shown.reviews.length > 0 && <p className="muted translation-reviews-note">The Changes column counts the passages the reviewer changed in the text. <strong>Compare versions</strong> opens the reviewed text beside the corrected one; tick <strong>Show changes</strong> there to see the passages. A query or a rejection creates no version, so its row opens the reviewed text.</p>}
     </>}
   </section>;
 }

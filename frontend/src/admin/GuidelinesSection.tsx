@@ -195,7 +195,7 @@ function GuidelinesEditor({ projectKey }: { projectKey: string }): JSX.Element {
           <dt>Published</dt><dd>{published(current)}</dd>
           {current.change_note && <><dt>What changed</dt><dd>{current.change_note}</dd></>}
           {current.reach && <><dt>Seen by</dt><dd>{current.reach.opened} of {current.reach.members} task members{notSeen.length > 0 && <> <details className="guidelines-not-seen">
-            <summary>who not yet?</summary>
+            <summary>Who not yet?</summary>
             <span>{`Not yet seen by: ${notSeen.map(notSeenLabel).join(", ")}`}</span>
           </details></>}</dd></>}
         </dl>

@@ -29,7 +29,7 @@ it("shows a way back, a reload and the technical report with the crash message",
   await input.click(within(alert).getByRole("button", { name: "Report a technical problem…" }));
   const dialog = screen.getByRole("dialog", { name: "Report a technical problem" });
   expect(within(dialog).getByText("Error message: RangeError: Assignment ID must be a positive safe integer")).toBeDefined();
-  await input.type(within(dialog).getByLabelText("What happened?"), "Opened My tasks");
+  await input.type(within(dialog).getByLabelText("What happened? (required)"), "Opened My tasks");
   await input.click(within(dialog).getByRole("button", { name: "Send report" }));
   await screen.findByText("Sent as TR-12.");
   expect(send.mock.calls[0][0].context?.crash_message).toBe("RangeError: Assignment ID must be a positive safe integer");

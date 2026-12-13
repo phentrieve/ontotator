@@ -360,7 +360,7 @@ The number after *v* counts the uploads of this project: the first file you publ
 What for: check which version is in force and who has not opened it yet.
 
 1. Open **Settings**, tab **Guidelines**. The top card shows the version **In force**.
-2. Read **Seen by**. Open **who not yet?** to see the names.
+2. Read **Seen by**. Open **Who not yet?** to see the names.
 3. Click **Read** to read a version. Close it with ✕.
 
 Older versions are listed under **All versions**.

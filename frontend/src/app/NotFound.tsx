@@ -13,7 +13,7 @@ export interface NotFoundProps {
 /** The one not-found / no-access page (X-4): an h1, a reason, one way back to My tasks, never a Retry. */
 export function NotFound({ noAccess = false, title, reason, onNavigate }: NotFoundProps): JSX.Element {
   return <section className="empty-state not-found">
-    <h1 className="empty-state-title">{title ?? (noAccess ? "You do not have access to this page." : "This page does not exist.")}</h1>
+    <h1 className="not-found-title">{title ?? (noAccess ? "You do not have access to this page." : "This page does not exist.")}</h1>
     {reason && <p className="empty-state-body">{reason}</p>}
     <div className="empty-state-action"><a href={routeHref(MY_TASKS)} className="btn btn-secondary" onKeyDown={onSpaceActivate} onClick={(event) => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

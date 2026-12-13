@@ -234,7 +234,7 @@ test("EMPTY: publish v1, read it in a task, publish v2, review under v2, export 
     // 3. Lead: Ana left "Not yet seen by"; Ben is still listed.
     await visit(page, settingsUrl(s));
     // The names open on demand.
-    await notSeenLine(page).getByText("who not yet?", { exact: true }).click();
+    await notSeenLine(page).getByText("Who not yet?", { exact: true }).click();
     await expect(notSeenLine(page)).toContainText(s.display_names.ben);
     await expect(notSeenLine(page)).not.toContainText(s.display_names.ana);
 

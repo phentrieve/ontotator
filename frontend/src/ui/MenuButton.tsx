@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Button } from "./Button";
+import { Button, type ButtonVariant } from "./Button";
 
 export interface MenuItem {
   id: string;
@@ -29,6 +29,8 @@ export interface MenuButtonProps {
   className?: string;
   /** Button size; "md" beside full-size buttons (default "sm"). */
   size?: "sm" | "md";
+  /** Button variant (default "secondary"). */
+  variant?: ButtonVariant;
 }
 
 type Box = { width: number; height: number };
@@ -59,7 +61,7 @@ export function menuPosition(trigger: { top: number; bottom: number; right: numb
  * arrows (wrapping), Home and End move; Enter, Space or click choose; Escape closes; focus returns to the button.
  * Tab, a pointer down outside and a navigation (the browser's Back) close the menu without moving focus.
  */
-export function MenuButton({ label, items, buttonLabel, icon, content, className, size = "sm" }: MenuButtonProps): JSX.Element {
+export function MenuButton({ label, items, buttonLabel, icon, content, className, size = "sm", variant }: MenuButtonProps): JSX.Element {
   const [open, setOpen] = useState<null | "first" | "last">(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -176,7 +178,7 @@ export function MenuButton({ label, items, buttonLabel, icon, content, className
   };
 
   return <span className="ui-menu-button">
-    <Button ref={button} size={size} className={className} aria-label={label} aria-haspopup="menu" aria-expanded={open !== null} aria-controls={open ? menuId : undefined}
+    <Button ref={button} size={size} variant={variant} className={className} aria-label={label} aria-haspopup="menu" aria-expanded={open !== null} aria-controls={open ? menuId : undefined}
       onClick={() => open ? setOpen(null) : setOpen("first")} onKeyDown={onButtonKeyDown}>{content ?? (icon ? <>{icon}<span>{buttonLabel}</span></> : buttonLabel)}</Button>
     {open && <div ref={menu} id={menuId} role="menu" aria-label={label} className="ui-menu" onKeyDown={onMenuKeyDown}
       style={{ position: "fixed", top: `${position?.top ?? 0}px`, left: `${position?.left ?? 0}px`, ...(position ? { maxHeight: `${position.maxHeight}px` } : {}) }}>

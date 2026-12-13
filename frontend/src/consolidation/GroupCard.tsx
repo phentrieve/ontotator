@@ -18,6 +18,7 @@ import { axisOptionLabel } from "../editor/axisLabels";
 import { COHORT_TAG, type TermInfo } from "../editor/modifiers";
 import { ModifiersSection } from "../editor/ModifiersSection";
 import { useTermLabels } from "../editor/useTermLabels";
+import { wholeWordWindow } from "../spans/wholeWordWindow";
 import { Button, Checkbox, InlineConfirm, MenuButton, Select, Textarea } from "../ui";
 import { IconUndo, IconWarning } from "../ui/icons";
 import { ComparisonTable } from "./ComparisonTable";
@@ -77,7 +78,8 @@ function Snippet({ group, text }: { group: ConsolidationGroupView; text: string 
   if (!spans.length) return null;
   const chars = Array.from(text);
   const start = Math.min(...spans.map(([value]) => value)), end = Math.max(...spans.map(([, value]) => value));
-  const from = Math.max(0, start - SNIPPET_CONTEXT), to = Math.min(chars.length, end + SNIPPET_CONTEXT);
+  const rawFrom = Math.max(0, start - SNIPPET_CONTEXT), rawTo = Math.min(chars.length, end + SNIPPET_CONTEXT);
+  const [from, to] = wholeWordWindow(chars, rawFrom, rawTo);
   return <p className="cons-snippet">{from > 0 && "…"}{chars.slice(from, start).join("")}
     <mark className="cons-snippet-mark">{chars.slice(start, end).join("")}</mark>{chars.slice(end, to).join("")}{to < chars.length && "…"}</p>;
 }

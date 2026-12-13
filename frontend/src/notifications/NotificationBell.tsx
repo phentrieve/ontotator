@@ -100,6 +100,7 @@ export function NotificationBell({ state, onNavigate }: NotificationBellProps): 
     <Popover open={open} anchorRef={anchor} label="Notifications" onClose={close} width={380}
       footer={<ReasonButton ref={markAllButton} variant="secondary" size="sm" className="notification-mark-all" reason={markAllReason} onClick={markAll}>Mark all as read</ReasonButton>}>
       <div id={panelId} className="notification-panel">
+        <h2 className="notification-popover-heading">Notifications</h2>
         {error && items === null && <p className="notification-empty" role="alert">The notifications could not be loaded. Try again later.</p>}
         {!error && items === null && <p className="notification-empty" aria-live="polite">Loading…</p>}
         {items !== null && items.length === 0 && <p className="notification-empty">No notifications. New tasks, released tasks and questions show here.</p>}

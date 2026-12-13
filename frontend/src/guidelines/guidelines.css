@@ -110,7 +110,7 @@
   margin: 0;
 }
 
-/* "who not yet?": the names open in place, on demand. */
+/* "Who not yet?": the names open in place, on demand — same disclosure look as "Why?" in SettingsCard. */
 .guidelines-not-seen {
   display: inline;
 }
@@ -123,6 +123,8 @@
   cursor: pointer;
   color: var(--accent);
   font-size: var(--size-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .guidelines-not-seen[open] > span {
