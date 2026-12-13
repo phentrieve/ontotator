@@ -1,5 +1,5 @@
 /* Full-page login and session notices share the application's paper surface. */
-.session-lost { position: fixed; inset: 0; z-index: 1000; background: var(--surface); display: flex; align-items: center; justify-content: center; padding: var(--space-5); overflow: auto; }
+.session-lost { position: fixed; inset: 0; z-index: var(--z-session); background: var(--surface); display: flex; align-items: center; justify-content: center; padding: var(--space-5); overflow: auto; }
 .session-lost-card { background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); max-width: 600px; margin: auto; }
 .session-lost-card h1 { font-family: var(--font-serif); font-size: var(--size-2xl); line-height: var(--leading-2xl); font-weight: var(--weight-strong); margin: 0 0 var(--space-5); }
 .session-lost-card > .notice { margin-bottom: var(--space-5); }
@@ -14,7 +14,7 @@
 .login-demo h2 { font-size: var(--size-sm); line-height: var(--leading-sm); font-weight: var(--weight-strong); color: var(--text-muted); margin: 0 0 var(--space-3); }
 .login-demo-list { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); }
 .app-shell { height: 100%; }
-.session-notice { position: fixed; top: var(--space-3); left: 50%; transform: translateX(-50%); z-index: 900; max-width: min(640px, calc(100vw - 32px)); }
+.session-notice { position: fixed; top: var(--space-3); left: 50%; transform: translateX(-50%); z-index: var(--z-toast); max-width: min(640px, calc(100vw - 32px)); }
 .current-user { font-size: var(--size-sm); color: var(--text); overflow-wrap: anywhere; }
 @media (max-width: 699px) {
   .session-lost { padding: var(--space-4); }

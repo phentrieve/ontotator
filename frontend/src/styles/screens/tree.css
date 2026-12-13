@@ -376,7 +376,6 @@
 .tree-host {
   --body-size: var(--size-md);
   --body-leading: var(--leading-md);
-  --row-height: 34px;
   --cell-pad-y: 6px;
   --cell-pad-x: 12px;
   --control-height: 30px;

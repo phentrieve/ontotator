@@ -112,11 +112,20 @@
   --shadow-1: 0 1px 2px rgb(31 26 20 / 0.06), 0 0 0 1px rgb(31 26 20 / 0.05);
   --shadow-2: 0 12px 32px -8px rgb(31 26 20 / 0.22), 0 2px 6px rgb(31 26 20 / 0.08);
 
+  /* Global layer stack (docs/design/tokens.md): shared viewport layers only. */
+  --z-bar: 70;
+  --z-drawer: 80;
+  --z-popover: 90;
+  --z-tooltip: 95;
+  --z-modal: 100;
+  --z-toast: 900;
+  --z-session: 1000;
+  --z-skip: 1200;
+
   /* Density defaults; explicit surface classes choose reading or compact. */
   --body-font: var(--font-sans);
   --body-size: var(--size-base);
   --body-leading: var(--leading-base);
-  --row-height: 44px;
   --cell-pad-y: 10px;
   --cell-pad-x: 16px;
   --control-height: 36px;
@@ -129,19 +138,16 @@
   --assistant-gradient-end: #db2777;
   --danger-border: #fca5a5;
   --danger-hover-fill: #fecaca;
-  --disabled-fill: #94a3b8;
+  /* Disabled buttons: filled buttons use --text-muted on --disabled-fill (>= 4.5:1);
+     outlined and quiet buttons use --disabled-text (>= 3:1 on surfaces and --accent-light). */
+  --disabled-fill: #e2dcd0;
+  --disabled-text: #6c6356;
   --obsolete-fill: #f1f5f9;
   --obsolete-border: #cbd5e1;
   --overlay-scrim: rgba(15, 23, 42, 0.45);
   /* Behind a dialog (.modal-overlay): the text colour at 40 %, as before it was a token. */
   --modal-scrim: rgb(31 26 20 / 0.4);
   --dialog-shadow-colour: rgba(0, 0, 0, 0.1);
-  --dashboard-hero-start: #eff6ff;
-  --dashboard-hero-end: #e0e7ff;
-  --dashboard-hero-border: #bfdbfe;
-  --dashboard-hero-shadow-colour: rgba(0,0,0,0.05);
-  --dashboard-table-shadow-colour: rgba(0,0,0,0.04);
-  --dashboard-row-fill: #f8fafc;
   --notice-success-text: #166534;
   --notice-success-border: #86efac;
   --notice-warning-fill: #fef9c3;
@@ -150,8 +156,6 @@
   --notice-info-fill: #e0f2fe;
   --notice-info-text: #075985;
   --notice-info-border: #7dd3fc;
-  --getting-started-shadow-colour: rgba(0, 0, 0, 0.05);
-  --session-card-shadow-colour: rgba(0, 0, 0, 0.08);
   --flag-shadow-colour: rgba(15, 23, 42, 0.18);
   --language-menu-shadow-colour: rgba(15, 23, 42, 0.14);
   /* The tick of a checked checkbox (components.css): a data image cannot read a custom property. */
@@ -232,7 +236,7 @@
     /* Mark states */
     --mark-line: #ddd4c4;
     --mark-selected: #a9c8f2;
-    --mark-negated-hatch: #948a78;
+    --mark-negated-hatch: #746b5c;
 
     /* Shape */
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.06);
@@ -245,18 +249,13 @@
     --assistant-gradient-end: #f08fc0;
     --danger-border: #8f4034;
     --danger-hover-fill: #5e2a21;
-    --disabled-fill: #8a94a3;
+    --disabled-fill: #332e27;
+    --disabled-text: #999081;
     --obsolete-fill: #2a2f36;
     --obsolete-border: #4a5361;
     --overlay-scrim: rgba(0, 0, 0, 0.6);
     --modal-scrim: rgb(0 0 0 / 0.6);
     --dialog-shadow-colour: rgba(0, 0, 0, 0.5);
-    --dashboard-hero-start: #172338;
-    --dashboard-hero-end: #1c2244;
-    --dashboard-hero-border: #2c4a7a;
-    --dashboard-hero-shadow-colour: rgba(0, 0, 0, 0.4);
-    --dashboard-table-shadow-colour: rgba(0, 0, 0, 0.4);
-    --dashboard-row-fill: #1f1c18;
     --notice-success-text: #a3dcae;
     --notice-success-border: #2f6b3a;
     --notice-warning-fill: #3d3208;
@@ -265,8 +264,6 @@
     --notice-info-fill: #10344a;
     --notice-info-text: #a3d6f3;
     --notice-info-border: #1f6a94;
-    --getting-started-shadow-colour: rgba(0, 0, 0, 0.4);
-    --session-card-shadow-colour: rgba(0, 0, 0, 0.5);
     --flag-shadow-colour: rgba(255, 255, 255, 0.3);
     --language-menu-shadow-colour: rgba(0, 0, 0, 0.6);
     --checkbox-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%2314110d' stroke-width='2'/%3E%3C/svg%3E");
@@ -316,7 +313,7 @@
     /* Mark states */
     --mark-line: #ddd4c4;
     --mark-selected: #a9c8f2;
-    --mark-negated-hatch: #948a78;
+    --mark-negated-hatch: #746b5c;
 
     /* Shape */
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.06);
@@ -329,18 +326,13 @@
     --assistant-gradient-end: #f08fc0;
     --danger-border: #8f4034;
     --danger-hover-fill: #5e2a21;
-    --disabled-fill: #8a94a3;
+    --disabled-fill: #332e27;
+    --disabled-text: #999081;
     --obsolete-fill: #2a2f36;
     --obsolete-border: #4a5361;
     --overlay-scrim: rgba(0, 0, 0, 0.6);
     --modal-scrim: rgb(0 0 0 / 0.6);
     --dialog-shadow-colour: rgba(0, 0, 0, 0.5);
-    --dashboard-hero-start: #172338;
-    --dashboard-hero-end: #1c2244;
-    --dashboard-hero-border: #2c4a7a;
-    --dashboard-hero-shadow-colour: rgba(0, 0, 0, 0.4);
-    --dashboard-table-shadow-colour: rgba(0, 0, 0, 0.4);
-    --dashboard-row-fill: #1f1c18;
     --notice-success-text: #a3dcae;
     --notice-success-border: #2f6b3a;
     --notice-warning-fill: #3d3208;
@@ -349,8 +341,6 @@
     --notice-info-fill: #10344a;
     --notice-info-text: #a3d6f3;
     --notice-info-border: #1f6a94;
-    --getting-started-shadow-colour: rgba(0, 0, 0, 0.4);
-    --session-card-shadow-colour: rgba(0, 0, 0, 0.5);
     --flag-shadow-colour: rgba(255, 255, 255, 0.3);
     --language-menu-shadow-colour: rgba(0, 0, 0, 0.6);
     --checkbox-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%2314110d' stroke-width='2'/%3E%3C/svg%3E");

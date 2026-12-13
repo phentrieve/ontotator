@@ -2,7 +2,6 @@
 @import "./base.css";
 @import "./components.css";
 @import "./screens/auth.css";
-@import "./screens/dashboard.css";
 @import "./screens/editor.css";
 @import "./screens/tree.css";
 @import "./screens/documents-table.css";

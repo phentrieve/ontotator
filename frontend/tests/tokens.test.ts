@@ -245,4 +245,30 @@ describe("design tokens", () => {
       expect(deltaE2000(simulate(token(LANES[0]), d), simulate(token(LANES[1]), d)), d).toBeGreaterThan(10);
     }
   });
+
+  it("global_z_index_scale_is_ordered_and_used", () => {
+    const css = readFileSync(resolve(here, "../src/styles/tokens.css"), "utf8");
+    const layers = ["bar", "drawer", "popover", "tooltip", "modal", "toast", "session", "skip"];
+    const values = layers.map((name) => {
+      const m = new RegExp(`--z-${name}:\\s*(\\d+);`).exec(css);
+      if (!m) throw new Error(`Missing --z-${name}`);
+      return Number(m[1]);
+    });
+    for (let i = 1; i < values.length; i++) {
+      expect(values[i], `--z-${layers[i]} > --z-${layers[i - 1]}`).toBeGreaterThan(values[i - 1]);
+    }
+    expect(readFileSync(resolve(src, "ui/drawer.css"), "utf8")).toContain("z-index: var(--z-drawer);");
+    expect(readFileSync(resolve(src, "editor/textChanges.css"), "utf8")).toContain("z-index: var(--z-tooltip);");
+    expect(readFileSync(resolve(src, "styles/screens/auth.css"), "utf8")).toContain("z-index: var(--z-session);");
+    expect(readFileSync(resolve(src, "styles/screens/selection.css"), "utf8")).toContain("z-index: var(--z-bar);");
+  });
+
+  it("disabled_buttons_do_not_use_opacity_dimming", () => {
+    const css = readFileSync(resolve(src, "styles/components.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).not.toMatch(/\.btn:disabled[^{]*\{[^}]*opacity\s*:/);
+    expect(css).toContain("background: var(--disabled-fill);");
+    expect(css).toContain("color: var(--disabled-text);");
+    expect(css).toContain('.btn-primary:disabled:not([aria-busy="true"])');
+    expect(css).toContain('.btn-primary[aria-busy="true"]:hover');
+  });
 });

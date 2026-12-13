@@ -35,17 +35,12 @@ colors:
   assistant-gradient-end: "#db2777"
   danger-border: "#fca5a5"
   danger-hover-fill: "#fecaca"
-  disabled-fill: "#94a3b8"
+  disabled-fill: "#e2dcd0"
+  disabled-text: "#6c6356"
   obsolete-fill: "#f1f5f9"
   obsolete-border: "#cbd5e1"
   overlay-scrim: "rgba(15, 23, 42, 0.45)"
   dialog-shadow-colour: "rgba(0, 0, 0, 0.1)"
-  dashboard-hero-start: "#eff6ff"
-  dashboard-hero-end: "#e0e7ff"
-  dashboard-hero-border: "#bfdbfe"
-  dashboard-hero-shadow-colour: "rgba(0,0,0,0.05)"
-  dashboard-table-shadow-colour: "rgba(0,0,0,0.04)"
-  dashboard-row-fill: "#f8fafc"
   notice-success-text: "#166534"
   notice-success-border: "#86efac"
   notice-warning-fill: "#fef9c3"
@@ -54,8 +49,6 @@ colors:
   notice-info-fill: "#e0f2fe"
   notice-info-text: "#075985"
   notice-info-border: "#7dd3fc"
-  getting-started-shadow-colour: "rgba(0, 0, 0, 0.05)"
-  session-card-shadow-colour: "rgba(0, 0, 0, 0.08)"
   flag-shadow-colour: "rgba(15, 23, 42, 0.18)"
   language-menu-shadow-colour: "rgba(15, 23, 42, 0.14)"
 typography:
@@ -157,7 +150,7 @@ The frontmatter records the exact colour values from `frontend/src/styles/tokens
 | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | `surface`, `surface-raised`, `surface-sunken`                                                                      | Warm page, brighter document sheet, recessed bars.                                                       |
 | `text`, `text-muted`, `on-accent`                                                                                  | Main text, secondary text and text on the primary action; text AA contrast ≥ 4.5:1.                      |
-| `border`, `border-strong`                                                                                          | Hairlines decorate; strong borders identify controls (≥ 3:1 against surfaces).                           |
+| `border`, `border-strong`                                                                                          | Hairlines decorate; strong borders identify inputs and selection controls (≥ 3:1 against surfaces).      |
 | `accent`, `accent-hover`, `accent-light`                                                                           | Primary action, hover state and quiet selection fill.                                                    |
 | `success`, `warning`, `danger` and their `-light` fills                                                            | Semantic states; always pair with text or shape.                                                         |
 | `focus-ring`                                                                                                       | Visible keyboard focus; ≥ 3:1 against every surface.                                                     |
@@ -165,11 +158,10 @@ The frontmatter records the exact colour values from `frontend/src/styles/tokens
 | `mark-line`, `mark-selected`, `mark-negated-hatch`                                                                 | State lines, selected frame, absent-finding hatch.                                                       |
 | `lane-1-line` through `lane-4-line`                                                                                | Consolidation person lanes: aliases of existing tokens, each with its own line style.                    |
 | `review-badge-*`, `assistant-gradient-*`                                                                           | Existing provenance colour vocabulary; shared badges override earlier treatments with restrained tokens. |
-| `danger-border`, `danger-hover-fill`, `disabled-fill`, `obsolete-*`                                                | Existing destructive, disabled and obsolete control states.                                              |
+| `danger-border`, `danger-hover-fill`, `disabled-fill`, `disabled-text`, `obsolete-*`                               | Destructive, disabled (explicit ≥ 3:1 / ≥ 4.5:1 tokens without opacity dimming) and obsolete states.     |
 | `overlay-scrim`, `dialog-shadow-colour`                                                                            | Existing overlay vocabulary; shared Dialog uses a text-colour mix and `shadow-2`.                        |
-| `dashboard-hero-*`, `dashboard-table-shadow-colour`, `dashboard-row-fill`                                          | Retained dashboard compatibility tokens.                                                                 |
 | `notice-success-*`, `notice-warning-*`, `notice-info-*`                                                            | Existing notice backgrounds, text and borders.                                                           |
-| `getting-started-shadow-colour`, `session-card-shadow-colour`, `flag-shadow-colour`, `language-menu-shadow-colour` | Retained screen-specific depth.                                                                          |
+| `flag-shadow-colour`, `language-menu-shadow-colour`                                                                | Retained screen-specific depth.                                                                          |
 
 ### Marks
 
@@ -238,7 +230,6 @@ Choose `AppShell density="reading"` for editor, document and comparison views; c
 | `--body-font`      | default sans; reading serif                       | sans         |
 | `--body-size`      | default `size-base`; reading `size-reading`       | `size-md`    |
 | `--body-leading`   | default `leading-base`; reading `leading-reading` | `leading-md` |
-| `--row-height`     | 44px                                              | 34px         |
 | `--cell-pad-y`     | 10px                                              | 6px          |
 | `--cell-pad-x`     | 16px                                              | 12px         |
 | `--control-height` | 36px                                              | 30px         |
@@ -265,7 +256,22 @@ While adding a mention or a segment, the editor shows one line above the text (`
 
 Warm tonal surfaces and hairlines provide the default hierarchy. `--shadow-1` gives modest sheet/panel depth; `--shadow-2` lifts modal content. Their exact values live in the sidecar's shadow extensions and `tokens.css`. Existing screen shadow colour tokens remain compatibility values, not a reason to add new elevation levels.
 
-Control colour/border transitions use the implemented 0.15s ease-out timing. The loading spinner uses 0.8s linear rotation and stops under reduced motion. Preserve `prefers-reduced-motion` support; do not animate clinical text position or mark geometry.
+Global viewport layers are ordered through `--z-*` tokens in `tokens.css`:
+
+| Token | Value | Global layers |
+| --- | --- | --- |
+| `--z-bar` | `70` | `.selection-bar` |
+| `--z-drawer` | `80` | `.ui-drawer` (below header popovers and menus) |
+| `--z-popover` | `90` | `.ui-popover`, `.ui-menu` |
+| `--z-tooltip` | `95` | `.suggest-list`, `.change-tip` |
+| `--z-modal` | `100` | `.modal-overlay`, reading-shell `.app-nav` |
+| `--z-toast` | `900` | `.ui-toast-region`, `.session-notice` |
+| `--z-session` | `1000` | `.session-lost` |
+| `--z-skip` | `1200` | `.skip-link` |
+
+Local stacking values (`1`–`20`) stay component-scoped so they order siblings within a single component without flattening internal layers.
+
+Control colour/border transitions use the implemented 0.15s ease-out timing and are disabled under `prefers-reduced-motion: reduce`. The loading spinner uses 0.8s linear rotation and stops under reduced motion. Preserve `prefers-reduced-motion` support; do not animate clinical text position or mark geometry.
 
 ## Shapes
 
