@@ -57,8 +57,10 @@ function AddedItem({ finding, text, workspace, editable, removable, busy, startE
   return <li>
     {label}, {where}
     {axes.map(axis => <Fragment key={axis.id}>, <AxisValue value={finding.axes[axis.id] ?? null} /></Fragment>)}
-    {editable && !editing && !removing && <>{" "}<Button ref={editButton} size="sm" aria-label={`Edit values, ${label}`} onClick={() => open(true)}>Edit values…</Button></>}
-    {removable && !editing && !removing && <>{" "}<Button ref={removeButton} size="sm" aria-label={`Remove, ${label}`} onClick={() => setRemoving(true)}>Remove</Button></>}
+    {(editable || removable) && !editing && !removing && <span className="cons-added-actions">
+      {editable && <Button ref={editButton} size="sm" aria-label={`Edit values, ${label}`} onClick={() => open(true)}>Edit values…</Button>}
+      {removable && <Button ref={removeButton} size="sm" aria-label={`Remove, ${label}`} onClick={() => setRemoving(true)}>Remove</Button>}
+    </span>}
     {removable && removing && <InlineConfirm title="Remove this finding?" message={`${label}, ${where}. You added it; it is in no group.`} confirmLabel="Remove" tone="danger" busy={busy}
       onCancel={() => { setRemoving(false); requestAnimationFrame(() => removeButton.current?.focus()); }}
       onConfirm={() => { void onRemove(finding.input_id, label).then(ok => { if (!ok) setRemoving(false); }); }} />}

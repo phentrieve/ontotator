@@ -17,7 +17,8 @@ export function versionOptions(detail: CaseDetail): { documentId: string; label:
 /** One select for language and version, e.g. "de, version 1 (machine translation)" (spec §4). */
 export function VersionSelect({ caseDetail, value, onChange }: { caseDetail: CaseDetail; value: string; onChange: (documentId: string) => void }): JSX.Element {
   const options = versionOptions(caseDetail);
-  return <select className="form-select" aria-label="Language and version" value={value} onChange={event => onChange(event.target.value)}>
+  const currentLabel = options.find(option => option.documentId === value)?.label;
+  return <select className="form-select" aria-label="Language and version" title={currentLabel} value={value} onChange={event => onChange(event.target.value)}>
     {!options.some(option => option.documentId === value) && <option value={value}>Unavailable</option>}
     {options.map(option => <option key={option.documentId} value={option.documentId}>{option.label}</option>)}
   </select>;

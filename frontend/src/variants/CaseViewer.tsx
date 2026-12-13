@@ -153,6 +153,17 @@ export function CaseViewer({ projectKey, caseId, variant, show, annotations, com
   const [taskError, setTaskError] = useState<{ identity: object; error: unknown } | null>(null);
   const ref = layers.refs ? refForLayer(selection, layers.refs) : null;
   const payloadIdentity = useMemo(() => ({ contentIdentity, selection }), [contentIdentity, selection]);
+  const [selectedEvidence, setSelectedEvidence] = useState<{
+    identity: object; id: string | null; scrollRequest: { evidenceId: string; nonce: number; ifNeeded: true } | null;
+  } | null>(null);
+  const currentSelectedId = selectedEvidence?.identity === payloadIdentity ? selectedEvidence.id : null;
+  const currentScrollRequest = selectedEvidence?.identity === payloadIdentity ? selectedEvidence.scrollRequest : null;
+  const pickFromList = (id: string) => setSelectedEvidence(prev => ({
+    identity: payloadIdentity, id, scrollRequest: { evidenceId: id, nonce: (prev?.scrollRequest?.nonce ?? 0) + 1, ifNeeded: true },
+  }));
+  const pickFromText = (id: string | null) => setSelectedEvidence(prev => ({
+    identity: payloadIdentity, id, scrollRequest: prev?.identity === payloadIdentity ? prev.scrollRequest : null,
+  }));
   const [payload, setPayload] = useState<{ identity: object; value: AnnotationVersion } | null>(null);
   const [payloadError, setPayloadError] = useState<{ identity: object; error: unknown } | null>(null);
   const snapshot = ref && payload?.identity === payloadIdentity ? payload.value : null;
@@ -234,10 +245,12 @@ export function CaseViewer({ projectKey, caseId, variant, show, annotations, com
     </div>}
     {textError?.identity === contentIdentity ? <><ErrorNotice error={textError.error} />{retryButton}</> : text ? <>
       {ref && !snapshot && !payloadFailed && <InlineMessage tone="info">Loading annotation version...</InlineMessage>}
-      <ReadOnlyAnnotationView onTextElement={setLeftElement} key={JSON.stringify([username, projectKey, caseId, selectedId, selection, retry])} text={text.text} changes={compareOpen ? leftChanges : changesSince?.changes ?? null}
+      <ReadOnlyAnnotationView hideList selectedEvidenceId={currentSelectedId} onSelectEvidence={pickFromText} scrollRequest={currentScrollRequest}
+        onTextElement={setLeftElement} key={JSON.stringify([username, projectKey, caseId, selectedId, selection, retry])} text={text.text} changes={compareOpen ? leftChanges : changesSince?.changes ?? null}
         header={changesSince?.bar} passages={changesSince?.passages} passagesSince={changesSince?.since} currentPassage={changesSince?.current} annotations={snapshot?.annotations ?? []} evidence={snapshot?.evidence ?? []} labelFor={labelFor} proposalContext={ref?.kind === "proposals" && snapshot ? {projectKey,documentId:current.document_id,scope:JSON.stringify([username,projectKey,caseId,selectedId,selection,retry]),setId:ref.id} : undefined} />
     </> : <InlineMessage tone="info">Loading text...</InlineMessage>}
-    {snapshot && <LayerFindings key={selection} label={layerLabel} annotations={snapshot.annotations} labelFor={labelFor} text={text?.text ?? ''} />}
+    {snapshot && <LayerFindings key={selection} label={layerLabel} annotations={snapshot.annotations} evidence={snapshot.evidence} labelFor={labelFor} text={text?.text ?? ''}
+      selectedEvidenceId={currentSelectedId} onSelect={pickFromList} />}
       {compareOpen && <ComparePane layers projectKey={projectKey} username={username} caseDetail={detail} leftDocumentId={current.document_id}
         leftText={text?.text ?? ""} leftElement={text ? leftElement : null} suspended={!text || !detailFresh} leftContext={JSON.stringify([selectedId, selection, retry])} onClose={closeComparison} toolbarHost={comparisonToolbar} onLeftChanges={setLeftChanges}
         initialRight={compare !== undefined ? { documentId: compare, refKey: compareShow ?? 'text' } : undefined} />}

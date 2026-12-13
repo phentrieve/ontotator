@@ -66,4 +66,13 @@ describe("the selection frame of the consolidation text", () => {
     fireEvent.click(frames[0].querySelector(".cons-mark")!);
     expect(onSelectGroup).toHaveBeenCalledWith("g-dialeptic");
   });
+
+  it("shows the added-findings legend item only when the text contains added findings (#755)", () => {
+    renderPane(null);
+    expect(document.querySelector(".cons-legend")?.textContent).not.toContain("Dotted underline: added");
+    cleanup();
+    render(<TextPane text={TEXT} groups={GROUPS} people={[LUC, TOM]} selectedGroupId={null} onSelectGroup={vi.fn()}
+      added={[{ annotationId: "a1", label: "Hypotonia", spans: [at("Hypotonie")] }]} />);
+    expect(document.querySelector(".cons-legend")?.textContent).toContain("Dotted underline: added");
+  });
 });

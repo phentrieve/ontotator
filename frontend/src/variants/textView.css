@@ -7,12 +7,39 @@
 .case-viewer .readonly-annotations > .doc-list { display: none; }
 .case-viewer .readonly-annotations:not(:has(> :not(.doc-list))) { display: none; }
 
+.translation-correction-trigger { align-self: flex-start; }
+
 .layer-findings { flex: 0 0 300px; min-width: 0; overflow-y: auto; padding: var(--space-2) var(--space-3); border-left: 1px solid var(--border); }
+.layer-findings:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: -2px; }
 .layer-findings h2 { margin: 0 0 var(--space-2); font-size: var(--size-md); }
 .layer-findings ul { list-style: none; margin: 0 0 var(--space-2); padding: 0; }
 .layer-findings li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); padding: var(--space-1) 0; border-bottom: 1px solid var(--border); }
+.layer-findings li.layer-finding--selected { background: var(--accent-light); margin-inline: calc(-1 * var(--space-2)); padding-inline: var(--space-2); border-radius: var(--radius-sm); }
+.layer-finding-trigger {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 24px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.layer-finding-trigger:hover .layer-finding-term { color: var(--accent); text-decoration: underline; }
+.layer-finding-trigger:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 699px) {
+  .layer-finding-trigger { min-height: var(--touch-target); justify-content: center; }
+}
 .layer-finding-term,
+.layer-finding-quote,
 .layer-finding-line { flex: 1 1 100%; overflow-wrap: anywhere; }
+.layer-finding-quote { color: var(--text-muted); font-family: var(--font-serif); font-size: var(--size-sm); }
 .layer-finding-line { color: var(--text-muted); font-size: var(--size-sm); }
 
 .case-viewer:not(.case-comparing) > .comparison-reading { display: flex; flex: 1 1 auto; min-height: 0; }
@@ -42,4 +69,7 @@
 .case-viewer.case-comparing .compare-pane { background: none; }
 .case-viewer .comparison-pane-identity .text-view-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-2); }
 .case-viewer .comparison-pane-identity .text-view-field { display: flex; }
+@media (forced-colors: active) {
+  .layer-findings li.layer-finding--selected { outline: 2px solid Highlight; }
+}
 .case-viewer.case-comparing .comparison-reading > .comparison-current-identity { grid-column: 1; grid-row: 2; }

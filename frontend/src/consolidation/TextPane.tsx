@@ -214,6 +214,7 @@ export function TextPane({ text, groups, people, selectedGroupId, onSelectGroup,
     <ul className="cons-legend" aria-label="Legend">
       {lanes.map(lane => <li key={lane.lane}><span className="cons-legend-swatch" style={laneStyle([lane.lane])} aria-hidden="true" />
         <span>Line {lane.lane} ({LANE_STYLE_WORDS[lane.lane]}): {laneLegend(lane)}</span></li>)}
+      {pieces.some(piece => piece.added) && <li><span className="cons-legend-swatch cons-legend-swatch--added" aria-hidden="true" /><span>Dotted underline: added</span></li>}
       <li><span className="cons-legend-swatch cons-kept" aria-hidden="true" /><span>Shaded: kept</span></li>
       <li><span className="cons-legend-swatch cons-selected" aria-hidden="true" /><span>Framed: selected group</span></li>
     </ul>

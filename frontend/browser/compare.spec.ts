@@ -471,7 +471,7 @@ test('manual right variant/ref/coupling survive real left retry, then current ex
   const ownLayer = `${own.kind}:${own.id}`;
   await pane.getByLabel('Language and version', { exact: true }).selectOption(s.documents.target);
   await pane.getByLabel('Show', { exact: true }).selectOption(ownLayer);
-  await expect(pane.locator('.readonly-annotations')).toContainText('HP:0001252');
+  await expect(pane.locator('.layer-findings')).toContainText('HP:0001252');
   await comparisonControls(page).getByLabel('Couple scrolling', { exact: true }).uncheck();
   const owner = await pane.elementHandle();
   await page.unroute('**/api/v1/me/tasks');
@@ -483,10 +483,10 @@ test('manual right variant/ref/coupling survive real left retry, then current ex
   try {
     await page.getByRole('button', { name: 'Retry', exact: true }).click(); await started;
     await expect(pane.getByLabel('Language and version', { exact: true })).toHaveValue(s.documents.target);
-    await expect(pane.locator('.readonly-annotations')).toHaveCount(0);
+    await expect(pane.locator('.layer-findings')).toHaveCount(0);
     expect(await pane.evaluate((element, previous) => element === previous, owner)).toBe(true);
   } finally { release(); await done; await page.unroute(pattern); }
-  await expect(pane.locator('.readonly-annotations')).toContainText('HP:0001252');
+  await expect(pane.locator('.layer-findings')).toContainText('HP:0001252');
   await expect(pane.getByLabel('Show', { exact: true })).toHaveValue(ownLayer);
   await expect(comparisonControls(page).getByLabel('Couple scrolling', { exact: true })).not.toBeChecked();
   await manage(browser, s, s.assignments.alice, 'revoke');
@@ -494,7 +494,7 @@ test('manual right variant/ref/coupling survive real left retry, then current ex
   const denied = page.waitForResponse(response => response.request().method() === 'GET' && response.url().includes('/annotation-versions/own/') && response.status() === 404);
   await pane.getByLabel('Show', { exact: true }).selectOption(ownLayer);
   await denied;
-  await expect(pane.locator('.readonly-annotations')).toHaveCount(0); await exactText(rightText(page), s.texts.target);
+  await expect(pane.locator('.layer-findings')).toHaveCount(0); await exactText(rightText(page), s.texts.target);
   await pane.getByRole('button', { name: 'Retry comparison', exact: true }).click();
   await expect.poll(async () => (await refs(page, s, s.documents.target)).length).toBe(0);
   await expect(pane.getByLabel('Language and version', { exact: true })).toHaveValue(s.documents.target);
