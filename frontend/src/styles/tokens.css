@@ -61,6 +61,7 @@
   --mark-line: #3b342b;
   --mark-selected: #1d4e89;
   --mark-negated-hatch: #8c8170;
+  --mark-negated-hatch-strength: 100%;
 
   /* Consolidation person lanes: one underline per person, told apart by line
      style (lane 1 solid, 2 dashed, 3 dotted, 4 double) and by hue. Aliases of
@@ -237,6 +238,7 @@
     --mark-line: #ddd4c4;
     --mark-selected: #a9c8f2;
     --mark-negated-hatch: #746b5c;
+    --mark-negated-hatch-strength: 60%;
 
     /* Shape */
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.06);
@@ -314,6 +316,7 @@
     --mark-line: #ddd4c4;
     --mark-selected: #a9c8f2;
     --mark-negated-hatch: #746b5c;
+    --mark-negated-hatch-strength: 60%;
 
     /* Shape */
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.06);

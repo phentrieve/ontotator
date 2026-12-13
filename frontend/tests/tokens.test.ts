@@ -268,6 +268,7 @@ describe("design tokens", () => {
     expect(css).not.toMatch(/\.btn:disabled[^{]*\{[^}]*opacity\s*:/);
     expect(css).toContain("background: var(--disabled-fill);");
     expect(css).toContain("color: var(--disabled-text);");
+    expect(css).toContain('.btn-primary:disabled:not([aria-busy="true"])');
     expect(css).toContain('.btn-primary[aria-busy="true"]:hover');
   });
 });

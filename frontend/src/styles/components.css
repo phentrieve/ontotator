@@ -147,8 +147,8 @@
   cursor: progress;
 }
 
-.btn-primary:disabled,
-.btn-primary:disabled:hover,
+.btn-primary:disabled:not([aria-busy="true"]),
+.btn-primary:disabled:not([aria-busy="true"]):hover,
 .btn-primary[aria-disabled="true"]:not([aria-busy="true"]),
 .btn-primary[aria-disabled="true"]:not([aria-busy="true"]):hover {
   background: var(--disabled-fill);
@@ -156,8 +156,8 @@
   color: var(--text-muted);
 }
 
-.btn-secondary:disabled,
-.btn-secondary:disabled:hover,
+.btn-secondary:disabled:not([aria-busy="true"]),
+.btn-secondary:disabled:not([aria-busy="true"]):hover,
 .btn-secondary[aria-disabled="true"]:not([aria-busy="true"]),
 .btn-secondary[aria-disabled="true"]:not([aria-busy="true"]):hover {
   background: transparent;
@@ -165,8 +165,8 @@
   color: var(--disabled-text);
 }
 
-.btn-danger:disabled,
-.btn-danger:disabled:hover,
+.btn-danger:disabled:not([aria-busy="true"]),
+.btn-danger:disabled:not([aria-busy="true"]):hover,
 .btn-danger[aria-disabled="true"]:not([aria-busy="true"]),
 .btn-danger[aria-disabled="true"]:not([aria-busy="true"]):hover {
   background: transparent;
@@ -329,8 +329,8 @@ textarea.form-control {
 .btn-quiet.btn-link { color: var(--accent); text-decoration: underline; }
 .btn-quiet.btn-link:hover { color: var(--accent); }
 
-.btn-quiet:disabled,
-.btn-quiet:disabled:hover,
+.btn-quiet:disabled:not([aria-busy="true"]),
+.btn-quiet:disabled:not([aria-busy="true"]):hover,
 .btn-quiet[aria-disabled="true"]:not([aria-busy="true"]),
 .btn-quiet[aria-disabled="true"]:not([aria-busy="true"]):hover {
   background: transparent;
@@ -348,8 +348,8 @@ textarea.form-control {
 /* The filled confirm button of a destructive dialog: it must not read like Cancel. */
 .btn-danger-solid { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 .btn-danger-solid:hover { background: var(--danger-hover); border-color: var(--danger-hover); }
-.btn-danger-solid:disabled,
-.btn-danger-solid:disabled:hover,
+.btn-danger-solid:disabled:not([aria-busy="true"]),
+.btn-danger-solid:disabled:not([aria-busy="true"]):hover,
 .btn-danger-solid[aria-disabled="true"]:not([aria-busy="true"]),
 .btn-danger-solid[aria-disabled="true"]:not([aria-busy="true"]):hover {
   background: var(--disabled-fill);
