@@ -17,3 +17,13 @@ it('roundtrips a filtered Documents return without allowing an unrelated return 
   const parsed = parseRoute('#/projects/p/cases/case?back=https%3A%2F%2Foutside.test');
   expect(parsed).toEqual({ name: 'projectCase', key: 'p', caseId: 'case' });
 });
+
+it('roundtrips an originating task ID on projectCase and ignores invalid values', () => {
+  const route = { name: 'projectCase' as const, key: 'p', caseId: 'case', variant: 'source', task: 42 };
+  expect(routeHref(route)).toBe('#/projects/p/cases/case?variant=source&task=42');
+  expect(parseRoute(routeHref(route))).toEqual(route);
+  for (const bad of ['0', '-1', '01', 'abc', '1.5', '9007199254740992']) {
+    expect(parseRoute(`#/projects/p/cases/case?variant=source&task=${encodeURIComponent(bad)}`))
+      .toEqual({ name: 'projectCase', key: 'p', caseId: 'case', variant: 'source' });
+  }
+});

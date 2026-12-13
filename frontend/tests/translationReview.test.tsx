@@ -1471,3 +1471,39 @@ it("a paused lead correction shows only Accepted with corrections and the lead n
   expect(screen.getByRole("radio", { name: "Accepted with corrections" })).toBe(radios[0]);
   expect(screen.getByText("You are correcting this translation as project lead.")).toBeDefined();
 });
+
+describe("returning from a submitted translation review to the annotation task", () => {
+  it("offers Open my annotation task on a read-only submitted review for the same text", async () => {
+    const { navigate } = setup(reviewWorkspace({ read_only: true, submitted_record: reviewRecord({ decision: "accepted_corrected", created_variant_id: "target-v2" }) }));
+    vi.spyOn(api, "listMyTasks").mockResolvedValue([
+      taskSummary(17, { status: "submitted", case_id: "case" }),
+      taskSummary(22, { task: "annotate", status: "in_progress", case_id: "case", document_id: "target-v2", language: "de" }),
+    ]);
+    const link = await screen.findByRole("link", { name: "Open my annotation task" });
+    expect(link.getAttribute("href")).toBe("#/tasks/22");
+    expect(link.className).toContain("btn-primary");
+    fireEvent.click(link);
+    expect(navigate).toHaveBeenCalledWith({ name: "task", assignmentId: 22 });
+  });
+
+  it("omits Open my annotation task while the annotation task is still waiting", async () => {
+    setup(reviewWorkspace({ read_only: true, submitted_record: reviewRecord({ decision: "rejected" }) }));
+    vi.spyOn(api, "listMyTasks").mockResolvedValue([
+      taskSummary(17, { status: "submitted", case_id: "case" }),
+      taskSummary(22, { task: "annotate", status: "open", case_id: "case", language: "de", waiting_for_translation_review: true }),
+    ]);
+    await screen.findByRole("textbox", { name: "Translation (de)" });
+    await waitFor(() => expect(api.listMyTasks).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: "Open my annotation task" })).toBeNull();
+  });
+
+  it("styles Open my annotation task as secondary when the annotation is already submitted", async () => {
+    setup(reviewWorkspace({ read_only: true, submitted_record: reviewRecord() }));
+    vi.spyOn(api, "listMyTasks").mockResolvedValue([
+      taskSummary(17, { status: "submitted", case_id: "case" }),
+      taskSummary(22, { task: "annotate", status: "submitted", case_id: "case", language: "de" }),
+    ]);
+    const link = await screen.findByRole("link", { name: "Open my annotation task" });
+    expect(link.className).toContain("btn-secondary");
+  });
+});

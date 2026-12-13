@@ -264,3 +264,24 @@ it('closing a deep-linked comparison keeps an explicit "Text only"', async () =>
   fireEvent.click(await screen.findByRole('button', { name: 'Close comparison' }));
   expect(props.onNavigate).toHaveBeenLastCalledWith({ name: 'projectCase', key: 'pkg', caseId: caseDetail.case_id, variant: 'target', show: 'text' });
 });
+
+it('shows Back to task for non-leads and preserves the originating task across variant, layer and comparison changes', async () => {
+  vi.mocked(api.listProjects).mockResolvedValue([{ project_key: 'pkg', roles: ['adjudicator'], can_manage: false } as any]);
+  vi.mocked(api.listTextLayers).mockResolvedValue(annotatorLayers);
+  vi.mocked(api.listMyTasks).mockResolvedValue([
+    { assignment_id: 17, workflow_revision: 0, held: false, report_answered: false, waiting_for_translation_review: false, waiting_for_lead: false, translation_finished: false, project_key: 'pkg', project_name: 'P', document_id: 'target', language: 'de', task: 'annotate', status: 'in_progress', updated_at: '' },
+  ]);
+  const onNavigate = vi.fn();
+  await viewer({ backToTask: 17, compare: 'source', show: 'text', onNavigate });
+  const toolbar = screen.getByRole('group', { name: 'Text view' });
+  const back = within(toolbar).getByRole('link', { name: 'Back to task' });
+  expect(back.getAttribute('href')).toBe('#/tasks/17');
+  // The same task is not duplicated as "Open my task".
+  expect(within(toolbar).queryByRole('link', { name: 'Open my task' })).toBeNull();
+  fireEvent.click(back);
+  expect(onNavigate).toHaveBeenLastCalledWith({ name: 'task', assignmentId: 17 });
+  fireEvent.click(screen.getByRole('button', { name: 'Close comparison' }));
+  expect(onNavigate).toHaveBeenLastCalledWith({ name: 'projectCase', key: 'pkg', caseId: caseDetail.case_id, variant: 'target', show: 'text', task: 17 });
+  fireEvent.change(within(screen.getByRole('group', { name: 'Current text identity' })).getByLabelText('Language and version'), { target: { value: 'source' } });
+  expect(onNavigate).toHaveBeenLastCalledWith({ name: 'projectCase', key: 'pkg', caseId: caseDetail.case_id, variant: 'source', show: 'text', task: 17 });
+});

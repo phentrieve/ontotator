@@ -36,6 +36,7 @@ export interface CaseViewerProps {
   /** Document of the comparison column and its layer key; a `compare` opens the comparison. */
   compare?: string; compareShow?: string;
   username: string; onNavigate: (route: Route) => void;
+  backToTask?: number;
   documents?: ProjectDocumentsQuery;
 }
 export const variantDescription = (variant: CaseDetail['variants'][number]) => {
@@ -106,7 +107,7 @@ function SubmissionCarriedChecks({ projectKey, detail, failed }: { projectKey: s
   return <CarriedChecksReadOnly items={items} />;
 }
 
-export function CaseViewer({ projectKey, caseId, variant, show, annotations, compare, compareShow, username, onNavigate, documents }: CaseViewerProps): JSX.Element {
+export function CaseViewer({ projectKey, caseId, variant, show, annotations, compare, compareShow, username, onNavigate, backToTask, documents }: CaseViewerProps): JSX.Element {
   const access = useVersionAccess(projectKey, username);
   const identity = useMemo(() => ({ username, projectKey, caseId }), [username, projectKey, caseId]);
   const [retry, setRetry] = useState(0);
@@ -144,7 +145,8 @@ export function CaseViewer({ projectKey, caseId, variant, show, annotations, com
     setCompareIdentity(null);
     if (compare !== undefined) onNavigate({ name: 'projectCase', key: projectKey, caseId, ...(variant !== undefined ? { variant } : {}),
       // An explicit `show=text` stays: without it the view would fall back to the final result (R-4).
-      ...(show !== undefined || selection !== 'text' ? { show: selection } : {}), ...(documents ? { documents } : {}) });
+      ...(show !== undefined || selection !== 'text' ? { show: selection } : {}),
+      ...(backToTask !== undefined ? { task: backToTask } : {}), ...(documents ? { documents } : {}) });
   };
   const contentIdentity = useMemo(() => ({ identity, selectedId, retry, allowed: access.allowed, loading: access.loading }), [identity, selectedId, retry, access.allowed, access.loading]);
   const [textState, setText] = useState<{ identity: object; value: VariantText } | null>(null);
@@ -188,7 +190,7 @@ export function CaseViewer({ projectKey, caseId, variant, show, annotations, com
     if (compareOpen) setCompareIdentity(identity);
     onNavigate({ name: 'projectCase', key: projectKey, caseId, variant: documentId, show: selected,
       ...(compare !== undefined && documentId === current?.document_id ? { compare, ...(compareShow !== undefined ? { compare_show: compareShow } : {}) } : {}),
-      ...(documents ? { documents } : {}) });
+      ...(backToTask !== undefined ? { task: backToTask } : {}), ...(documents ? { documents } : {}) });
   };
   const retryButton = <Button onClick={() => { if (access.error) access.retry(); setRetry(value => value + 1); }}>Retry</Button>;
   if (caseError?.identity === identity) return isNotAvailable(caseError.error)
@@ -197,7 +199,7 @@ export function CaseViewer({ projectKey, caseId, variant, show, annotations, com
   if (access.loading || !detail) return <InlineMessage tone="info">Loading case...</InlineMessage>;
   if (!current) return <InlineMessage tone="info">This text version is not available to you.</InlineMessage>;
   const text = textState?.identity === contentIdentity ? textState.value : null;
-  const supported = tasks?.identity === identity ? tasks.value.filter(row => row.project_key === projectKey && row.document_id === current.document_id) : [];
+  const supported = tasks?.identity === identity ? tasks.value.filter(row => row.project_key === projectKey && row.document_id === current.document_id && row.assignment_id !== backToTask) : [];
   const payloadFailed = payloadError?.identity === payloadIdentity;
   const layerLabel = layers.entries?.find(entry => entry.ref && layerKey(entry.ref) === selection)?.label ?? ref?.label ?? '';
   // Small visible labels (#47 X-15); the selects keep their aria-label as the name. While comparing they move above
@@ -207,11 +209,11 @@ export function CaseViewer({ projectKey, caseId, variant, show, annotations, com
     <label className="text-view-field"><span>Show</span><ShowSelect entries={layers.entries ?? []} value={selection} otherLabel={ref?.label} onChange={key => move(current.document_id, key)} /></label>
   </>;
   return <section className={`case-viewer${compareOpen ? " case-comparing" : ""}`} aria-label="Case viewer">
-    <TextViewToolbar projectKey={projectKey} caseId={detail.case_id} language={current.language} documents={documents} onNavigate={onNavigate} canManage={access.canManage}>
+    <TextViewToolbar projectKey={projectKey} caseId={detail.case_id} language={current.language} documents={documents} backToTask={backToTask} onNavigate={onNavigate} canManage={access.canManage}>
       {!compareOpen && identitySelects}
       {access.allowed && <Button ref={compareButton} size="sm" aria-expanded={compareOpen} onClick={() => compareOpen ? closeComparison() : setCompareIdentity(identity)}>Compare</Button>}
       <SubmissionHistory projectKey={projectKey} caseId={caseId} documentId={current.document_id} language={current.language} version={current.version}
-        username={username} canManage={access.canManage} onNavigate={onNavigate} documents={documents} />
+        username={username} canManage={access.canManage} onNavigate={onNavigate} documents={documents} backToTask={backToTask} />
       {supported.map((task, index) => <a key={task.assignment_id} href={routeHref({ name: 'task', assignmentId: task.assignment_id })} className="btn btn-secondary btn-sm" onKeyDown={onSpaceActivate}
         onClick={event => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate({ name: 'task', assignmentId: task.assignment_id }); }}>
         {supported.length === 1 ? 'Open my task' : `Open my ${task.task === 'annotate' ? 'annotation' : task.task === 'translation_review' ? 'translation review' : 'consolidation'} task${supported.filter(row => row.task === task.task).length > 1 ? ` (${index + 1})` : ''}`}
