@@ -10,7 +10,7 @@ import { useCoupledScroll } from './useCoupledScroll';
 import { annotationOptions, pickVariant, refForKey, refKey } from './versionState';
 import { VariantSelectors } from './VariantSelectors';
 import { ReadOnlyAnnotationView } from './ReadOnlyAnnotationView';
-import { VersionSelect } from './VersionSelect';
+import { VersionSelect, versionOptions } from './VersionSelect';
 import { ShowSelect } from './ShowSelect';
 import { LayerFindings, layerTerms } from './LayerFindings';
 import { layerKey, layerRefs, refForLayer } from './useTextLayers';
@@ -100,6 +100,7 @@ export function ComparePane({ projectKey, username, caseDetail, leftDocumentId, 
   const changesRequested = comparable && requestedChanges === choiceIdentity;
   const rightText = current?.text?.text;
   const changesOn = changesRequested && !suspended && rightText !== undefined;
+  const sameVersion = !!leftVariant && !!rightVariant && leftVariant.version === rightVariant.version;
   const leftIsBefore = !leftVariant || !rightVariant || leftVariant.version <= rightVariant.version;
   const changes = useMemo(() => {
     if (!changesOn) return null;
@@ -112,9 +113,25 @@ export function ComparePane({ projectKey, username, caseDetail, leftDocumentId, 
   }, [changesOn, leftIsBefore, leftText, rightText]);
   useEffect(() => { onLeftChanges?.(changes?.left ?? null); }, [changes, onLeftChanges]);
   useEffect(() => () => onLeftChanges?.(null), [onLeftChanges]);
-  const versionName = (row: typeof leftVariant) => row ? `${row.language}, version ${row.version}` : '';
+  const optionLabels = useMemo(() => new Map(versionOptions(caseDetail).map(option => [option.documentId, option.label])), [caseDetail]);
+  const sameShortName = !!leftVariant && !!rightVariant && leftVariant.language === rightVariant.language && leftVariant.version === rightVariant.version;
+  const versionName = (row: typeof leftVariant) => {
+    if (!row) return '';
+    return sameShortName ? (optionLabels.get(row.document_id) ?? `${row.language}, version ${row.version}`) : `${row.language}, version ${row.version}`;
+  };
   const [beforeName, afterName] = leftIsBefore ? [`current text (${versionName(leftVariant)})`, `comparison text (${versionName(rightVariant)})`]
     : [`comparison text (${versionName(rightVariant)})`, `current text (${versionName(leftVariant)})`];
+  const [selectedEvidence, setSelectedEvidence] = useState<{
+    identity: object; id: string | null; scrollRequest: { evidenceId: string; nonce: number; ifNeeded: true } | null;
+  } | null>(null);
+  const currentSelectedId = selectedEvidence?.identity === payloadIdentity ? selectedEvidence.id : null;
+  const currentScrollRequest = selectedEvidence?.identity === payloadIdentity ? selectedEvidence.scrollRequest : null;
+  const pickFromList = (id: string) => setSelectedEvidence(prev => ({
+    identity: payloadIdentity, id, scrollRequest: { evidenceId: id, nonce: (prev?.scrollRequest?.nonce ?? 0) + 1, ifNeeded: true },
+  }));
+  const pickFromText = (id: string | null) => setSelectedEvidence(prev => ({
+    identity: payloadIdentity, id, scrollRequest: prev?.identity === payloadIdentity ? prev.scrollRequest : null,
+  }));
 
   useEffect(() => {
     if (suspended || !available || !selectedId) return;
@@ -147,11 +164,17 @@ export function ComparePane({ projectKey, username, caseDetail, leftDocumentId, 
     {couplingUnavailable && <p id={couplingNoteId}>{couplingUnavailable}</p>}
     {changes?.tooDifferent && <p id={changesNoteId} className="text-changes-legend" role="status">The texts differ too much to show the changes.</p>}
     {changes && !changes.tooDifferent && <p id={changesNoteId} className="text-changes-legend">
-      Changes from the {beforeName} to the {afterName}: <del>removed text is struck through</del>, <ins>added text is underlined</ins>.{' '}
-      <span role="status">{changes.added + changes.removed === 0 ? 'No changes between these texts.' : `${passages(changes.added, 'added')}, ${passages(changes.removed, 'removed')}.`}</span>
+      {sameVersion
+        ? <>Differences between the current text ({versionName(leftVariant)}) and the comparison text ({versionName(rightVariant)}): <del>text only in the current text is struck through</del>, <ins>text only in the comparison text is underlined</ins>.{' '}</>
+        : <>Changes from the {beforeName} to the {afterName}: <del>removed text is struck through</del>, <ins>added text is underlined</ins>.{' '}</>}
+      <span role="status">{sameVersion
+        ? (changes.added + changes.removed === 0 ? 'No differences between these texts.'
+          : `${passages(changes.removed, 'only in current')}, ${passages(changes.added, 'only in comparison')}.`)
+        : (changes.added + changes.removed === 0 ? 'No changes between these texts.'
+          : `${passages(changes.added, 'added')}, ${passages(changes.removed, 'removed')}.`)}</span>
     </p>}
     {coupled && <><p>Paragraphs are paired by position, not by meaning</p><p role="status" aria-label="Paragraph pairing">{pairing.pairs.map(pair => `${pair.paneId === 'left' ? 'Current text' : 'Comparison'} paragraph ${pair.paragraph + 1}`).join(' ↔ ')}</p></>}
-    {current?.text && leftStarts.length !== rightStarts.length && <InlineMessage tone="info">Paragraphs differ ({leftStarts.length} / {rightStarts.length}); scrolling is approximate.</InlineMessage>}
+    {pairing.available && current?.text && leftStarts.length !== rightStarts.length && <InlineMessage tone="info">Paragraphs differ ({leftStarts.length} / {rightStarts.length}); scrolling is approximate.</InlineMessage>}
   </div>;
   return <section className="compare-pane" aria-label="Comparison">
     {toolbarHost ? createPortal(globalControls, toolbarHost) : null}
@@ -175,10 +198,12 @@ export function ComparePane({ projectKey, username, caseDetail, leftDocumentId, 
     {(current?.textError || current?.refsError || payloadError) ? <><ErrorNotice error={current?.textError || current?.refsError || payloadError} /><Button onClick={() => setRetry(value => value + 1)}>Retry comparison</Button></> : null}
     {ref && !snapshot && !payloadError && <InlineMessage tone="info">Loading comparison annotations...</InlineMessage>}
     </div>
-    {current?.text ? <ReadOnlyAnnotationView key={JSON.stringify([username, projectKey, caseDetail.case_id, selectedId, selection, retry, leftContext])}
+    {current?.text ? <ReadOnlyAnnotationView hideList={!!layers} selectedEvidenceId={currentSelectedId} onSelectEvidence={pickFromText} scrollRequest={currentScrollRequest}
+      key={JSON.stringify([username, projectKey, caseDetail.case_id, selectedId, selection, retry, leftContext])}
       text={current.text.text} changes={changes?.right ?? null} annotations={snapshot?.annotations ?? []} evidence={snapshot?.evidence ?? []} labelFor={labelFor} onTextElement={setRightElement} proposalContext={ref?.kind === "proposals" && snapshot ? {projectKey,documentId:selectedId!,scope:JSON.stringify([username,projectKey,caseDetail.case_id,selectedId,selection,retry,leftContext]),setId:ref.id} : undefined} />
       : available && !suspended && !current?.textError ? <InlineMessage tone="info">Loading comparison text...</InlineMessage> : null}
-    {layers && ref && snapshot && <LayerFindings key={selection} labelFor={labelFor} annotations={snapshot.annotations} text={current?.text?.text ?? ''}
+    {layers && ref && snapshot && <LayerFindings key={selection} labelFor={labelFor} annotations={snapshot.annotations} evidence={snapshot.evidence} text={current?.text?.text ?? ''}
+      selectedEvidenceId={currentSelectedId} onSelect={pickFromList}
       label={current?.entries?.find(entry => entry.ref && layerKey(entry.ref) === selection)?.label ?? ref.label} />}
   </section>;
 }

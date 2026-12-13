@@ -264,3 +264,19 @@ it('closing a deep-linked comparison keeps an explicit "Text only"', async () =>
   fireEvent.click(await screen.findByRole('button', { name: 'Close comparison' }));
   expect(props.onNavigate).toHaveBeenLastCalledWith({ name: 'projectCase', key: 'pkg', caseId: caseDetail.case_id, variant: 'target', show: 'text' });
 });
+
+it('renders focusable LayerFindings with evidence quotes, click-to-highlight, and skips hidden .doc-list (#729, #739)', async () => {
+  const withSpan = structuredClone(historical);
+  withSpan.annotations[0].annotation.evidence_refs = [{ evidence_id: 'ev-1', version: 'v1' }];
+  withSpan.annotations[0].evidence = [{ document_id: 'target', text_sha256: 'text', version: 'v1', mention: { evidence_id: 'ev-1', segments: [{ start: 0, end: 9 }], cue_segments: [] } }];
+  vi.mocked(api.getAnnotationVersion).mockResolvedValue(withSpan);
+  await viewer({ show: 'submission:sub-tom' });
+  const findings = await screen.findByRole('region', { name: 'Findings' });
+  expect(findings.getAttribute('tabindex')).toBe('0');
+  expect(document.querySelector('.readonly-annotations > .doc-list')).toBeNull();
+  const trigger = within(findings).getByRole('button', { name: /HP:old/ });
+  expect(trigger.textContent).toContain('“Immutable”');
+  expect(trigger.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute('aria-pressed')).toBe('true');
+});

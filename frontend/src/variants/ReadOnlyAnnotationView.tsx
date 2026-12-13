@@ -27,9 +27,16 @@ export interface ReadOnlyAnnotationViewProps {
   passages?: readonly ChangePassage[] | null;
   passagesSince?: string;
   currentPassage?: number;
+  /** Skip mounting the sidebar `.doc-list` when the caller renders `LayerFindings` instead. */
+  hideList?: boolean;
+  selectedEvidenceId?: string | null;
+  onSelectEvidence?: (evidenceId: string | null) => void;
+  scrollRequest?: { evidenceId: string; nonce: number; ifNeeded?: boolean } | null;
 }
-export function ReadOnlyAnnotationView({ header, text, annotations, evidence, labelFor, onTextElement, proposalContext, changes, passages, passagesSince, currentPassage }: ReadOnlyAnnotationViewProps): JSX.Element {
-  const [selected, setSelected] = useState<string | null>(null);
+export function ReadOnlyAnnotationView({ header, text, annotations, evidence, labelFor, onTextElement, proposalContext, changes, passages, passagesSince, currentPassage, hideList = false, selectedEvidenceId, onSelectEvidence, scrollRequest }: ReadOnlyAnnotationViewProps): JSX.Element {
+  const [internalSelected, setInternalSelected] = useState<string | null>(null);
+  const selected = selectedEvidenceId !== undefined ? selectedEvidenceId : internalSelected;
+  const setSelected = onSelectEvidence ?? setInternalSelected;
   const [element,setElement] = useState<HTMLDivElement|null>(null);
   const attachElement=useCallback((value:HTMLDivElement|null)=>{setElement(value);onTextElement?.(value);},[onTextElement]);
   const context=useReanchorContext(text,element,proposalContext?.scope ?? 'text-only');
@@ -58,11 +65,12 @@ export function ReadOnlyAnnotationView({ header, text, annotations, evidence, la
     });
     return result;
   }, [annotations, evidence, text, labelFor]);
+  const showAside = setId !== null || (!hideList && annotations.length > 0);
   const content = <div className="readonly-annotation-view">
-    {(annotations.length > 0 || setId !== null) && <aside className="readonly-annotations density-compact" aria-label="Read-only annotations">
+    {showAside && <aside className="readonly-annotations density-compact" aria-label="Read-only annotations">
       {proposalContext && setId !== null && <PendingReanchorPanel projectKey={proposalContext.projectKey} documentId={proposalContext.documentId}
         scope={proposalContext.scope} enabled={true} proposalSetId={proposalContext.setId} onContext={context.reveal} />}
-      <ul className="doc-list">{annotations.map((snapshot, index) => <li className="doc-item" key={JSON.stringify([snapshot.annotation.annotation_id, snapshot.version])}>
+      {!hideList && <ul className="doc-list">{annotations.map((snapshot, index) => <li className="doc-item" key={JSON.stringify([snapshot.annotation.annotation_id, snapshot.version])}>
         <Button variant="quiet" onClick={() => setSelected(mentions.find(mention => mention.evidence_id.startsWith(`${index}:`))?.evidence_id ?? null)}>
           <TermName termId={snapshot.annotation.term_id} label={labelFor(snapshot.annotation.layer_id, snapshot.annotation.term_id)} />
         </Button>{' '}<AiBadge provenance={snapshot.annotation.provenance} source={sources[index]} />
@@ -77,9 +85,9 @@ export function ReadOnlyAnnotationView({ header, text, annotations, evidence, la
         {Object.entries(snapshot.annotation.axes_values ?? {}).map(([axis, value]) => <p key={axis}>
           {axis}: {value ?? 'Not specified'}{snapshot.annotation.axes_defaulted?.includes(axis) ? ' (defaulted)' : ''}
         </p>)}
-      </li>)}</ul>
+      </li>)}</ul>}
     </aside>}
-    <TextPane header={header} onTextElement={attachElement} contextSegments={context.contextSegments} changes={changes} passages={passages} passagesSince={passagesSince} currentPassage={currentPassage} text={text} mentions={mentions} selectedEvidenceId={selected} selectionIntent="new_mention"
+    <TextPane header={header} onTextElement={attachElement} contextSegments={context.contextSegments} changes={changes} passages={passages} passagesSince={passagesSince} currentPassage={currentPassage} text={text} mentions={mentions} selectedEvidenceId={selected} scrollRequest={scrollRequest} selectionIntent="new_mention"
       readOnly isAttachingMention={false} resizableEvidenceIds={[]} onPick={setSelected} onSelection={() => {}} onChangeIntent={() => {}} />
   </div>;
   return proposalContext && setId !== null ? <ProposalMetadataProvider scope={proposalContext.scope} projectKey={proposalContext.projectKey} proposals={sources}>{content}</ProposalMetadataProvider> : content;

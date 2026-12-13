@@ -234,5 +234,25 @@ it('axis values carry their fixed colour slot', async () => {
   await waitFor(() => expect(within(findings).getByText('Absent').className).toContain('axis-value--absent'));
   expect(screen.getByLabelText<HTMLSelectElement>('Show').value).toBe(`own:${ownRef.id}`);
   expect(screen.getByLabelText<HTMLSelectElement>('Language and version').value).toBe('target');
+  expect(screen.getByLabelText<HTMLSelectElement>('Language and version').title).toContain('de, version 1');
   expect(api.listAnnotationVersions).not.toHaveBeenCalled();
+});
+
+it('hides the differing-paragraphs notice below 1100 px when coupling is unavailable (#729)', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  render(<ComparePane {...props} />);
+  await screen.findByText('Immutable source');
+  expect(screen.queryByText(/Paragraphs differ/)).toBeNull();
+  expect(screen.getByText(/Widen the window to at least 1100 px/)).toBeTruthy();
+});
+
+it('uses neutral change legend wording and disambiguates equal-version variants (#739, #755)', async () => {
+  vi.spyOn(api, 'listTextLayers').mockResolvedValue([]);
+  render(<ComparePane {...props} layers leftDocumentId="target" initialRight={{ documentId: 'other-run', refKey: 'text' }} />);
+  await screen.findByText('Immutable other-run');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Show changes' }));
+  const legend = await screen.findByText(/Differences between the current text/);
+  expect(legend.textContent).toContain('de, version 1 (machine translation) target');
+  expect(legend.textContent).toContain('de, version 1 (machine translation) other-run');
+  expect(legend.textContent).not.toContain('Changes from');
 });

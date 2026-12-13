@@ -25,6 +25,8 @@ describe("ComparisonTable", () => {
   it("a conflicting row has a check per person and takes the value", () => {
     render(<Harness group={hypotoniaThree()} />);
     expect(screen.getByRole("table", { name: "Comparison of muscular hypotonia" })).toBeTruthy();
+    const scrollRegion = screen.getByRole("region", { name: "Comparison of muscular hypotonia, scrollable" });
+    expect(scrollRegion.getAttribute("tabindex")).toBe("0");
     const take = screen.getByRole("button", { name: "Take Absent from Mia Berg for Assertion" });
     expect(take.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(take);

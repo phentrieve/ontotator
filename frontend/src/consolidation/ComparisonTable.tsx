@@ -54,16 +54,30 @@ export function orderRows(rows: readonly ComparisonRow[]): ComparisonRow[] {
 export function ComparisonTable({ name, group, people, rows, readOnly = false, busy = false, onChoose }: ComparisonTableProps): JSX.Element {
   const members = group.members;
   const names = peopleOf(people, members);
-  // The width of the sticky label column: a pinned value starts after it (.cons-pin-value).
+  // The width of the sticky label column: a pinned value starts after it (.cons-pin-value), and scroll-edge shadows align to it.
+  const wrap = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLTableElement>(null);
+  const syncScrollEdges = () => {
+    const box = scroller.current, host = wrap.current;
+    if (!box || !host) return;
+    host.toggleAttribute("data-scroll-left", box.scrollLeft > 1);
+    host.toggleAttribute("data-scroll-right", box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+  };
   useLayoutEffect(() => {
-    const element = table.current;
+    const element = table.current, box = scroller.current, host = wrap.current;
     if (!element) return;
-    const measure = () => element.style.setProperty("--cons-label-width", `${element.querySelector<HTMLElement>("thead td")?.offsetWidth ?? 0}px`);
+    const measure = () => {
+      const width = `${element.querySelector<HTMLElement>("thead td")?.offsetWidth ?? 0}px`;
+      element.style.setProperty("--cons-label-width", width);
+      host?.style.setProperty("--cons-label-width", width);
+      syncScrollEdges();
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    if (box) observer.observe(box);
     return () => observer.disconnect();
   }, [rows]);
   const rowClass = (row: ComparisonRow) => row.conflict && !readOnly ? "cons-row--conflict" : row.agreed !== null && members.length > 1 ? "cons-row--agreed" : undefined;
@@ -108,12 +122,12 @@ export function ComparisonTable({ name, group, people, rows, readOnly = false, b
             </span>}
         </td>)}
     </tr>;
-  return <div className="cons-compare-scroll"><table ref={table} className="cons-compare">
+  return <div ref={wrap} className="cons-compare-wrap"><div ref={scroller} className="cons-compare-scroll" tabIndex={0} role="region" aria-label={`Comparison of ${name}, scrollable`} onScroll={syncScrollEdges}><table ref={table} className="cons-compare">
     <caption className="visually-hidden">Comparison of {name}</caption>
     <thead><tr><td />{members.map((member, index) => <th key={member.input_id} scope="col">
       <LaneKey people={people} personId={member.person_id} />{personName(names[index].label)}
       {member.from_tool_proposal && <span className="cons-bot" role="img" aria-label={TOOL_PROPOSAL} title={TOOL_PROPOSAL}><IconBot /></span>}
     </th>)}</tr></thead>
     <tbody>{orderRows(rows).map(line)}</tbody>
-  </table></div>;
+  </table></div></div>;
 }

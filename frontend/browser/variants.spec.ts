@@ -221,7 +221,7 @@ test('current own refs, foreign submissions and sibling proposal sets are indepe
       const proposals = (await offered(reader, s, s.documents.source)).find(ref => ref.kind === 'proposals');
       expect(proposals).toBeTruthy();
       await reader.goto(viewerUrl(s, s.documents.source, token(proposals!)));
-      await expect(reader.locator('.readonly-annotations')).toContainText('HP:0001252');
+      await expect(reader.locator('.layer-findings')).toContainText('HP:0001252');
       const denied = await authenticatedRequest(alice, documentPath(s, s.documents.source, `annotation-versions/proposals/${encodeURIComponent(proposals!.id)}`));
       expect(denied.status()).toBe(404);
       const producer = await authenticatedRequest(alice, `/api/v1/projects/${encodeURIComponent(s.project)}/proposal-sets/${encodeURIComponent(proposals!.id)}`);

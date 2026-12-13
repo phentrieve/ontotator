@@ -58,7 +58,7 @@ it('renders only the offered exact snapshot and real supported task IDs', async 
   render(<CaseViewer {...props} annotations={refKey(ownRef)} />);
   await screen.findAllByText('HP:old');
   expect(api.getAnnotationVersion).toHaveBeenCalledWith('pkg', 'target', 'own', ownRef.id);
-  expect(screen.getByText('assertion: present (defaulted)')).toBeTruthy();
+  expect(screen.getByText('Present')).toBeTruthy();
   const translationTask = screen.getByRole('link', { name: 'Open my translation review task' });
   expect(translationTask.getAttribute('href')).toBe('#/tasks/99');
   fireEvent.click(translationTask);

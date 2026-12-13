@@ -114,7 +114,7 @@ function CorrectionContent({ projectKey, variant, username, requiredLanguages, d
   const fieldId = useId();
   const [open, setOpen] = useState(defaultOpen);
   const form = useCorrectionForm({ projectKey, variant, requiredLanguages, onAssigned, open });
-  if (!open) return <Button size="sm" onClick={() => setOpen(true)}>Ask a reviewer to correct…</Button>;
+  if (!open) return <Button size="sm" className="translation-correction-trigger" onClick={() => setOpen(true)}>Ask a reviewer to correct…</Button>;
   return <section className="detail-section" aria-label="Ask a reviewer to correct">
     <h3>{form.assigned ? 'Reviewer asked to correct' : 'Ask a reviewer to correct'}</h3>
     <CorrectionFields form={form} fieldId={fieldId} username={username} />

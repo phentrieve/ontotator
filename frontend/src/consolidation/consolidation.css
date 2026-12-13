@@ -31,9 +31,45 @@
   max-width: min(40rem, calc(50vw - 2 * var(--space-5)));
 }
 
+.cons-compare-wrap {
+  position: relative;
+}
+
+.cons-compare-wrap::before,
+.cons-compare-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.cons-compare-wrap::before {
+  inset-inline-start: var(--cons-label-width, 0px);
+  background: linear-gradient(to right, color-mix(in srgb, var(--border-strong) 45%, transparent), transparent);
+}
+
+.cons-compare-wrap::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, color-mix(in srgb, var(--border-strong) 45%, transparent), transparent);
+}
+
+.cons-compare-wrap[data-scroll-left]::before,
+.cons-compare-wrap[data-scroll-right]::after {
+  opacity: 1;
+}
+
 .cons-compare-scroll {
   overflow-x: auto;
   container-type: inline-size;
+}
+.cons-compare-scroll:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* B5-6 (mockup 02 B): two zones, what you work on (left) and how far you are (right, a fixed 340 px card).
@@ -260,6 +296,13 @@
   outline-offset: -2px;
 }
 
+.cons-legend-swatch--added {
+  background-color: var(--surface-sunken);
+  background-image: repeating-linear-gradient(90deg, var(--text-muted) 0 2px, transparent 2px 4px);
+  background-position: 0 calc(100% - 2px);
+  background-size: 100% 2px;
+}
+
 /* Groups. */
 .cons-groups {
   display: grid;
@@ -366,7 +409,8 @@
 }
 
 /* Inline chips without side padding: an inline-block or padded chip reads "Present , Patient" in text or on screen (R-18). */
-.cons-result .axis-value {
+.cons-result .axis-value,
+.cons-added-list .axis-value {
   display: inline;
   padding-inline: 0;
   white-space: nowrap;
@@ -566,8 +610,34 @@
 }
 
 .cons-added-list ul {
+  display: grid;
   margin: 0;
-  padding-inline-start: var(--space-4);
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+.cons-added-list li {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.cons-added-list li:last-child {
+  border-bottom: 0;
+}
+
+.cons-added-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: var(--space-2);
+}
+
+.cons-added-list .cons-edit-values select {
+  max-width: 18rem;
 }
 
 /* Forced colours drop the gradient lanes and the shading: lanes become line-styled underlines and borders, kept a frame. */
@@ -589,6 +659,10 @@
 
   .cons-kept {
     outline: 1px solid Highlight;
+  }
+
+  .cons-legend-swatch--added {
+    border-bottom: 2px dotted CanvasText;
   }
 
   .cons-take[aria-pressed="true"],
