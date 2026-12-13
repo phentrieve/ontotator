@@ -115,7 +115,7 @@ async function openManyIds(page: Page) {
 const shownIds = (page: Page) => documentsTable(page).locator("th[scope=row] .documents-row-case .documents-id").evaluateAll(ids => ids.map(id => {
   const parts = [...id.children].filter((part): part is HTMLElement => part instanceof HTMLElement);
   const shown = parts.length ? parts.find(part => part.getClientRects().length > 0) ?? id : id;
-  return { full: id.getAttribute("title") ?? "", text: shown.textContent ?? "", cut: [id, shown].some(element => element.scrollWidth > element.clientWidth + 1) };
+  return { full: id.getAttribute("data-case-id") ?? id.getAttribute("title") ?? "", text: shown.textContent ?? "", cut: [id, shown].some(element => element.scrollWidth > element.clientWidth + 1) };
 }));
 
 for (const width of [1280, 1366, 1440]) {

@@ -542,7 +542,7 @@ function UsersContent({ currentUser, routeLeaveRef }: UsersPageProps): JSX.Eleme
       {users !== null && <DataTable label="Users" columns={columns}
         // A click on the row (not on its buttons) highlights it; a second click clears it.
         rowProps={user => ({ className: ["users-row", user.username === notice?.username && "users-row--changed"].filter(Boolean).join(" "), selected: user.username === selectedUser,
-          onClick: event => { if (!(event.target as Element).closest("button, a, input, summary")) setSelectedUser(current => current === user.username ? null : user.username); } })} rows={users.filter(user => user.username.toLowerCase().includes(query) || user.display_name.toLowerCase().includes(query))} rowKey={user => user.username} empty={<EmptyState title={query ? "No matching users." : "No users to display."} />}
+          onClick: event => { if (!(event.target as Element).closest("button, a, input, summary")) setSelectedUser(current => current === user.username ? null : user.username); } })} rows={users.filter(user => user.username.toLowerCase().includes(query) || user.display_name.toLowerCase().includes(query) || user.pseudonym.toLowerCase().includes(query))} rowKey={user => user.username} empty={<EmptyState title={query ? "No matching users." : "No users to display."} />}
         rowLimit={allUsers ? undefined : { count: SHOWN_USERS, keep: user => createdHere.has(user.username) || user.username === notice?.username, more: total => <div className="users-more">
           <span>The first {SHOWN_USERS} of {total} users are shown. Type into Filter users to find someone.</span>
           <Button size="sm" disabled={pageBlocked} onClick={() => setAllUsers(true)}>Show all {total}</Button>
@@ -570,15 +570,15 @@ function UsersContent({ currentUser, routeLeaveRef }: UsersPageProps): JSX.Eleme
         {createError !== undefined && !usernameError && !displayNameError && <ErrorNotice error={createError} />}
       </form>
     </Dialog>}
-    {editing && <Dialog open title={`Edit ${editing.baseline.username}`} onClose={busy || confirmation ? undefined : () => setEditing(null)}>
-      <form aria-label="Edit user" onSubmit={event => { event.preventDefault(); saveEdit(); }}>
+    {editing && <Dialog open title={`Edit ${editing.baseline.username}`} onClose={busy || confirmation ? undefined : () => setEditing(null)}
+      footer={<><Button disabled={busy || !!confirmation} onClick={() => setEditing(null)}>Cancel</Button><Button type="submit" form="edit-user-form" variant="primary" disabled={busy || !!confirmation}>Save changes</Button></>}>
+      <form id="edit-user-form" aria-label="Edit user" onSubmit={event => { event.preventDefault(); saveEdit(); }}>
         <TextInput id="edit-name" label="Display name" required maxLength={120} value={editing.draft.display_name} disabled={busy || !!confirmation} onChange={event => edit({ display_name: event.target.value })} />
         <TextInput id="edit-email" label="E-mail" type="email" value={editing.draft.email ?? ""} disabled={busy || !!confirmation} onChange={event => edit({ email: event.target.value })} />
-        <TextInput id="edit-qualification" label="Qualification" maxLength={200} hint="e.g. physician, native German speaker" value={editing.draft.qualification ?? ""} disabled={busy || !!confirmation} onChange={event => edit({ qualification: event.target.value })} />
+        <TextInput id="edit-qualification" label="Qualification" maxLength={200} hint="e.g. physician, native German speaker. Translation reviewers need one." value={editing.draft.qualification ?? ""} disabled={busy || !!confirmation} onChange={event => edit({ qualification: event.target.value })} />
         <LanguagesField id="edit-languages" label="Languages" hint={LANGUAGES_HINT} value={editing.draft.languages} disabled={busy || !!confirmation} onChange={languages => edit({ languages })} />
         <Checkbox id="edit-admin" label="System administrator" checked={editing.draft.is_system_admin} disabled={busy || !!confirmation || editing.baseline.username === currentUser.username} title={editing.baseline.username === currentUser.username ? "You cannot remove your own administrator role." : undefined} onChange={event => edit({ is_system_admin: event.target.checked })} />
         {editError !== undefined && <ErrorNotice error={editError} />}
-        <Toolbar label="Edit actions"><Button disabled={busy || !!confirmation} onClick={() => setEditing(null)}>Cancel</Button><Button type="submit" variant="primary" disabled={busy || !!confirmation}>Save changes</Button></Toolbar>
       </form>
     </Dialog>}
     {confirmation && <ConfirmDialog open title={confirmation.kind === "admin" ? "Change administrator role" : `Deactivate ${confirmation.username}`} message={confirmation.kind === "deactivate" ? "This logs the user out everywhere and revokes their API tokens."

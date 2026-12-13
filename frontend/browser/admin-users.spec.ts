@@ -119,7 +119,7 @@ test("Edit: name, e-mail, qualification and languages are saved; the administrat
   const languages = edit.getByRole("combobox", { name: "Languages", exact: true });
   await languages.fill("de");
   await languages.press("Enter");
-  await edit.getByRole("button", { name: "Save changes", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(await cell(page, target, "Display name")).toHaveText("Tara Renamed");
   await expect(await cell(page, target, "Languages")).toHaveText("de");
@@ -131,20 +131,20 @@ test("Edit: name, e-mail, qualification and languages are saved; the administrat
   // Cancel keeps the saved values.
   await page.getByRole("button", { name: `Edit ${target}`, exact: true }).click();
   await edit.getByLabel(/^Display name/).fill("Not kept");
-  await edit.getByRole("button", { name: "Cancel", exact: true }).click();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(await cell(page, target, "Display name")).toHaveText("Tara Renamed");
 
   // The administrator role: a confirmation says what it does; Cancel there saves nothing.
   await page.getByRole("button", { name: `Edit ${target}`, exact: true }).click();
   await edit.getByRole("checkbox", { name: "System administrator", exact: true }).check();
-  await edit.getByRole("button", { name: "Save changes", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save changes", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "Change administrator role", exact: true });
   await expect(confirm).toContainText("This logs the user out everywhere. Their API tokens keep working.");
   await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(confirm).toHaveCount(0);
   expect((await serverUser(page, target))?.is_system_admin).toBe(false);
-  await edit.getByRole("button", { name: "Save changes", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save changes", exact: true }).click();
   await confirm.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(await cell(page, target, "Admin")).toHaveText("Admin");

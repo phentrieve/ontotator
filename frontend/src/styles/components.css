@@ -602,6 +602,7 @@ a.shell-product { display: inline-flex; align-items: center; min-height: 24px; c
 .ui-menu-group-items { display: flex; gap: var(--space-1); }
 .ui-menu-group-items .ui-menu-item { flex: 1; text-align: center; }
 .ui-menu-item[aria-checked="true"] { background: var(--accent-light); color: var(--accent); font-weight: var(--weight-strong); box-shadow: inset 0 0 0 1px var(--accent); }
+.ui-menu-separator { margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--border); }
 /* position: relative contains the absolutely positioned visually hidden spans of long tables (no extra document height). */
 .shell-main { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow: auto; }
 #main:focus { outline: none; }
@@ -626,10 +627,12 @@ a.shell-product { display: inline-flex; align-items: center; min-height: 24px; c
 .skip-link:focus { transform: none; }
 /* Compact pages: one capped, padded column inside the scrolling main surface.
    Extra bottom padding keeps the last row scrollable clear above bottom-center toasts (#735). */
-.shell-page { width: 100%; max-width: var(--page-max-width); padding: var(--space-6); padding-bottom: calc(var(--space-6) + 3.5rem); }
-.shell-page .detail-section { padding-inline: 0; padding-block: var(--space-5); }
-/* Admin Users is a wide data table: it takes the whole main area. */
-.shell-page:has(> .users-page) { max-width: none; }
+.shell-page { width: 100%; min-width: 0; max-width: min(var(--page-max-width), 100%); padding: var(--space-6); padding-bottom: calc(var(--space-6) + 3.5rem); }
+.shell-page .detail-section { min-width: 0; padding-inline: 0; padding-block: var(--space-5); }
+/* Admin Users is a wide data table: it takes the whole main area without overflowing the viewport (issue 725). */
+.shell-page:has(> .users-page) { max-width: 100%; }
+.users-page { min-width: 0; }
+.ontology-sha { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .users-page > .detail-section > .toolbar { align-items: end; }
 .users-page td .toolbar { flex-wrap: nowrap; }
 /* Ten columns fit 1280 px without sideways scrolling: tighter cell insets, as in the documents table. */
@@ -703,7 +706,7 @@ a.shell-product { display: inline-flex; align-items: center; min-height: 24px; c
 .historical-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Export page: one final-export card (counts, grouped table, one primary), research exports as a small table. */
-.export-page { display: grid; gap: var(--space-6); }
+.export-page { display: grid; gap: var(--space-6); min-width: 0; }
 .export-page > h1 { margin: 0; }
 .final-export-card { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); }
 .final-export-card h2, .export-research h2 { margin: 0; }
@@ -723,7 +726,7 @@ a.shell-product { display: inline-flex; align-items: center; min-height: 24px; c
 .final-export-table td:last-child, .export-research-table td:last-child { text-align: right; }
 .final-export-group th { text-align: left; font-size: var(--size-sm); }
 .data-table td.cell-muted { color: var(--text-muted); }
-.export-research { display: grid; gap: var(--space-3); }
+.export-research { display: grid; gap: var(--space-3); min-width: 0; }
 .export-research > p { margin: 0; }
 .export-research-lede { color: var(--text-muted); }
 .export-research-table tbody th { background: transparent; text-align: left; }
@@ -886,6 +889,29 @@ details > summary { min-height: 24px; }
     min-height: var(--touch-target);
     padding-block: 0;
   }
+  /* Admin Users mobile card layout (issue 725): matches Projects table phone cards. */
+  .users-page .data-table-scroll { overflow-x: visible; background: none; }
+  .users-page .data-table,
+  .users-page .data-table tbody,
+  .users-page .data-table tr,
+  .users-page .data-table td { display: block; width: auto; }
+  .users-page .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .users-page .data-table tbody { display: grid; gap: var(--space-3); }
+  .users-page .data-table tbody tr { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+  .users-page .data-table tbody tr.users-row--changed { background: var(--accent-light); }
+  .users-page .data-table tbody tr.users-row--changed > td { background: transparent; }
+  .users-page .data-table tbody td { padding: 0; border: 0; text-align: start; min-width: 0; overflow-wrap: anywhere; }
+  .users-page .users-row > td:first-child { font-weight: var(--weight-strong); white-space: normal; }
+  .users-page .data-table tbody td:nth-child(2)::before { content: "Display name"; content: "Display name" / ""; }
+  .users-page .data-table tbody td:nth-child(3)::before { content: "Pseudonym"; content: "Pseudonym" / ""; }
+  .users-page .data-table tbody td:nth-child(4)::before { content: "Languages"; content: "Languages" / ""; }
+  .users-page .data-table tbody td:nth-child(5)::before { content: "Projects"; content: "Projects" / ""; }
+  .users-page .data-table tbody td:nth-child(6)::before { content: "Admin"; content: "Admin" / ""; }
+  .users-page .data-table tbody td:nth-child(7)::before { content: "Active"; content: "Active" / ""; }
+  .users-page .data-table tbody td:nth-child(8)::before { content: "Setup"; content: "Setup" / ""; }
+  .users-page .data-table tbody td:nth-child(9)::before { content: "Last login"; content: "Last login" / ""; }
+  .users-page .data-table tbody td:nth-child(n+2):nth-child(-n+9)::before { display: block; color: var(--text-muted); font-size: var(--size-sm); }
+  .users-page td .toolbar { flex-wrap: wrap; }
 }
 
 /* Documents table primitives (Documents U1): disclosure, final marker, inline confirmation, segments. */
@@ -1315,6 +1341,16 @@ button.stage-path-seg--current:focus-visible::after { border-color: var(--on-acc
 /* A step that is off (not in the plan, optional): a dashed box instead of an arrow; the tone is also said in words. */
 .stage-path-seg--optional:not(.stage-path-seg--current) { clip-path: none; background: transparent; border: 1px dashed var(--border-strong); }
 .stage-path > li:first-child .stage-path-seg--optional:not(.stage-path-seg--current) { clip-path: none; }
+/* Below 380 px (320 px reflow, issue 725): stack stage segments vertically without chevron clip-path, keeping words whole. */
+@media (max-width: 380px) {
+  .stage-path { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .stage-path-seg,
+  .stage-path > li:first-child .stage-path-seg { clip-path: none; border-radius: var(--radius-sm); padding-inline: var(--space-3); }
+  button.stage-path-seg:focus-visible::after { inset: 2px; }
+}
+@media (forced-colors: active) and (max-width: 699px) {
+  .users-page .data-table tbody tr { border-color: CanvasText; }
+}
 @media (forced-colors: active) {
   .axis-value { border: 1px solid CanvasText; }
   .stage-path-seg, .stage-path > li:first-child .stage-path-seg { clip-path: none; border: 1px solid CanvasText; }

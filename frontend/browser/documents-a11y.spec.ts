@@ -338,7 +338,7 @@ test("Deep link page: S15 page 2 of 2", async ({ page }) => {
   const pages = page.getByRole("navigation", { name: "Pages" });
   await expect(pages).toContainText("Page 2 of 2");
   const cases = await documentsTable(page).locator("th[scope=row] .documents-row-case .documents-id")
-    .evaluateAll(ids => [...new Set(ids.map(id => id.getAttribute("title") ?? ""))]);
+    .evaluateAll(ids => [...new Set(ids.map(id => id.getAttribute("data-case-id") ?? id.getAttribute("title") ?? ""))]);
   expect(cases).toHaveLength(5);
   expect(cases[0]).toMatch(/^case-0051/);
   // "Next" at the end stays focusable as an aria-disabled link.

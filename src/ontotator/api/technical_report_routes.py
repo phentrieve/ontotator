@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ontotator import __version__
@@ -100,6 +100,7 @@ def list_own_reports(
 @router.get("/admin/technical-reports")
 def list_reports(
     request: Request,
+    response: Response,
     principal: PrincipalDep,
     status: TechnicalReportStatus | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
@@ -107,7 +108,9 @@ def list_reports(
 ) -> list[TechnicalReportView]:
     """Reports newest first, optionally only open or done ones."""
     require_system_admin(principal)
-    return _service(request).list(status, limit=limit, offset=offset)
+    service = _service(request)
+    response.headers["X-Total-Count"] = str(service.count(status))
+    return service.list(status, limit=limit, offset=offset)
 
 
 @router.get("/admin/technical-reports/summary")

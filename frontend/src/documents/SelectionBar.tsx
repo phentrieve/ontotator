@@ -372,18 +372,18 @@ export function SelectionBar({
                 const reason = unavailableReason(action, reachable?.[action]);
                 return { id: action, label: ACTION_LABELS[action], disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setBulk(action) };
               }),
-              ...(["accept", "accept_single", "change"] as const).map(action => {
+              ...(["accept", "accept_single", "change"] as const).map((action, index) => {
                 const reason = finalUnavailableReason(reachable?.[action], rows.length);
-                return { id: action, label: FINAL_ACTION_LABELS[action], disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setFinalAction(action) };
+                return { id: action, label: FINAL_ACTION_LABELS[action], separator: index === 0, disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setFinalAction(action) };
               }),
               ...(["start_round"] as const).map(action => {
                 const reason = unavailableReason(action, reachable?.[action]);
-                return { id: action, label: ACTION_LABELS[action], disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setBulk(action) };
+                return { id: action, label: ACTION_LABELS[action], separator: true, disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setBulk(action) };
               }),
               { id: "change_mode", label: MODE_ACTION_LABEL, disabled: modeReason !== null, ...(modeReason ? { description: modeReason } : {}), onSelect: () => setModeChange(true) },
-              ...(["pause", "release"] as const).map(action => {
+              ...(["pause", "release"] as const).map((action, index) => {
                 const reason = pauseUnavailableReason(action, reachable?.[action], rows.length);
-                return { id: `${action}_texts`, label: pauseActionLabel(action, rows.length), disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setPauseAction(action) };
+                return { id: `${action}_texts`, label: pauseActionLabel(action, rows.length), separator: index === 0, disabled: reason !== null, ...(reason ? { description: reason } : {}), onSelect: () => setPauseAction(action) };
               }),
             ]} />
           <Button ref={frontButton} aria-expanded={front} onClick={() => setFront(value => !value)}>{MOVE_TO_FRONT}</Button>

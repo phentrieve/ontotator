@@ -136,6 +136,8 @@ class TechnicalReportView(BaseModel):
 
 class TechnicalReportSummary(BaseModel):
     open: int
+    done: int = 0
+    total: int = 0
 
 
 class OwnTechnicalReportView(BaseModel):
@@ -405,12 +407,28 @@ class TechnicalReportService:
             rows = list(conn.execute(statement).mappings())
             return self._views(conn, rows)
 
+    def count(self, status: TechnicalReportStatus | None = None) -> int:
+        with self.db.transaction() as conn:
+            statement = select(func.count()).select_from(TechnicalReportRow)
+            if status is not None:
+                statement = statement.where(TechnicalReportRow.status == status)
+            return int(conn.execute(statement).scalar_one())
+
     def summary(self) -> TechnicalReportSummary:
         with self.db.transaction() as conn:
-            count = conn.execute(
-                select(func.count()).where(TechnicalReportRow.status == "open")
-            ).scalar_one()
-        return TechnicalReportSummary(open=count)
+            open_count = int(
+                conn.execute(
+                    select(func.count()).where(TechnicalReportRow.status == "open")
+                ).scalar_one()
+            )
+            done_count = int(
+                conn.execute(
+                    select(func.count()).where(TechnicalReportRow.status == "done")
+                ).scalar_one()
+            )
+        return TechnicalReportSummary(
+            open=open_count, done=done_count, total=open_count + done_count
+        )
 
     def set_status(
         self, actor: Actor, report_id: int, status: TechnicalReportStatus

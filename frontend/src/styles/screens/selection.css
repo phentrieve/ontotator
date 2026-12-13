@@ -28,8 +28,9 @@
 @keyframes selection-bar-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .documents-page { padding-bottom: var(--selection-bar-space, 0px); }
 .shell, .shell-main { scroll-padding-bottom: var(--selection-bar-space, 0px); }
-.selection-bar-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
-.selection-bar-summary { margin: 0; }
+/* Reserve summary row height so the bar does not jump vertically when the summary arrives (issue 738). */
+.selection-bar-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: 2.5rem; }
+.selection-bar-summary { margin: 0; flex: 1 1 18rem; min-width: 0; }
 .selection-bar-step, .selection-bar-hidden { color: var(--text-muted); }
 .selection-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
 .selection-bar-limit { margin: 0; color: var(--warning); font-weight: var(--weight-strong); }

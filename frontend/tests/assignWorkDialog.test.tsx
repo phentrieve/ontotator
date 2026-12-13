@@ -390,7 +390,7 @@ it("annotation: the limit up front, names past it say no free place, the lead is
   await ready();
   // One status line: who holds it of the limit; the hint above the table: what is still possible (B7-5).
   expect(screen.getByText(/^Assigned: /).textContent).toBe("Assigned: Ana Weber (ann-0004)");
-  expect(screen.getByText("1 assigned · 1 more possible (limit 2)").closest("p")!.querySelector("button")?.getAttribute("aria-label")).toBe("Change… (limit: 2 annotators per text)");
+  expect(screen.getByText("1 assigned · 1 more possible (limit 2)").closest(".assign-limit-hint")!.querySelector("button")?.getAttribute("aria-label")).toBe("Change… (limit: 2 annotators per text)");
   // Issue 469: a labelled button, not a small (i).
   expect(screen.getByRole("button", { name: "Change… (limit: 2 annotators per text)" }).textContent).toBe("Change…");
   const me = screen.getByRole("checkbox", { name: /^Pat Lead \(you\)/ });

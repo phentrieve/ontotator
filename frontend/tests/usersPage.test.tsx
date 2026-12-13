@@ -17,7 +17,7 @@ const deferred = <T,>() => { let resolve!: (value: T) => void; let reject!: (err
 const load = () => screen.findByText("Alex Smith");
 /** The New user dialog: its fields are in the form, its buttons in the footer (issue 550, U5-08). */
 const newForm = () => within(screen.getByRole("dialog", { name: "New user" }));
-const editForm = () => within(screen.getByRole("form", { name: "Edit user" }));
+const editForm = () => within(screen.getByRole("dialog", { name: /^Edit / }));
 /** Opens a row's More menu; with `item`, chooses that action. */
 const more = (username: string, item?: string) => {
   fireEvent.click(screen.getByRole("button", { name: `More actions for ${username}` }));
@@ -48,6 +48,7 @@ describe("users administration", () => {
     expect(table.getByText("en")).toBeTruthy();
     expect(screen.queryByRole("form", { name: "New user" })).toBeNull(); expect(screen.getByRole("group", { name: "Users actions" }).textContent).toContain("New user…");
     fireEvent.change(screen.getByLabelText("Filter users"), { target: { value: "SMITH" } }); expect(table.queryByText("Root")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Filter users"), { target: { value: "ann-alex" } }); expect(table.getByText("Alex Smith")).toBeTruthy(); expect(table.queryByText("Root")).toBeNull();
     fireEvent.change(screen.getByLabelText("Filter users"), { target: { value: "root" } }); expect(table.queryByText("Alex Smith")).toBeNull();
   });
 

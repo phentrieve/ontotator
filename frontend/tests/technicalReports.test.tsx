@@ -6,7 +6,7 @@ import { lastApiError, resetLastApiError } from "../src/api/lastError";
 import { CaseErrorBoundary } from "../src/app/ErrorBoundary";
 import { Shell } from "../src/app/Shell";
 import { TechnicalReportDialog } from "../src/reports/TechnicalReportDialog";
-import { reportFacts, reportText, TechnicalReportsPage } from "../src/reports/TechnicalReportsPage";
+import { reportFacts, reportText, TECHNICAL_REPORTS_CHANGED, TechnicalReportsPage } from "../src/reports/TechnicalReportsPage";
 import { reportContext, TECHNICAL_REPORT_SENT } from "../src/reports/technicalReport";
 import { TechnicalReportsSection } from "../src/me/TechnicalReportsSection";
 
@@ -206,7 +206,7 @@ describe("navigation", () => {
 
   it("offers the report to everyone and the open count to administrators", async () => {
     vi.spyOn(api, "listMyTasks").mockReturnValue(new Promise(() => {}));
-    vi.spyOn(api, "adminTechnicalReportSummary").mockResolvedValue({ open: 2 });
+    vi.spyOn(api, "adminTechnicalReportSummary").mockResolvedValue({ open: 2, done: 0, total: 2 });
     const { rerender } = render(<Shell user={user} projects={[]} route={{ name: "tasks" }} onNavigate={vi.fn()} onLogout={vi.fn()}>Page</Shell>);
     // On the work pages the gear carries the count; in Administration its sidebar entry does.
     const gear = await screen.findByRole("link", { name: "Administration, 2 open technical reports" });
@@ -232,29 +232,37 @@ describe("navigation", () => {
 
 describe("Technical reports page", () => {
   it("lists open reports with their context and marks one as done", async () => {
-    const list = vi.spyOn(api, "adminListTechnicalReports").mockResolvedValue([report()]);
+    const list = vi.spyOn(api, "adminListTechnicalReportsPage").mockResolvedValue({ items: [report()], total: 1 });
     const set = vi.spyOn(api, "adminSetTechnicalReportStatus").mockResolvedValue(report({ status: "done", closed_at: "2026-11-01T11:00:00Z", closed_by: "root" }));
-    render(<TechnicalReportsPage />);
-    const card = await screen.findByRole("article", { name: "TR-12 · Open" });
-    expect(list).toHaveBeenCalledWith("open");
-    expect(within(card).getByText("The page stays blank.")).toBeDefined();
-    expect(within(card).getByText("Ann (ann-0004), ann")).toBeDefined();
-    expect(within(card).getByText("TestBrowser/1.0")).toBeDefined();
-    await userEvent.setup().click(within(card).getByRole("button", { name: "Mark as done" }));
-    expect(set).toHaveBeenCalledWith(12, "done");
-    expect(await screen.findByText("TR-12 is marked as done.")).toBeDefined();
-    expect(screen.queryByRole("article")).toBeNull();
+    const changed = vi.fn();
+    window.addEventListener(TECHNICAL_REPORTS_CHANGED, changed);
+    try {
+      render(<TechnicalReportsPage />);
+      const card = await screen.findByRole("article", { name: "TR-12 · Open" });
+      expect(list).toHaveBeenCalledWith("open", { limit: 200, offset: 0 });
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(within(card).getByText("The page stays blank.")).toBeDefined();
+      expect(within(card).getByText("Ann (ann-0004), ann")).toBeDefined();
+      expect(within(card).getByText("TestBrowser/1.0")).toBeDefined();
+      await userEvent.setup().click(within(card).getByRole("button", { name: "Mark as done" }));
+      expect(set).toHaveBeenCalledWith(12, "done");
+      expect(await screen.findByText("TR-12 is marked as done.")).toBeDefined();
+      expect(screen.queryByRole("article")).toBeNull();
+      expect(changed).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener(TECHNICAL_REPORTS_CHANGED, changed);
+    }
   });
 
   it("filters done reports and reopens one", async () => {
-    const list = vi.spyOn(api, "adminListTechnicalReports").mockResolvedValue([]);
+    const list = vi.spyOn(api, "adminListTechnicalReportsPage").mockResolvedValue({ items: [], total: 0 });
     render(<TechnicalReportsPage />);
     expect(await screen.findByText("No open reports.")).toBeDefined();
-    list.mockResolvedValue([report({ status: "done", closed_at: "2026-11-01T11:00:00Z", closed_by: "root" })]);
+    list.mockResolvedValue({ items: [report({ status: "done", closed_at: "2026-11-01T11:00:00Z", closed_by: "root" })], total: 1 });
     const set = vi.spyOn(api, "adminSetTechnicalReportStatus").mockResolvedValue(report());
     const input = userEvent.setup();
     await input.selectOptions(screen.getByLabelText("Show"), "done");
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith("done"));
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith("done", { limit: 200, offset: 0 }));
     const card = await screen.findByRole("article", { name: "TR-12 · Done" });
     await input.click(within(card).getByRole("button", { name: "Reopen" }));
     expect(set).toHaveBeenCalledWith(12, "open");
@@ -284,5 +292,32 @@ describe("Technical reports page", () => {
     expect(text).toContain("Last error: PROJECT_BUSY, HTTP 500");
     expect(text).toContain("Error message: boom");
     expect(reportFacts(report({ last_error_status: null, last_error_code: null })).map(([label]) => label)).not.toContain("Last error");
+  });
+
+  it("announces when more reports exist, loads the next page, and ignores stale load-more after filter change", async () => {
+    let resolveLoadMore!: (value: { items: TechnicalReportView[]; total: number | null }) => void;
+    const list = vi.spyOn(api, "adminListTechnicalReportsPage")
+      .mockResolvedValueOnce({ items: [report({ id: 12, reference: "TR-12" })], total: 2 })
+      .mockResolvedValueOnce({ items: [report({ id: 11, reference: "TR-11" })], total: 2 });
+    render(<TechnicalReportsPage />);
+    expect(await screen.findByText("The first 1 of 2 reports are shown.")).toBeDefined();
+    const input = userEvent.setup();
+    await input.click(screen.getByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith("open", { limit: 200, offset: 1 }));
+    expect(await screen.findByRole("article", { name: "TR-11 · Open" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+
+    // Filter switch while a Load more request is in flight drops the stale open-filter page.
+    list
+      .mockResolvedValueOnce({ items: [report({ id: 10, reference: "TR-10" })], total: 2 })
+      .mockImplementationOnce(() => new Promise(resolve => { resolveLoadMore = resolve; }))
+      .mockResolvedValueOnce({ items: [report({ id: 9, reference: "TR-9", status: "done" })], total: 1 });
+    await input.click(screen.getByRole("button", { name: "Refresh reports" }));
+    await screen.findByText("The first 1 of 2 reports are shown.");
+    await input.click(screen.getByRole("button", { name: "Load more" }));
+    await input.selectOptions(screen.getByLabelText("Show"), "done");
+    await screen.findByRole("article", { name: "TR-9 · Done" });
+    await act(async () => { resolveLoadMore({ items: [report({ id: 8, reference: "TR-8" })], total: 2 }); });
+    expect(screen.queryByRole("article", { name: "TR-8 · Open" })).toBeNull();
   });
 });

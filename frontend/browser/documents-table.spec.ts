@@ -60,7 +60,7 @@ async function openScenario(page: Page, name: string, query = "") {
 
 /** The case IDs of the table's rows in order, each once (the flat list has no case lines). */
 const casesInOrder = (page: Page): Promise<string[]> =>
-  documentsTable(page).locator("th[scope=row] .documents-row-case .documents-id").evaluateAll(ids => [...new Set(ids.map(id => id.getAttribute("title") ?? ""))]);
+  documentsTable(page).locator("th[scope=row] .documents-row-case .documents-id").evaluateAll(ids => [...new Set(ids.map(id => id.getAttribute("data-case-id") ?? id.getAttribute("title") ?? ""))]);
 
 /** Language codes of a case's rows in table order (from the text names "Text {case} {language}"). */
 async function languagesInOrder(page: Page, caseId: string): Promise<string[]> {

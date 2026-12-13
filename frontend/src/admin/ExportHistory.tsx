@@ -35,7 +35,7 @@ function duration(job: ProjectJobView): JSX.Element {
   const end = job.finished_at ? Date.parse(job.finished_at) : NaN;
   if (Number.isNaN(start) || Number.isNaN(end)) {
     const unfinished = job.status === "queued" || job.status === "running";
-    return <span className="empty-value"><span aria-hidden="true">–</span><span className="visually-hidden">{unfinished ? "not finished yet" : "not set"}</span></span>;
+    return <span className="empty-value"><span aria-hidden="true">—</span><span className="visually-hidden">{unfinished ? "not finished yet" : "not set"}</span></span>;
   }
   const exact = `Started ${fullTimestamp(job.started_at!)}, finished ${fullTimestamp(job.finished_at!)}`;
   const seconds = Math.max(Math.round((end - start) / 1000), 0);

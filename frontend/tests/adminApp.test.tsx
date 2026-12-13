@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.spyOn(api, "listProjects").mockResolvedValue([project]);
   vi.spyOn(api, "listMyTasks").mockResolvedValue([]);
   vi.spyOn(api, "adminListUsers").mockResolvedValue([alex]);
-  vi.spyOn(api, "adminTechnicalReportSummary").mockResolvedValue({ open: 0 });
+  vi.spyOn(api, "adminTechnicalReportSummary").mockResolvedValue({ open: 0, done: 0, total: 0 });
   vi.spyOn(api, "listOntologies").mockResolvedValue(ontologies);
   vi.spyOn(api, "getProjectSettings").mockResolvedValue(settings);
   vi.spyOn(api, "listMembers").mockResolvedValue([]);
@@ -114,7 +114,7 @@ it("guards ordinary user writes without opening a new leave dialog", async () =>
   fireEvent.click(await screen.findByRole("button", { name: "Edit alex" }));
   const form = screen.getByRole("form", { name: "Edit user" });
   fireEvent.change(within(form).getByLabelText("Display name (required)"), { target: { value: "Alex updated" } });
-  fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
+  fireEvent.click(within(screen.getByRole("dialog", { name: "Edit alex" })).getByRole("button", { name: "Save changes" }));
   await waitFor(() => expect(api.adminUpdateUser).toHaveBeenCalledOnce());
   link("Back to Projects"); logout(); await act(async () => {});
   expect(window.location.hash).toBe("#/admin/users"); expect(onLogout).not.toHaveBeenCalled();

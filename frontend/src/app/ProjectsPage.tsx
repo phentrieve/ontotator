@@ -66,8 +66,9 @@ export function ProjectsPage({ projects, currentKey, onNavigate, isAdmin = false
   const needle = search.trim().toLocaleLowerCase();
   const shown = projects.filter(item => `${item.name} ${item.project_key}`.toLocaleLowerCase().includes(needle));
   // Quiet buttons: a filled primary "Open" in every row competes with itself (#47 A-19).
-  const link = (destination: Route, text: string, className = "btn btn-sm btn-secondary") => <a href={routeHref(destination)}
+  const link = (destination: Route, text: string, className = "btn btn-sm btn-secondary", ariaLabel?: string) => <a href={routeHref(destination)}
     className={className}
+    aria-label={ariaLabel}
     onClick={(event: MouseEvent<HTMLAnchorElement>) => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -81,7 +82,7 @@ export function ProjectsPage({ projects, currentKey, onNavigate, isAdmin = false
       {/* M2 D4: the description set in Settings › General. */}
       {item.description?.trim() && <span className="cell-secondary projects-page__description">{item.description.trim()}</span>}
     </> },
-    { id: "roles", header: "Your roles", cell: projectRoles },
+    { id: "roles", header: "Your roles", cell: item => projectRoles(item) || "–" },
     { id: "decision", header: "Needs your decision", cell: item => {
       const count = leads(item) ? decisions[item.project_key] : undefined;
       return count === undefined ? "–" : <>
@@ -91,8 +92,8 @@ export function ProjectsPage({ projects, currentKey, onNavigate, isAdmin = false
     } },
     { id: "tasks", header: "Your open tasks", cell: item => openTasks === null ? "–" : String(openTasks[item.project_key] ?? 0) },
     { id: "action", header: "Action", cell: item => <span className="projects-page__actions">
-      {link(projectDestination(item), "Open")}
-      {item.can_manage && link({ name: "projectSettings", key: item.project_key }, "Settings")}
+      {link(projectDestination(item), "Open", undefined, `Open ${item.name}`)}
+      {item.can_manage && link({ name: "projectSettings", key: item.project_key }, "Settings", undefined, `Settings of ${item.name}`)}
     </span> },
   ];
   return <section className="projects-page" aria-labelledby="projects-heading">
