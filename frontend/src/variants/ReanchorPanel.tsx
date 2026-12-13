@@ -259,8 +259,10 @@ function ResolutionActions({item,resolution,busy,onRecreate,onDismiss,onResolved
       <Textarea ref={input} id={`reanchor-reason-${encodeURIComponent(reanchorKey(item))}`} label="Reason for dismissal" required value={reason}
         onChange={event=>setReason(event.target.value)} disabled={saving} />
       {error !== undefined && <ErrorNotice error={error}/>}
-      <Button type="submit" loading={saving} disabled={busy || !reason.trim()}>Save dismissal</Button>
-      <Button disabled={saving} onClick={cancel}>Cancel</Button>
+      <div className="reanchor-row__actions">
+        <Button disabled={saving} onClick={cancel}>Cancel</Button>
+        <Button type="submit" loading={saving} disabled={busy || !reason.trim()}>Save dismissal</Button>
+      </div>
     </form>}
   </div>;
 }

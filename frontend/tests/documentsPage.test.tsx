@@ -217,7 +217,7 @@ it("chip removal moves focus to the next chip or the search field", async () => 
   await waitFor(() => expect(document.activeElement).toBe(chip("Step: Choose final result")));
   fireEvent.click(chip("Step: Choose final result"));
   await waitFor(() => expect(document.activeElement).toBe(searchField()));
-  expect(within(filterTools()).getAllByRole("button", { name: /^Remove filter / }).map(item => item.textContent)).toEqual(["Language: de"]);
+  expect(within(filterTools()).getAllByRole("button", { name: /^Remove filter / }).map(item => item.textContent?.replace(/\u00A0/g, ""))).toEqual(["Language: de"]);
   // Clear all removes every filter and the search, not the tab or the order.
   fireEvent.change(searchField(), { target: { value: "case" } });
   fireEvent.keyDown(searchField(), { key: "Enter" });

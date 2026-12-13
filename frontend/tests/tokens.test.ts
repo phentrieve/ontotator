@@ -271,4 +271,9 @@ describe("design tokens", () => {
     expect(css).toContain('.btn-primary:disabled:not([aria-busy="true"])');
     expect(css).toContain('.btn-primary[aria-busy="true"]:hover');
   });
+
+  it("no_nul_bytes_in_source", () => {
+    const offenders = filesUnder(src).filter((path) => readFileSync(path).includes(0));
+    expect(offenders.map((path) => relative(src, path))).toEqual([]);
+  });
 });

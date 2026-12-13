@@ -528,7 +528,16 @@ textarea.form-control {
 .shortcut-help-unavailable { color: var(--text-muted); }
 .shortcut-help-note { margin: var(--space-5) 0 0; color: var(--text-muted); font-size: var(--size-sm); }
 
-.data-table-scroll { max-width: 100%; overflow-x: auto; }
+.data-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  /* Pure CSS edge shadows indicate hidden columns in both themes without JS or colour literals (#725, #736). */
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--text) 18%, transparent), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--text) 18%, transparent), transparent) right center / 12px 100% no-repeat scroll;
+}
 /* "The first 100 of N…" below a limited table (issue 550, U5-02): it wraps in the page width, never in the sideways scroll. */
 .data-table-more { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
 .data-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -615,8 +624,9 @@ a.shell-product { display: inline-flex; align-items: center; min-height: 24px; c
 .shell-nav-help { display: none; }
 .skip-link { position: fixed; top: var(--space-2); left: var(--space-2); z-index: var(--z-skip); transform: translateY(calc(-100% - var(--space-4))); padding: var(--space-3) var(--space-4); color: var(--on-accent); background: var(--accent); border-radius: var(--radius-sm); }
 .skip-link:focus { transform: none; }
-/* Compact pages: one capped, padded column inside the scrolling main surface. */
-.shell-page { width: 100%; max-width: var(--page-max-width); padding: var(--space-6); }
+/* Compact pages: one capped, padded column inside the scrolling main surface.
+   Extra bottom padding keeps the last row scrollable clear above bottom-center toasts (#735). */
+.shell-page { width: 100%; max-width: var(--page-max-width); padding: var(--space-6); padding-bottom: calc(var(--space-6) + 3.5rem); }
 .shell-page .detail-section { padding-inline: 0; padding-block: var(--space-5); }
 /* Admin Users is a wide data table: it takes the whole main area. */
 .shell-page:has(> .users-page) { max-width: none; }
@@ -792,7 +802,7 @@ ul.task-counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space
   .shell-body > .app-nav .shell-nav-group h2 { margin: 0; }
   .shell-body > .app-nav .shell-nav-link { padding: var(--space-1) var(--space-2); }
   .shell-body > .app-nav .project-switcher { flex: 0 1 18rem; margin-bottom: 0; }
-  .shell-page { padding: var(--space-5); }
+  .shell-page { padding: var(--space-5) var(--space-5) calc(var(--space-5) + 3.5rem); }
 }
 
 .target-min { min-width: 24px; min-height: 24px; }
@@ -813,7 +823,7 @@ details > summary { min-height: 24px; }
   .shell-body > .app-nav { max-height: none; overflow: visible; }
   .shell-actions { width: 100%; }
   .shell-body > .app-nav .project-switcher { flex: 1 0 100%; }
-  .shell-page { padding: var(--space-5) var(--space-4); }
+  .shell-page { padding: var(--space-5) var(--space-4) calc(var(--space-5) + 3.5rem); }
   /* Reading shell on phones: one header row (Sections, breadcrumb, the gear, the user menu) so the text keeps the screen. The product
      name goes and the identity is only read out; the editor's own line still names the annotator. */
   .shell-reading .shell-header { flex-wrap: nowrap; align-items: flex-start; gap: var(--space-2); padding-block: var(--space-2); }
@@ -1242,9 +1252,11 @@ details > summary { min-height: 24px; }
   height: 0.8em;
   margin-inline-end: 0.3em;
   vertical-align: -0.05em;
+  white-space: nowrap;
   border-radius: 1px;
   box-shadow: 0 0 0 1px var(--flag-shadow-colour);
 }
+.language-flag--glued { margin-inline-end: 0; }
 @media (forced-colors: active) {
   .language-flag { forced-color-adjust: none; box-shadow: none; outline: 1px solid CanvasText; }
 }

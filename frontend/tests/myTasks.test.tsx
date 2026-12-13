@@ -103,7 +103,7 @@ describe("My tasks component", () => {
     const onNavigate = vi.fn();
     render(<MyTasks projects={[]} onNavigate={onNavigate} />);
     const rows = await screen.findAllByTestId("task-row");
-    expect(rows.map(row => within(row).getByText(/^doc-/).textContent)).toEqual(["doc-4 de", "doc-2 de", "doc-3 de", "doc-1 de"]);
+    expect(rows.map(row => within(row).getByText(/^doc-/).textContent?.replace(/\u00A0/g, ""))).toEqual(["doc-4 de", "doc-2 de", "doc-3 de", "doc-1 de"]);
     expect(within(rows[1]).getByText("Consolidation")).toBeDefined();
     expect(within(rows[0]).getByText("Annotation")).toBeDefined();
     expect(within(rows[0]).getByText("Reopened")).toBeDefined();
@@ -618,7 +618,7 @@ describe("My tasks filter and counts", () => {
 
 describe("My tasks status tabs", () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-  const rowTexts = () => screen.getAllByTestId("task-row").map(row => within(row).getByText(/^doc-/).textContent);
+  const rowTexts = () => screen.getAllByTestId("task-row").map(row => within(row).getByText(/^doc-/).textContent?.replace(/\u00A0/g, ""));
 
   it("opens on All and labels the table panel by the active tab", async () => {
     vi.spyOn(api, "listMyTasks").mockResolvedValue(tasks);

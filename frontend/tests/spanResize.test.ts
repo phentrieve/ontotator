@@ -51,10 +51,24 @@ describe("span editor resize handles", () => {
     expect(start.getAttribute("role")).toBe("separator");
     expect(start.getAttribute("aria-label")).toBe("Start of mention");
     expect(end.getAttribute("aria-label")).toBe("End of mention");
+    // WAI-ARIA 1.2: focusable separators carry valuenow, valuemin and valuemax (#721).
+    expect(start.getAttribute("aria-valuenow")).toBe("7");
+    expect(start.getAttribute("aria-valuemin")).toBe("0");
+    expect(start.getAttribute("aria-valuemax")).toBe(String(TEXT.length));
+    expect(end.getAttribute("aria-valuenow")).toBe("15");
+    expect(end.getAttribute("aria-valuemin")).toBe("0");
+    expect(end.getAttribute("aria-valuemax")).toBe(String(TEXT.length));
     // The value names the segment the handle edges (#48 N-24).
     expect(start.getAttribute("aria-valuetext")).toBe("“muscular”");
     expect(start.classList.contains("resize-handle--short")).toBe(false);
     expect(start.tabIndex).toBe(0);
+    // Moving a handle updates aria-valuenow on the re-rendered handle (ArrowLeft crosses the space at 6 to 5).
+    start.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    const [movedStart, movedEnd] = handles();
+    expect(movedStart.getAttribute("aria-valuenow")).toBe("5");
+    expect(movedStart.getAttribute("aria-valuemin")).toBe("0");
+    expect(movedStart.getAttribute("aria-valuemax")).toBe(String(TEXT.length));
+    expect(movedEnd.getAttribute("aria-valuenow")).toBe("15");
   });
 
   it("keeps handles after the mentions are updated", () => {
