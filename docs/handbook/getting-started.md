@@ -197,6 +197,8 @@ What for: start or continue your work on a text.
    - **View paused task** for a paused task (read-only).
 3. The task opens. While it loads you see **Opening task…**. In a project that records working time, a timer starts in the toolbar ([Working time](annotator.md#working-time)).
 
+If you lead the project, **Text card** in the **Action** column opens that text's card on **Documents** (also for waiting tasks).
+
 A link to a task that still waits shows **Waiting for translation review** instead of the text. Nothing is lost; the task opens by itself once the review is accepted. A link to a task the lead has to decide on shows **Waiting for the project lead**.
 
 To move to your next or previous task without going back, use **Previous text** and **Next text** in the toolbar (`Alt+←` and `Alt+→`), or pick one in **Select text**.

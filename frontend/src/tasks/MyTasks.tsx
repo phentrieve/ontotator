@@ -215,6 +215,26 @@ export function MyTasks({ project, status, projects, onNavigate, username }: MyT
   const navigateProject = (value: string) => onNavigate(value === allProjectsValue ? { name: "tasks", status: status ?? "all" }
     : { name: "tasks", project: value, ...(status === undefined ? {} : { status }) });
   const managed = projects.filter(item => item.can_manage && (project === undefined || item.project_key === project));
+  const managedKeys = new Set(projects.filter(item => item.can_manage).map(item => item.project_key));
+  const textCardRoute = (task: TaskSummary): Route | null =>
+    managedKeys.has(task.project_key) && task.case_id
+      ? { name: "projectDocuments", key: task.project_key, case: task.case_id, language: task.language, panel: `${task.case_id}:${task.language}` }
+      : null;
+  const linkAction = (route: Route, label: string, className: string) => (
+    <a className={className} href={routeHref(route)} onKeyDown={onSpaceActivate} onClick={event => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault(); onNavigate(route);
+    }}>{label}</a>
+  );
+  const actionCell = (task: TaskSummary) => {
+    const card = textCardRoute(task);
+    if (task.waiting_for_translation_review || task.waiting_for_lead) {
+      const note = <span className="cell-secondary">{task.waiting_for_translation_review ? "Opens once a translation is accepted" : "The lead decides how it continues"}</span>;
+      return card ? <div className="task-actions task-actions--blocked">{linkAction(card, "Text card", "btn btn-secondary")}{note}</div> : note;
+    }
+    const open = linkAction({ name: "task", assignmentId: task.assignment_id }, task.held ? "View paused task" : taskActionLabels[task.status], "btn btn-secondary");
+    return card ? <div className="task-actions">{open}{linkAction(card, "Text card", "btn btn-quiet btn-sm")}</div> : open;
+  };
   const guidelineVersions = guidelines?.identity === projectIdentity ? guidelines.versions : new Map<string, GuidelineRef>();
   const listedProjects = new Set(filtered.map(task => task.project_key));
   const guidelineLinks = [...options.keys()].filter(key => listedProjects.has(key) && guidelineVersions.has(key));
@@ -264,10 +284,7 @@ export function MyTasks({ project, status, projects, onNavigate, username }: MyT
     { id: "assigned", header: "Assigned", cell: task => <AssignedDate at={task.assigned_at} /> },
     // Issue 546: the rule of "assigned" in the same row ("today 15:53", "yesterday", "Mon", "14 Oct"); the full time in the title.
     { id: "changed", header: "Last change", cell: task => <time dateTime={task.updated_at} title={fullTimestamp(task.updated_at)}>{relativeDay(new Date(task.updated_at), new Date())}</time> },
-    { id: "open", header: "Action", cell: task => task.waiting_for_translation_review ? <span className="cell-secondary">Opens once a translation is accepted</span> : task.waiting_for_lead ? <span className="cell-secondary">The lead decides how it continues</span> : <a className="btn btn-secondary" href={routeHref({ name: "task", assignmentId: task.assignment_id })} onKeyDown={onSpaceActivate} onClick={event => {
-      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault(); onNavigate({ name: "task", assignmentId: task.assignment_id });
-    }}>{task.held ? "View paused task" : taskActionLabels[task.status]}</a> },
+    { id: "open", header: "Action", cell: actionCell },
   ];
   // Narrow screens (a phone): the seven columns do not fit and the pinned Action column covered Status. The text,
   // the task and the status with its reason share one stacked cell beside the action; nothing scrolls sideways.

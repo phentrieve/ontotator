@@ -440,10 +440,10 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshAll only uses rows.reload and state setters
   }, [inventory, currentUser?.username, rows.reload, canOverrideTranslationStatus]);
 
-  // Deep link: focus the named row header (or the group header) once its data is shown.
+  // Deep link: focus the named row header (or the group header) once its data is shown, unless the text card is already open.
   const focusedDeepLink = useRef<string | null>(null);
   useEffect(() => {
-    if (!page || rows.stale || !query.case || !page.case_found) return;
+    if (!page || rows.stale || !query.case || !page.case_found || query.panel) return;
     const identity = JSON.stringify([query.case, query.language ?? null]);
     if (focusedDeepLink.current === identity) return;
     focusedDeepLink.current = identity;
@@ -458,7 +458,7 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
     if (!target) return;
     target.scrollIntoView?.({ block: "center" });
     target.focus();
-  }, [page, rows.stale, query.case, query.language]);
+  }, [page, rows.stale, query.case, query.language, query.panel]);
 
   const rowNotice = (row: DocumentRowView): string | null => {
     const named = row.pinned || rowKeyOf(row) === deepKey;
