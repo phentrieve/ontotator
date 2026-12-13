@@ -767,3 +767,65 @@ it("counts a lead's editorial corrections and names the last in the short time f
   expect(editorialCorrectionText({ ...task, editorial_correction_count: 1 }, now)).toBe(`Editorial correction by Lea Lead on ${when}: Trim`);
   expect(editorialCorrectionText({ ...task, editorial_correction_count: null, editorial_correction_reason: null }, now)).toBe(`Editorial correction by Lea Lead on ${when}.`);
 });
+
+describe("My tasks lead Text card links", () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+  it("offers a quiet Text card link next to Start/Continue/View only for managed projects with a case ID", async () => {
+    const onNavigate = vi.fn();
+    vi.spyOn(api, "listMyTasks").mockResolvedValue([
+      { ...task(3, "open", "p", "Project P"), case_id: "case-0101" },
+      { ...task(4, "submitted", "p", "Project P"), case_id: "case-0102", language: "en" },
+      { ...task(5, "open", "p", "Project P"), case_id: null },
+      { ...task(6, "open", "q", "Project Q"), case_id: "case-0201" },
+    ]);
+    render(<MyTasks projects={[project("p", "Project P", true), project("q", "Project Q", false)]} onNavigate={onNavigate} />);
+    const rows = await screen.findAllByTestId("task-row");
+
+    // Managed project with case_id: quiet Text card link beside the task button.
+    const openCard = within(rows[0]).getByRole("link", { name: "Text card" });
+    expect(openCard.className).toContain("btn-quiet");
+    expect(openCard.getAttribute("href")).toBe("#/projects/p/documents?language=de&case=case-0101&panel=case-0101%3Ade");
+    fireEvent.click(openCard, { ctrlKey: true });
+    expect(onNavigate).not.toHaveBeenCalled();
+    fireEvent.click(openCard);
+    expect(onNavigate).toHaveBeenCalledWith({ name: "projectDocuments", key: "p", case: "case-0101", language: "de", panel: "case-0101:de" });
+
+    // Space activates the link button.
+    onNavigate.mockClear();
+    const submittedCard = within(rows[1]).getByRole("link", { name: "Text card" });
+    expect(submittedCard.className).toContain("btn-quiet");
+    fireEvent.keyDown(submittedCard, { key: " " });
+    expect(onNavigate).toHaveBeenCalledWith({ name: "projectDocuments", key: "p", case: "case-0102", language: "en", panel: "case-0102:en" });
+
+    // Missing case_id or non-managed project: no Text card link.
+    expect(within(rows[2]).queryByRole("link", { name: "Text card" })).toBeNull();
+    expect(within(rows[3]).queryByRole("link", { name: "Text card" })).toBeNull();
+  });
+
+  it("offers Text card directly on blocked tasks (waiting for lead or translation review) for leads", async () => {
+    const onNavigate = vi.fn();
+    vi.spyOn(api, "listMyTasks").mockResolvedValue([
+      { ...task(10, "open", "p", "Project P"), case_id: "case-0301", waiting_for_lead: true },
+      { ...task(11, "open", "p", "Project P"), case_id: "case-0302", language: "fr", waiting_for_translation_review: true },
+      { ...task(12, "open", "q", "Project Q"), case_id: "case-0303", waiting_for_lead: true },
+    ]);
+    render(<MyTasks projects={[project("p", "Project P", true), project("q", "Project Q", false)]} onNavigate={onNavigate} />);
+    const rows = await screen.findAllByTestId("task-row");
+
+    const waitingLeadCard = within(rows[0]).getByRole("link", { name: "Text card" });
+    expect(waitingLeadCard.className).toContain("btn-secondary");
+    expect(within(rows[0]).getByText("The lead decides how it continues")).toBeDefined();
+    fireEvent.click(waitingLeadCard);
+    expect(onNavigate).toHaveBeenCalledWith({ name: "projectDocuments", key: "p", case: "case-0301", language: "de", panel: "case-0301:de" });
+
+    const waitingReviewCard = within(rows[1]).getByRole("link", { name: "Text card" });
+    expect(waitingReviewCard.className).toContain("btn-secondary");
+    expect(within(rows[1]).getByText("Opens once a translation is accepted")).toBeDefined();
+    fireEvent.click(waitingReviewCard);
+    expect(onNavigate).toHaveBeenCalledWith({ name: "projectDocuments", key: "p", case: "case-0302", language: "fr", panel: "case-0302:fr" });
+
+    // Non-lead still sees no link on blocked tasks.
+    expect(within(rows[2]).queryByRole("link")).toBeNull();
+  });
+});
