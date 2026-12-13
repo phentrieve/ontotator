@@ -45,6 +45,20 @@
   }
 }
 
+@media (max-width: 699px) {
+  .settings-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .settings-tab {
+    flex: none;
+    white-space: nowrap;
+    min-height: var(--touch-target);
+  }
+}
+
 /* The tab row already separates the section; no second rule above it. */
 .project-settings-sections > .settings-tabs + :is(form, section, div) {
   border-top: 0;
@@ -144,11 +158,21 @@ summary.settings-card-title {
 }
 
 .settings-why > summary {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
   cursor: pointer;
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+@media (max-width: 699px) {
+  .settings-why > summary {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
 }
 
 .settings-why-text {
@@ -278,11 +302,9 @@ summary.settings-card-title {
   gap: var(--space-3);
 }
 
-/* The check before moving to another ontology release. */
+/* The check before moving to another ontology release (wrapped in .data-table-scroll). */
 .settings-table {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
+  width: 100%;
   border-collapse: collapse;
   font-size: var(--size-sm);
 }

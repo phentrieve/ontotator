@@ -12,10 +12,12 @@ export interface DialogProps {
   initialFocus?: RefObject<HTMLElement>;
   size?: "sm" | "md" | "lg";
   /**
-   * `side`: a right panel (480 px, full height, 150 ms slide, a full-screen sheet below 700 px) that ignores `size`,
-   * focuses its heading on open (unless `initialFocus`) and makes the rest of the page `inert` while open.
+   * `side`: a right panel (480 px, full height, 150 ms slide, a full-screen sheet below 700 px) that ignores `size`
+   * and focuses its heading on open (unless `initialFocus`). Both variants make the rest of the page `inert` while open.
    */
   variant?: "center" | "side";
+  /** On phones (<700px), hug the content height docked to the bottom instead of stretching to 100dvh. */
+  fit?: boolean;
   /** Extra class on the dialog element (e.g. `ui-popover-sheet`). */
   className?: string;
   footer?: ReactNode;
@@ -69,20 +71,40 @@ function restoreFocusAfterCommit(candidates: FocusCandidate[]): void {
   closing.push(...candidates);
 }
 
-/** Makes every sibling of `element` and of each of its ancestors `inert`; returns the elements it changed. */
-function inertOutside(element: HTMLElement): Element[] {
-  const changed: Element[] = [];
+/** Elements currently kept `inert` by open Dialogs (never includes page-owned `inert` attributes). */
+const managedInert = new Set<Element>();
+
+/** Collects every sibling of `element` and its ancestors up to `document.body`. */
+function outsideElements(element: HTMLElement): Set<Element> {
+  const outside = new Set<Element>();
   for (let node: Element = element; node.parentElement && node !== document.body; node = node.parentElement) {
     for (const sibling of Array.from(node.parentElement.children)) {
-      if (sibling === node || sibling.hasAttribute("inert") || ["SCRIPT", "STYLE", "TEMPLATE"].includes(sibling.tagName)) continue;
-      sibling.setAttribute("inert", "");
-      changed.push(sibling);
+      if (sibling === node || ["SCRIPT", "STYLE", "TEMPLATE"].includes(sibling.tagName)) continue;
+      outside.add(sibling);
     }
   }
-  return changed;
+  return outside;
 }
 
-export function Dialog({ open, title, heading, onClose, closeOnBackdrop = false, initialFocus, size = "md", variant = "center", className, footer, returnFocus, children }: DialogProps): JSX.Element | null {
+/** Keeps everything outside the topmost open dialog `inert`, safely handling stacked and portalled dialogs. */
+function syncInert(): void {
+  const top = activeDialogs.at(-1);
+  const target = top?.parentElement;
+  const needed = target ? outsideElements(target) : new Set<Element>();
+  for (const element of Array.from(managedInert)) {
+    if (!needed.has(element)) {
+      element.removeAttribute("inert");
+      managedInert.delete(element);
+    }
+  }
+  for (const element of needed) {
+    if (element.hasAttribute("inert")) continue;
+    element.setAttribute("inert", "");
+    managedInert.add(element);
+  }
+}
+
+export function Dialog({ open, title, heading, onClose, closeOnBackdrop = false, initialFocus, size = "md", variant = "center", fit = false, className, footer, returnFocus, children }: DialogProps): JSX.Element | null {
   const content = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
@@ -105,7 +127,7 @@ export function Dialog({ open, title, heading, onClose, closeOnBackdrop = false,
       document.body.style.overflow = "hidden";
     }
     activeDialogs.push(element);
-    const inerted = side && element.parentElement ? inertOutside(element.parentElement) : [];
+    syncInert();
     const focusInside = () => {
       if (!isActive(element)) return;
       const requested = requestedFocus.current?.current;
@@ -120,9 +142,9 @@ export function Dialog({ open, title, heading, onClose, closeOnBackdrop = false,
     document.addEventListener("focusin", containFocus);
     return () => {
       document.removeEventListener("focusin", containFocus);
-      for (const item of inerted) item.removeAttribute("inert");
       const wasTop = activeDialogs.at(-1) === element;
       activeDialogs.splice(activeDialogs.indexOf(element), 1);
+      syncInert();
       if (!activeDialogs.length) document.body.style.overflow = originalOverflow;
       const candidates: FocusCandidate[] = [() => returnTarget.current?.(), () => previous];
       if (wasTop) candidates.map((candidate) => candidate()).find(focusable)?.focus();
@@ -135,7 +157,7 @@ export function Dialog({ open, title, heading, onClose, closeOnBackdrop = false,
     <div className={side ? "modal-overlay modal-overlay--side" : "modal-overlay"} onClick={(event) => {
       if (event.target === event.currentTarget && closeOnBackdrop && content.current && isActive(content.current)) onClose?.();
     }}>
-      <div ref={content} className={["modal-content", "ui-dialog", side ? "ui-dialog--side" : `ui-dialog--${size}`, className].filter(Boolean).join(" ")} role="dialog" aria-modal="true"
+      <div ref={content} className={["modal-content", "ui-dialog", side ? "ui-dialog--side" : `ui-dialog--${size}`, fit && !side && "ui-dialog--fit", className].filter(Boolean).join(" ")} role="dialog" aria-modal="true"
         {...(heading == null ? { "aria-labelledby": headingId } : { "aria-label": title })} tabIndex={-1}
         onKeyDown={(event) => {
           if (event.key !== "Tab" || !isActive(event.currentTarget)) return;

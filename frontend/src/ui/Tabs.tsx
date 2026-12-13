@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from "react";
 
 export interface TabItem {
   id: string;
@@ -27,6 +27,9 @@ export const tabId = (panelId: string, id: string): string => `${panelId}-tab-${
  */
 export function Tabs({ label, tabs, active, panelId, onSelect }: TabsProps): JSX.Element {
   const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [active]);
   const onKeyDown = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "Enter" || event.key === " ") {

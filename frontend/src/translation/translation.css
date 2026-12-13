@@ -243,6 +243,7 @@
   /* Translation details: the panel spans the bar instead of running off the right edge. */
   .translation-review-bar { position: relative; }
   .translation-review-bar .translation-details { position: static; }
+  .translation-details > summary { min-height: var(--touch-target); padding-block: var(--space-3); }
   .translation-review-bar .translation-details[open] > dl { left: var(--space-4); right: var(--space-4); min-width: 0; }
   .translation-texts { padding-inline: var(--space-4); }
   .translation-decision-body, .translation-decision-footer, .translation-pinned-bar { padding-inline: var(--space-4); }

@@ -606,7 +606,7 @@ test("demo-lead switches project via the sidebar in two clicks", async ({ page }
   await clicks.click(switcher);
   const dialog = page.getByRole("dialog", { name: "Switch project" });
   await expect(dialog.getByRole("combobox", { name: "Find project" })).toBeFocused();
-  await clicks.click(dialog.getByRole("option").filter({ hasText: b }).getByRole("link"));
+  await clicks.click(dialog.getByRole("option").filter({ hasText: b }));
   expect(clicks.total).toBe(2);
   await expect(page).toHaveURL(new RegExp(`#/projects/${esc(b)}/documents`));
   await expect(dialog).toBeHidden();

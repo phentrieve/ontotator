@@ -56,14 +56,52 @@ it("keeps inert that the page set itself", async () => {
   expect(document.querySelector("header")?.hasAttribute("inert")).toBe(true);
 });
 
-it("the center variant is unchanged: no inert background, first control focused", async () => {
+it("center variant makes the background inert and focuses the first control", async () => {
   const user = userEvent.setup();
   render(<Example />);
   await user.click(screen.getByRole("button", { name: "Accept result…" }));
   const dialog = screen.getByRole("dialog");
   expect(dialog.className).toBe("modal-content ui-dialog ui-dialog--md");
-  expect(document.querySelector("[inert]")).toBeNull();
+  expect(document.querySelector("header")?.hasAttribute("inert")).toBe(true);
+  expect(dialog.closest("[inert]")).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Accept" }));
+  await user.keyboard("{Escape}");
+  expect(document.querySelector("[inert]")).toBeNull();
+});
+
+it("stacked dialogs keep only the topmost dialog active and restore the page when both close", async () => {
+  const user = userEvent.setup();
+  function Stacked() {
+    const [first, setFirst] = useState(false);
+    const [second, setSecond] = useState(false);
+    return <>
+      <header><a href="#/home">Home</a></header>
+      <main>
+        <button onClick={() => setFirst(true)}>Open first</button>
+        <Dialog open={first} title="First dialog" onClose={() => setFirst(false)}>
+          <button onClick={() => setSecond(true)}>Open second</button>
+        </Dialog>
+      </main>
+      <Dialog open={second} title="Second dialog" onClose={() => setSecond(false)}>
+        <button onClick={() => setSecond(false)}>Done</button>
+      </Dialog>
+    </>;
+  }
+  render(<Stacked />);
+  await user.click(screen.getByRole("button", { name: "Open first" }));
+  const firstDialog = screen.getByRole("dialog", { name: "First dialog" });
+  expect(firstDialog.closest("[inert]")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Open second" }));
+  const secondDialog = screen.getByRole("dialog", { name: "Second dialog" });
+  expect(secondDialog.closest("[inert]")).toBeNull();
+  expect(firstDialog.closest("[inert]")).not.toBeNull();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog", { name: "Second dialog" })).toBeNull();
+  expect(firstDialog.closest("[inert]")).toBeNull();
+  expect(document.querySelector("header")?.hasAttribute("inert")).toBe(true);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog", { name: "First dialog" })).toBeNull();
+  expect(document.querySelector("[inert]")).toBeNull();
 });
 
 it("side panel is 480 px, full height, and a full-screen sheet below 700 px", () => {

@@ -123,6 +123,9 @@ export function SubmitCaseDialog({
   return (
     <Dialog open={open} title="Submit text" heading={<>Submit {textName}?</>} onClose={onCancel}
       footer={<>
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
         <Button
           ref={submitButton}
           type="button"
@@ -133,9 +136,6 @@ export function SubmitCaseDialog({
           onClick={submit}
         >
           {blockedReason ? "Submit text" : submitLabel(warnings)}
-        </Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
         </Button>
       </>}>
       <p className="submit-summary">{summaryText(findingCount, openCount, unresolvedCount)}</p>

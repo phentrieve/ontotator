@@ -57,7 +57,7 @@ export function MySubmissions({ assignmentId, projectKey, currentRound, document
   const pending = currentRound && rows && !rows.some(row => row.round_id === currentRound.roundId);
   return (
     <section className="detail-section submission-history" aria-label="My submissions">
-      <h3>My submissions</h3>
+      <h2>My submissions</h2>
       {error ? <>
         <InlineMessage tone="error">Your submissions could not be loaded.</InlineMessage>
         <Button type="button" size="sm" onClick={() => setAttempt(value => value + 1)}>Retry</Button>

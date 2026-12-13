@@ -454,9 +454,11 @@
 
 .cons-take {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 24px;
+  min-width: 24px;
   height: 24px;
   padding: 0;
   border: 1px solid var(--border-strong);
@@ -666,5 +668,8 @@ body:has([role="dialog"][aria-modal="true"]) .cons-undo { visibility: hidden; }
 
 /* Phone and tablet layouts (up to 1024 px), used by touch: the ✓ of a value is at least 44 × 44 px (issue 472). */
 @media (max-width: 1024px) {
-  .cons-take { width: 44px; height: 44px; }
+  .cons-take { width: 44px; min-width: 44px; height: 44px; }
+}
+@media (max-width: 699px) {
+  .cons-group-toggle { min-height: var(--touch-target); }
 }

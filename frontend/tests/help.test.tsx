@@ -125,4 +125,11 @@ describe("HelpPage", () => {
     const { container } = render(<HelpPage chapter="no-such-chapter" />);
     expect(container.textContent).toContain("Chapter not found");
   });
+
+  it("gives multiple tables in a chapter unique region landmark names (#733)", () => {
+    render(<HelpPage chapter="lead-documents" />);
+    const regions = screen.getAllByRole("region");
+    const labels = regions.map(region => region.getAttribute("aria-label"));
+    expect(new Set(labels).size).toBe(labels.length);
+  });
 });

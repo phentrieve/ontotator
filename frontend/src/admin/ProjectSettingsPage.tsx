@@ -85,9 +85,13 @@ function SettingsEditor({ initial, ontologies, projectKey, currentUser, onSaved,
   const active = useRef(false);
   const writing = useRef(false);
   const sectionElement = useRef<HTMLElement | null>(null);
+  const tabsNav = useRef<HTMLElement | null>(null);
   const bindSection = (element: HTMLElement | null) => { sectionElement.current = element; };
   const shownSection = useRef(section);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  useEffect(() => {
+    tabsNav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [section]);
   useEffect(() => {
     if (shownSection.current === section) return;
     shownSection.current = section;
@@ -375,18 +379,18 @@ function SettingsEditor({ initial, ontologies, projectKey, currentUser, onSaved,
 
   return <div className="project-settings-sections">
     <h1 className="settings-title">{model.name} · Settings</h1>
-    <nav aria-label="Settings sections" className="settings-tabs">{SETTINGS_SECTIONS.map(id => {
+    <nav ref={tabsNav} aria-label="Settings sections" className="settings-tabs">{SETTINGS_SECTIONS.map(id => {
       const destination = settingsRoute(projectKey, id);
       return <a key={id} href={routeHref(destination)} className="settings-tab" aria-current={id === section ? "page" : undefined}
         onClick={event => navigateTo(event, destination)}>{SECTION_LABELS[id]}</a>;
     })}</nav>
     {content}
-    <Dialog open={leaving !== null} title={leaving ? `Unsaved changes in ${SECTION_LABELS[leaving]}` : ""} size="sm"
+    <Dialog open={leaving !== null} title={leaving ? `Unsaved changes in ${SECTION_LABELS[leaving]}` : ""} size="sm" fit
       onClose={() => { if (busy === null) closeLeave(false); }}
       footer={<>
-        <Button variant="primary" loading={busy !== null} onClick={() => { void saveAndLeave(); }}>Save changes</Button>
-        <Button disabled={busy !== null} onClick={() => { discard(leaveParts); closeLeave(true); }}>Discard changes</Button>
         <Button disabled={busy !== null} onClick={() => closeLeave(false)}>Cancel</Button>
+        <Button disabled={busy !== null} onClick={() => { discard(leaveParts); closeLeave(true); }}>Discard changes</Button>
+        <Button variant="primary" loading={busy !== null} onClick={() => { void saveAndLeave(); }}>Save changes</Button>
       </>}>
       <p>Save these changes before leaving, or discard them.</p>
       {leaveInvalid && <InlineMessage tone="error">Some fields need correcting. Choose Cancel to fix them.</InlineMessage>}

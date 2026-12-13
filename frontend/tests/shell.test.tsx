@@ -227,7 +227,7 @@ describe("role-based shell", () => {
     const panel = screen.getByRole("dialog", { name: "Switch project" });
     const target = routeHref({ name: "projectDocuments", key: "second / α" });
     // Every fixture project is named "Research", so the link is found by its destination, not its name.
-    const link = within(panel).getAllByRole("link").find(item => item.getAttribute("href") === target);
+    const link = within(panel).getAllByRole("option").find(item => item.getAttribute("href") === target);
     expect(link, `link to ${target}`).toBeDefined();
     fireEvent.click(link!);
     expect(state.onNavigate).toHaveBeenCalledWith({ name: "projectDocuments", key: "second / α" });

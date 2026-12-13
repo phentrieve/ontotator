@@ -523,7 +523,9 @@
   border-bottom: 1px solid var(--border);
 }
 
-.detail-section h3 {
+.detail-section h3,
+.submission-history h2,
+.reanchor-panel summary > h2 {
   font-size: 0.95rem;
   font-weight: 600;
   margin-bottom: 10px;
@@ -1548,7 +1550,9 @@
   border-bottom: 1px solid var(--border);
 }
 
-.detail-section h3 {
+.detail-section h3,
+.submission-history h2,
+.reanchor-panel summary > h2 {
   font-size: var(--size-sm);
   line-height: var(--leading-sm);
   font-weight: var(--weight-strong);
@@ -1798,6 +1802,7 @@
     border-bottom: 1px solid var(--border);
   }
   .mobile-pane-tabs button {
+    min-height: var(--touch-target);
     font-size: var(--size-md);
   }
   .mobile-pane-tabs button[aria-pressed="true"] {
@@ -2070,9 +2075,14 @@
 /* Left pane: lists of proposals, references and annotations. */
 
 .sidebar-header--actions .btn {
+  min-width: 24px;
+  min-height: 24px;
   padding: 2px var(--space-2);
   font-size: var(--size-xs);
   line-height: var(--leading-xs);
+}
+@media (max-width: 699px) {
+  .sidebar-header--actions .btn { min-height: var(--touch-target); }
 }
 
 .doc-item.selected,
@@ -2594,6 +2604,10 @@ details.case-version-controls > .btn { vertical-align: bottom; }
 .text-view-toolbar .text-view-field > span { font-size: var(--size-sm); line-height: var(--leading-sm); white-space: nowrap; }
 .text-view-toolbar .form-select { width: auto; max-width: 22rem; min-height: 0; height: var(--toolbar-control); padding: 0 var(--space-2); font-size: var(--size-sm); line-height: var(--leading-sm); }
 .text-view-toolbar .btn-sm { height: var(--toolbar-control); }
+@media (max-width: 699px) {
+  .text-view-toolbar .form-select,
+  .text-view-toolbar .btn-sm { min-height: var(--touch-target); height: auto; }
+}
 .case-viewer h1 { margin: 0; font-size: var(--size-base); }
 .readonly-annotation-view { display: flex; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .readonly-annotation-view .center-pane { min-width: 0; flex: 1 1 auto; }
@@ -2707,6 +2721,8 @@ details.case-version-controls > .btn { vertical-align: bottom; }
 .problem-report-detail form { margin-block: var(--space-4); }
 .problem-report-detail fieldset { min-width: 0; }
 .reanchor-panel ol { padding-left: var(--space-4); }
+.reanchor-panel summary { cursor: pointer; }
+.reanchor-panel summary > h2 { display: inline; margin: 0; }
 /* An item that needs review after a text change (#633): a dashed frame where its words are now or where they were.
    Its line form is its own (findings use fills and bottom borders); alone it has no fill, over a finding it keeps it. */
 .run--pending { outline: 1.5px dashed var(--warning); outline-offset: 1px; }
@@ -2772,7 +2788,10 @@ details.case-version-controls > .btn { vertical-align: bottom; }
   .case-viewer.case-comparing .comparison-reading > .readonly-annotation-view .readonly-annotations { grid-row: 4; }
 }
 .variant-details { flex: none; padding: var(--space-2) var(--space-3); font-size: var(--size-md); }
-.variant-details summary { cursor: pointer; }
+.variant-details summary { display: list-item; min-height: 24px; padding-block: 2px; cursor: pointer; }
+@media (max-width: 699px) {
+  .variant-details summary { min-height: var(--touch-target); padding-block: var(--space-2); }
+}
 .variant-details .variant-metadata-groups { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); padding-block: var(--space-3); }
 .variant-metadata-groups section { min-width: 12rem; flex: 1 1 12rem; }
 .variant-metadata-groups h2 { margin: 0 0 var(--space-2); font-size: var(--size-md); }
@@ -3519,6 +3538,9 @@ details.case-version-controls > .btn { vertical-align: bottom; }
   .shell-header:has(> .shell-case-bar > .case-toolbar) .shell-breadcrumb { flex-wrap: nowrap; font-size: var(--size-md); }
   .shell-header:has(> .shell-case-bar > .case-toolbar) .shell-breadcrumb li:last-child:not(:first-child) {
     position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .shell-header:has(> .shell-case-bar > .case-toolbar) .shell-breadcrumb li:nth-last-child(2)::after {
+    content: none;
   }
   .shell-header:has(> .shell-case-bar > .case-toolbar) .shell-user-menu .current-user {
     position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;

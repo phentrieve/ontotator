@@ -310,7 +310,7 @@ export function ReanchorPanel({ items, labelFor, onContext, resolutions=[], anno
       </li>;
   };
   return <section ref={root} className="reanchor-panel detail-section" aria-label="Needs review after the text change">
-    <details open><summary><h3>Needs review after the text change ({items.length})</h3></summary>
+    <details open><summary><h2>Needs review after the text change ({items.length})</h2></summary>
     {(onRecreate || onDismiss || resolutions.length>0) && <p role="status" data-reanchor-status tabIndex={-1}>{pending} pending, {items.length-pending} resolved</p>}
     <ol>{items.filter(item=>!currentReanchorResolution(item,resolutions,annotations)).map(row)}</ol>
     {pending < items.length && <details className="reanchor-completed"><summary>Completed text-change reviews ({items.length-pending})</summary>

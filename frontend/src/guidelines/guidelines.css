@@ -116,7 +116,10 @@
 }
 
 .guidelines-not-seen > summary {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
   cursor: pointer;
   color: var(--accent);
   font-size: var(--size-sm);
@@ -139,6 +142,29 @@
 .guidelines-versions {
   display: grid;
   gap: var(--space-3);
+}
+
+.guidelines-versions a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.guidelines-versions a[aria-current="page"] {
+  padding: 0 var(--space-2);
+  color: var(--accent);
+  background: var(--accent-light);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+@media (forced-colors: active) {
+  .guidelines-versions a[aria-current="page"] {
+    border: 1px solid Highlight;
+  }
 }
 
 /* Publish and Discard above the preview; the bar stays at the top of the scroll area while the preview is read. */

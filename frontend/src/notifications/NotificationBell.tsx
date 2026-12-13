@@ -95,7 +95,7 @@ export function NotificationBell({ state, onNavigate }: NotificationBellProps): 
   return <>
     <button ref={anchor} type="button" className="btn btn-quiet btn-sm shell-notifications" aria-label={bellLabel(unread)}
       title="Notifications" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={toggle}>
-      <IconBell />{count && <span className="shell-admin-count" aria-hidden="true">{count}</span>}
+      <span className="shell-icon-wrap"><IconBell />{count && <span className="shell-admin-count" aria-hidden="true">{count}</span>}</span>
     </button>
     <Popover open={open} anchorRef={anchor} label="Notifications" onClose={close} width={380}
       footer={<ReasonButton ref={markAllButton} variant="secondary" size="sm" className="notification-mark-all" reason={markAllReason} onClick={markAll}>Mark all as read</ReasonButton>}>

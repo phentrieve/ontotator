@@ -17,7 +17,7 @@ export interface ConfirmDialogProps {
 }
 export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel = "Cancel", tone = "primary", busy = false, onConfirm, onCancel, focusConfirm = false }: ConfirmDialogProps): JSX.Element {
   const confirmRef = useRef<HTMLButtonElement>(null);
-  return <Dialog open={open} title={title} size="sm" onClose={busy ? undefined : onCancel} initialFocus={focusConfirm ? confirmRef : undefined} footer={<>
+  return <Dialog open={open} title={title} size="sm" fit onClose={busy ? undefined : onCancel} initialFocus={focusConfirm ? confirmRef : undefined} footer={<>
     <Button disabled={busy} onClick={onCancel}>{cancelLabel}</Button>
     <Button ref={confirmRef} variant={tone} loading={busy} onClick={onConfirm}>{confirmLabel}</Button>
   </>}>{message}</Dialog>;

@@ -112,9 +112,10 @@ export function ProjectSwitcher({ projects, current, route, onNavigate, onChoose
             const isCurrent = item.project_key === current?.project_key;
             const opens = item.can_manage ? "opens Documents" : "opens My tasks";
             const roles = projectRoles(item);
-            return <li key={item.project_key} id={optionId(index)} role="option" aria-selected={index === activeIndex}
-              className="project-switcher-option" onMouseEnter={() => setActive(index)}>
-              <a tabIndex={-1} href={routeHref(projectDestination(item))} className="project-switcher-option__link"
+            return <li key={item.project_key} role="none" className="project-switcher-option">
+              <a id={optionId(index)} role="option" aria-selected={index === activeIndex} tabIndex={-1}
+                href={routeHref(projectDestination(item))} className="project-switcher-option__link"
+                onMouseEnter={() => setActive(index)}
                 onClick={event => { if (!plainClick(event)) return; event.preventDefault(); choose(item); }}>
                 <span className="project-switcher-option__name">{item.name}</span>
                 <span className="project-switcher-option__meta">{[item.project_key, roles, opens].filter(Boolean).join(", ")}</span>
