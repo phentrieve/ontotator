@@ -66,7 +66,7 @@ function restoreFocusAfterCommit(candidates: FocusCandidate[]): void {
       const element = candidate();
       if (focusable(element)) { element.focus(); return; }
     }
-    document.getElementById("main")?.focus();
+    document.getElementById("main")?.focus({ preventScroll: true });
   });
   closing.push(...candidates);
 }

@@ -90,7 +90,14 @@ function SettingsEditor({ initial, ontologies, projectKey, currentUser, onSaved,
   const shownSection = useRef(section);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useEffect(() => {
-    tabsNav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const container = tabsNav.current;
+    const activeTab = container?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!container || !activeTab) return;
+    // Scroll only the horizontal tab strip so mounting never shifts vertical page scroll.
+    const left = activeTab.offsetLeft;
+    const right = left + activeTab.offsetWidth;
+    if (left < container.scrollLeft) container.scrollLeft = left;
+    else if (right > container.scrollLeft + container.clientWidth) container.scrollLeft = right - container.clientWidth;
   }, [section]);
   useEffect(() => {
     if (shownSection.current === section) return;

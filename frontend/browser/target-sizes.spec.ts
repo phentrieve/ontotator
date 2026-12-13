@@ -35,7 +35,9 @@ async function measureTargets(page: Page, minWidth: number, minHeight: number): 
       if (box.width <= 1 && box.height <= 1) continue;
       const w = Math.round(box.width * 10) / 10;
       const h = Math.round(box.height * 10) / 10;
-      if (w < minW || h < minH) {
+      // The reading-shell breadcrumb link stays 24 px tall on phones so the task header fits one row (<= 80 px, editor-layout.spec.ts).
+      const requiredHeight = el.closest(".shell-reading .shell-breadcrumb") ? Math.min(minH, 24) : minH;
+      if (w < minW || h < requiredHeight) {
         const label = (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40);
         offenders.push(`${el.tagName.toLowerCase()}.${String(el.className).trim().replace(/\s+/g, ".")} "${label}" (${w}×${h})`);
       }
