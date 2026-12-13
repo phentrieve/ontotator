@@ -45,7 +45,7 @@
 .text-card-language-list { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }
 .text-card-language { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .text-card-language .btn { gap: var(--space-1); }
-.text-card-part-title,
+.text-card-part-title { margin: 0; font-size: var(--size-base); line-height: var(--leading-base); font-weight: var(--weight-strong); }
 .text-card-subheading { margin: 0; font-size: var(--size-md); line-height: var(--leading-md); font-weight: var(--weight-strong); }
 .text-card-subheading { margin-bottom: var(--space-2); }
 .text-card-muted { color: var(--text-muted); font-size: var(--size-sm); line-height: var(--leading-sm); }
@@ -198,13 +198,13 @@ dl.technical-details dd { margin: 0; overflow-wrap: anywhere; font-family: var(-
 .text-card-part .final-panel-table :is(th, td):last-child { padding-inline-end: 0; }
 .text-card-part .final-panel-table thead th { background: none; color: var(--text-muted); font-size: var(--size-sm); line-height: var(--leading-sm); }
 .final-panel p { margin: 0; }
-.text-card-decision-title { margin: 0; font-size: var(--size-md); line-height: var(--leading-md); font-weight: var(--weight-strong); }
+.text-card-decision-title { margin: 0; font-size: var(--size-sm); line-height: var(--leading-sm); font-weight: var(--weight-strong); color: var(--text-muted); }
 .final-panel-success .notice-content { display: grid; gap: var(--space-1); }
 .final-panel-choose,
 .final-panel-compare,
 .final-panel-review,
 .final-panel-none { display: grid; gap: var(--space-3); min-width: 0; }
-.final-panel-question { font-size: var(--size-base); line-height: var(--leading-base); font-weight: var(--weight-strong); }
+.final-panel-question { font-size: var(--size-md); line-height: var(--leading-md); font-weight: var(--weight-strong); }
 .final-panel-actions,
 .final-panel-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .final-panel-agreement { display: grid; gap: var(--space-1); justify-items: start; }

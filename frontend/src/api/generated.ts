@@ -12449,6 +12449,16 @@ export interface components {
         TechnicalReportSummary: {
             /** Open */
             open: number;
+            /**
+             * Done
+             * @default 0
+             */
+            done: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
         };
         /**
          * TechnicalReportTask

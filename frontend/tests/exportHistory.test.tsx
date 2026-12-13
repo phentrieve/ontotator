@@ -62,7 +62,7 @@ it("lists the project's exports newest first with state, requester, start, durat
   expect(row("Annotation results 8").getByText("Running")).toBeTruthy();
   expect(row("Annotation results 8").getByText("Command line")).toBeTruthy();
   expect(row("Annotation results 8").getByText("not finished yet")).toBeTruthy();
-  expect(row("Annotation results 8").getByText("–")).toBeTruthy();
+  expect(row("Annotation results 8").getByText("—")).toBeTruthy();
   expect(row("Translation reviews 10").getByText("1 min 12 s")).toBeTruthy();
   expect(row("Final results 7").getByText("Ready")).toBeTruthy();
   expect(row("Final results 7").getByText("Lena Lead (ann-0004, you)")).toBeTruthy();

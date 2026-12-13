@@ -36037,6 +36037,16 @@
           "open": {
             "type": "integer",
             "title": "Open"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "default": 0
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
           }
         },
         "type": "object",

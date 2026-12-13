@@ -56,13 +56,13 @@ function ExportSections({ projectKey, currentUser, showHistory }: { projectKey: 
     <section className="export-research" aria-labelledby="export-research-heading">
       <h2 id="export-research-heading">Research data</h2>
       <p className="export-research-lede">Raw material for analysis. People appear as pseudonyms.</p>
-      <table className="data-table export-research-table">
+      <div className="data-table-scroll"><table className="data-table export-research-table">
         <thead><tr><th scope="col">Export</th><th scope="col">Contains</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Action</span></th></tr></thead>
         <tbody>{definitions.map((definition) => {
           const storageKey = `ontotator:export:${JSON.stringify([currentUser.username, projectKey, definition.kind])}`;
           return <ExportRow key={storageKey} projectKey={projectKey} storageKey={storageKey} onChanged={changed} {...definition} />;
         })}</tbody>
-      </table>
+      </table></div>
       <details className="export-research-details"><summary>Details and limits</summary>
         <p className="cell-secondary">Unresolved proposals are included with a reviewer flag and note; clinical values are unchanged. Files with reviewer flags cannot be imported back as proposals.</p>
       </details>

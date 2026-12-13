@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "./Button";
 
 export interface MenuItem {
@@ -13,6 +13,8 @@ export interface MenuItem {
   checked?: boolean;
   /** Neighbouring items with the same group name form one labelled group (`role="group"`), set off by a line. */
   group?: string;
+  /** Draw a horizontal menu separator (`role="separator"`) before this item. */
+  separator?: boolean;
 }
 export interface MenuButtonProps {
   /** Accessible name of the button and the menu, e.g. "2 more actions for case-107 de". */
@@ -134,12 +136,15 @@ export function MenuButton({ label, items, buttonLabel, icon, content, className
     if (item.checked === undefined) close();
     item.onSelect();
   };
-  const entry = (item: MenuItem) => <button key={item.id} type="button" role={item.checked === undefined ? "menuitem" : "menuitemradio"} tabIndex={-1}
-    className="ui-menu-item" onClick={() => choose(item)} aria-checked={item.checked}
-    aria-disabled={item.disabled ? true : undefined}
-    aria-label={item.description ? item.label : undefined} aria-describedby={item.description ? `${menuId}-${item.id}` : undefined}>
-    {item.label}{item.description && <span id={`${menuId}-${item.id}`} className="ui-menu-item-description">{item.description}</span>}
-  </button>;
+  const entry = (item: MenuItem) => <Fragment key={item.id}>
+    {item.separator && <hr className="ui-menu-separator" role="separator" />}
+    <button type="button" role={item.checked === undefined ? "menuitem" : "menuitemradio"} tabIndex={-1}
+      className="ui-menu-item" onClick={() => choose(item)} aria-checked={item.checked}
+      aria-disabled={item.disabled ? true : undefined}
+      aria-label={item.description ? item.label : undefined} aria-describedby={item.description ? `${menuId}-${item.id}` : undefined}>
+      {item.label}{item.description && <span id={`${menuId}-${item.id}`} className="ui-menu-item-description">{item.description}</span>}
+    </button>
+  </Fragment>;
   // Runs of items with the same group name.
   const runs: { group?: string; items: MenuItem[] }[] = [];
   for (const item of items) {

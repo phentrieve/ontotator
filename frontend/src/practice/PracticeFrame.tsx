@@ -29,7 +29,7 @@ export function PracticePanel({ task }: { task: PracticeTask }): JSX.Element {
         {/* A status marker, not a control: steps tick themselves. */}
         <span className="practice-step__mark" aria-hidden="true">{ticked ? <IconCheck /> : null}</span>
         <span>{step.label}<span className="visually-hidden">{ticked ? ", done" : ", not done"}</span></span>
-        <a className="practice-step__help" href={routeHref({ name: "help", ...step.help })} target="_blank" rel="noopener noreferrer">Help</a>
+        <a className="practice-step__help" href={routeHref({ name: "help", ...step.help })} aria-label={`Help: ${step.label}`} target="_blank" rel="noopener noreferrer">Help</a>
       </li>)}
     </ol>
   </details>;

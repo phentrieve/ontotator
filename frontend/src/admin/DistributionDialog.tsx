@@ -68,7 +68,10 @@ function DistributionEditor({ projectKey, documents, cases, task, confirmUnrevie
   const loadBefore = new Map<string, number>();
   for (const row of inventory ?? []) if (row.project_key === projectKey && !row.revoked_at && ["open", "in_progress", "reopened"].includes(row.status)) loadBefore.set(row.username, (loadBefore.get(row.username) ?? 0) + 1);
   for (const row of proposal?.rows ?? []) loadBefore.set(row.username, row.load_before);
-  return <Dialog open title="Propose distribution" size="lg" onClose={busy || batch.busy ? undefined : onClose} footer={<Button disabled={busy || batch.busy} onClick={onClose}>Close</Button>}>
+  return <Dialog open title="Propose distribution" size="lg" onClose={busy || batch.busy ? undefined : onClose} footer={<>
+    <Button disabled={busy || batch.busy} onClick={onClose}>Close</Button>
+    {proposal && <Button variant="primary" disabled={busy || batch.busy || batch.attempted || stale || duplicate} onClick={() => confirm(false)}>Confirm</Button>}
+  </>}>
     <form onSubmit={event => { event.preventDefault(); if (event.currentTarget.reportValidity()) void propose(); }}>
       <p>Task: {labelFor(taskLabels, task)}</p>
       {context.notice}
@@ -77,7 +80,7 @@ function DistributionEditor({ projectKey, documents, cases, task, confirmUnrevie
     </form>
     {error !== undefined && <ErrorNotice error={error} />}
     {proposal && <>
-      <h3>Proposal</h3>
+      <h3 className="distribution-proposal-heading">Proposal</h3>
       {/* Issue 488 */}
       <p>The tasks are assigned in the order of this table. My tasks lists a person's tasks by status, then in the order of assignment.</p>
       <table className="data-table density-compact"><caption className="visually-hidden">Proposed assignments</caption><thead><tr><th>Text</th><th>Languages</th><th>Person</th></tr></thead><tbody>{slots.map((slot, index) => <tr key={JSON.stringify([slot.document_id, slot.place])}><td>{textName(slot.document_id)}</td><td>{languages.get(slot.document_id)?.join(", ") || "Required languages unavailable"}</td><td>
@@ -88,7 +91,6 @@ function DistributionEditor({ projectKey, documents, cases, task, confirmUnrevie
       {duplicate && <InlineMessage tone="warning">Choose each person only once per text.</InlineMessage>}
       <section aria-label="Texts nobody can take"><h3>Texts nobody can take</h3>{proposal.unassignable.length ? <ul>{proposal.unassignable.map(row => <li key={row.document_id}>{textName(row.document_id)}: {unassignableLabel(row, proposal.per_document, languages.get(row.document_id))}</li>)}</ul> : <p>Every text has a proposal.</p>}</section>
       <section aria-label="Resulting load"><h3>Resulting load</h3><p>Open, in progress and reopened work across this project, before and after the selected rows.</p><ul>{eligible.map(member => <li key={member.username}>{personLabel(member)}: {loadBefore.has(member.username) || inventory !== null ? `${loadBefore.get(member.username) ?? 0} now, ${(loadBefore.get(member.username) ?? 0) + newRows.filter(row => row.username === member.username).length} after` : "Load unavailable"}</li>)}</ul></section>
-      <Button variant="primary" disabled={busy || batch.busy || batch.attempted || stale || duplicate} onClick={() => confirm(false)}>Confirm</Button>
     </>}
     <div ref={feedback}><BatchFeedback batch={batch} languages={languages} textName={textName} personName={name => { const member = members?.find(item => item.username === name); return member ? personLabel(member) : name; }} disabled={stale || busy} onConfirmLanguage={() => confirm(true)} /></div>
   </Dialog>;

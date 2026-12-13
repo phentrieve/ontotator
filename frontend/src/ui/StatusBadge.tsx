@@ -5,9 +5,9 @@ export type StatusTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 export function statusTone(status: string): StatusTone {
   switch (status) {
-    case "in_progress": return "info";
+    case "in_progress": case "queued": case "running": return "info";
     case "completed": case "submitted": case "succeeded": return "success";
-    case "reopened": case "queued": case "running": return "warning";
+    case "reopened": return "warning";
     case "failed": case "invalid": case "revoked": return "danger";
     default: return "neutral";
   }

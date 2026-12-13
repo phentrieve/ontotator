@@ -249,7 +249,7 @@
 .settings-section-actions > :is(p, .notice) { flex-basis: 100%; margin: 0; }
 .settings-secondary-rules { margin-block-start: var(--space-4); }
 .settings-secondary-rules > summary { cursor: pointer; padding-block: var(--space-2); }
-.project-settings-sections > :is(form, section, div)[tabindex="-1"] { scroll-margin-block-start: var(--space-4); }
+.project-settings-sections > :is(form, section, div)[tabindex="-1"] { scroll-margin-block-start: 8rem; }
 
 .pending-term-continuation,
 .reanchor-completed {

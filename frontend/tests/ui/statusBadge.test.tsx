@@ -4,8 +4,9 @@ import { StatusBadge, statusTone } from "../../src/ui/StatusBadge";
 
 it.each([
   ["not_started", "neutral"], ["open", "neutral"], ["unassigned", "neutral"],
-  ["in_progress", "info"], ["completed", "success"], ["submitted", "success"], ["succeeded", "success"],
-  ["reopened", "warning"], ["queued", "warning"], ["running", "warning"],
+  ["in_progress", "info"], ["queued", "info"], ["running", "info"],
+  ["completed", "success"], ["submitted", "success"], ["succeeded", "success"],
+  ["reopened", "warning"],
   ["failed", "danger"], ["invalid", "danger"], ["revoked", "danger"], ["unrecognized", "neutral"],
 ])("maps_document_and_workflow_states_to_tones: %s", (status, tone) => {
   expect(statusTone(status)).toBe(tone);

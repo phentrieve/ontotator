@@ -876,9 +876,21 @@ export class ApiClient {
     return this.request<NotificationSummary>("/api/v1/me/notifications/read-all", { method: "POST", body: JSON.stringify(upTo === undefined ? {} : { up_to: upTo }) });
   }
 
-  async adminListTechnicalReports(status?: TechnicalReportStatus): Promise<TechnicalReportView[]> {
-    const query = status ? `?status=${status}` : "";
-    return this.request<TechnicalReportView[]>(`/api/v1/admin/technical-reports${query}`, { method: "GET" });
+  async adminListTechnicalReportsPage(status?: TechnicalReportStatus, options?: { limit?: number; offset?: number }): Promise<{ items: TechnicalReportView[]; total: number | null }> {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (options?.limit !== undefined) params.set("limit", String(options.limit));
+    if (options?.offset !== undefined) params.set("offset", String(options.offset));
+    const query = params.toString() ? `?${params.toString()}` : "";
+    const response = await this.requestResponse(`/api/v1/admin/technical-reports${query}`, { method: "GET" });
+    const rawTotal = response.headers.get("X-Total-Count");
+    const parsed = rawTotal !== null ? Number.parseInt(rawTotal, 10) : Number.NaN;
+    const items = (await response.json()) as TechnicalReportView[];
+    return { items, total: Number.isFinite(parsed) ? parsed : null };
+  }
+
+  async adminListTechnicalReports(status?: TechnicalReportStatus, options?: { limit?: number; offset?: number }): Promise<TechnicalReportView[]> {
+    return (await this.adminListTechnicalReportsPage(status, options)).items;
   }
 
   async adminTechnicalReportSummary(): Promise<components["schemas"]["TechnicalReportSummary"]> {

@@ -85,20 +85,25 @@ export function OntologiesPage({ onNavigate }: OntologiesPageProps): JSX.Element
   };
 
   // The Ontology tab holds the pins (issue 168) and the frozen translations (issue 254).
-  const projectLinks = (keys: string[]) => <ul className="pinned-projects">{keys.map(key => {
-    const route: Route = { name: "projectSettings", key, section: "ontology" };
-    return <li key={key}><a href={routeHref(route)} onClick={event => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault(); onNavigate(route);
-    }}>{key}</a></li>;
-  })}</ul>;
+  const KIND_LABELS: Record<string, string> = { ontology: "Ontology", translation: "Translation" };
+  const projectLinks = (keys: string[]) => {
+    const list = <ul className="pinned-projects">{keys.map(key => {
+      const route: Route = { name: "projectSettings", key, section: "ontology" };
+      return <li key={key}><a href={routeHref(route)} onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); onNavigate(route);
+      }}>{key}</a></li>;
+    })}</ul>;
+    if (keys.length <= 3) return list;
+    return <details className="users-projects"><summary>{keys.length} projects</summary>{list}</details>;
+  };
   const columns: Column<AdminOntology>[] = [
     { id: "filename", header: "File name", cell: item => item.filename, sortValue: item => item.filename },
-    { id: "kind", header: "Kind", cell: item => item.kind },
+    { id: "kind", header: "Kind", cell: item => KIND_LABELS[item.kind] ?? item.kind },
     { id: "prefix", header: "Prefix", cell: item => item.prefix },
     { id: "release", header: "Release", cell: item => item.release ?? <EmptyValue /> },
     { id: "language", header: "Language", cell: item => item.language ?? <EmptyValue /> },
-    { id: "sha", header: "SHA-256", cell: item => <><code title={item.sha256}>{item.sha256.slice(0, 12)}</code>{" "}<IconButton size="sm" label={`Copy SHA-256 for ${item.filename}`} title="Copy the full SHA-256" icon={<IconCopy />} disabled={copying !== null} onClick={() => { void copy(item); }} /></> },
+    { id: "sha", header: "SHA-256", cell: item => <span className="ontology-sha"><code title={item.sha256}>{item.sha256.slice(0, 12)}</code><IconButton size="sm" label={`Copy SHA-256 for ${item.filename}`} title="Copy the full SHA-256" icon={<IconCopy />} disabled={copying !== null} onClick={() => { void copy(item); }} /></span> },
     { id: "uploaded", header: "Uploaded at", cell: item => <time dateTime={item.uploaded_at}>{formatTime(item.uploaded_at)}</time> },
     { id: "projects", header: "Pinned by", cell: item => item.projects.length ? projectLinks(item.projects) : "Not pinned" },
     // Projects whose translations froze at first use without this file (issue 254).

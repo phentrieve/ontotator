@@ -49,9 +49,10 @@ export const ID_FORMS: readonly number[] = [Infinity, 18, 11];
  */
 export function TableCaseId({ value }: { value: string }): JSX.Element {
   const forms = ID_FORMS.map(max => middleEllipsis(value, max));
-  if (forms.every(form => form === value)) return <span className="documents-id" title={value}>{value}</span>;
+  // Only set `title` when truncation is possible, so short IDs do not shadow the parent row button's tooltip (issue 738).
+  if (forms.every(form => form === value)) return <span className="documents-id" data-case-id={value}>{value}</span>;
   const shown = [...new Set(forms)];
-  return <span className="documents-id" title={value}>{shown.map((form, index) =>
+  return <span className="documents-id" data-case-id={value} title={value}>{shown.map((form, index) =>
     <span key={form} className="documents-id-form" data-forms={forms.flatMap((other, level) => (other === form ? [level] : [])).join(" ")}
       aria-hidden={index > 0 || undefined}>{form}</span>)}</span>;
 }

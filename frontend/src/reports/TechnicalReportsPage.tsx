@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type TechnicalReportStatus, type TechnicalReportView } from "../api/client";
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { taskLabels } from "../app/labels";
@@ -50,42 +50,82 @@ export function reportText(report: TechnicalReportView): string {
     ...reportFacts(report).map(([label, value]) => `${label}: ${value}`)].join("\n");
 }
 
+const PAGE_SIZE = 200;
+
 /** Administration › Technical reports: what users reported, open or done. */
 export function TechnicalReportsPage(): JSX.Element {
   const [filter, setFilter] = useState<Filter>("open");
-  const [reports, setReports] = useState<TechnicalReportView[] | null>(null);
+  const [page, setPage] = useState<{ items: TechnicalReportView[]; total: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<unknown>();
   const [actionError, setActionError] = useState<unknown>();
   const [busy, setBusy] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Bumped by "Refresh reports"; a change of filter or refresh loads the list again.
   const [refresh, setRefresh] = useState(0);
+  const generation = useRef(0);
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setLoadError(undefined);
-    api.adminListTechnicalReports(filter === "all" ? undefined : filter).then(
-      rows => { if (active) setReports(rows); },
-      error => { if (active) setLoadError(error); },
-    ).finally(() => { if (active) setLoading(false); });
+    const epoch = ++generation.current;
+    setLoading(true); setLoadingMore(false); setLoadError(undefined);
+    const status = filter === "all" ? undefined : filter;
+    api.adminListTechnicalReportsPage(status, { limit: PAGE_SIZE, offset: 0 }).then(
+      result => {
+        if (!active || epoch !== generation.current) return;
+        setPage({ items: result.items, total: result.total ?? result.items.length });
+        // Keep the shell's open-reports badge in sync after loading and after "Refresh reports" (issue 727).
+        window.dispatchEvent(new Event(TECHNICAL_REPORTS_CHANGED));
+      },
+      error => { if (active && epoch === generation.current) setLoadError(error); },
+    ).finally(() => { if (active && epoch === generation.current) setLoading(false); });
     return () => { active = false; };
   }, [filter, refresh]);
 
+  const loadMore = async () => {
+    if (!page || loading || loadingMore) return;
+    const epoch = generation.current;
+    setLoadingMore(true); setActionError(undefined);
+    const status = filter === "all" ? undefined : filter;
+    try {
+      const next = await api.adminListTechnicalReportsPage(status, { limit: PAGE_SIZE, offset: page.items.length });
+      if (epoch !== generation.current) return;
+      setPage(current => {
+        if (!current) return { items: next.items, total: next.total ?? next.items.length };
+        const merged = [...current.items, ...next.items.filter(item => !current.items.some(seen => seen.id === item.id))];
+        const total = next.items.length < PAGE_SIZE ? merged.length : (next.total ?? Math.max(current.total, merged.length));
+        return { items: merged, total };
+      });
+    } catch (error) {
+      if (epoch === generation.current) setActionError(error);
+    } finally {
+      if (epoch === generation.current) setLoadingMore(false);
+    }
+  };
+
   const setStatus = async (report: TechnicalReportView, status: TechnicalReportStatus) => {
     if (busy !== null) return;
+    const epoch = generation.current;
     setBusy(report.id); setActionError(undefined); setNotice(null);
     try {
       const updated = await api.adminSetTechnicalReportStatus(report.id, status);
+      if (epoch !== generation.current) return;
       setNotice(status === "done" ? `${updated.reference} is marked as done.` : `${updated.reference} is open again.`);
       // The report leaves a filtered list; "All" shows it with its new status.
-      setReports(current => current && (filter === "all" ? current.map(item => item.id === updated.id ? updated : item)
-        : current.filter(item => item.id !== updated.id)));
+      setPage(current => {
+        if (!current) return current;
+        const items = filter === "all"
+          ? current.items.map(item => item.id === updated.id ? updated : item)
+          : current.items.filter(item => item.id !== updated.id);
+        const total = filter === "all" ? current.total : Math.max(items.length, current.total - 1);
+        return { items, total };
+      });
       window.dispatchEvent(new Event(TECHNICAL_REPORTS_CHANGED));
     } catch (error) {
-      setActionError(error);
+      if (epoch === generation.current) setActionError(error);
     } finally {
-      setBusy(null);
+      if (epoch === generation.current) setBusy(null);
     }
   };
 
@@ -100,6 +140,9 @@ export function TechnicalReportsPage(): JSX.Element {
     }
   };
 
+  const reports = page?.items ?? null;
+  const total = page?.total ?? null;
+  const hasMore = !!reports && total !== null && reports.length < total;
   return <div className="density-compact">
     <section className="detail-section">
       <h1>Technical reports</h1>
@@ -115,23 +158,29 @@ export function TechnicalReportsPage(): JSX.Element {
       {actionError !== undefined && <ErrorNotice error={actionError} />}
       {notice && <InlineMessage tone="success">{notice}</InlineMessage>}
       {reports && reports.length === 0 && <EmptyState title={filter === "open" ? "No open reports." : filter === "done" ? "No reports marked as done." : "No reports yet."} />}
-      {reports && reports.length > 0 && <ul className="technical-report-list" aria-label="Technical reports">
-        {reports.map(report => <li key={report.id}>
-          <article className="technical-report-card" aria-labelledby={`technical-report-${report.id}`}>
-            <h2 id={`technical-report-${report.id}`}>{`${report.reference} · ${STATUS_LABEL[report.status]}`}</h2>
-            <p className="technical-report-description">{report.description}</p>
-            <dl className="technical-report-facts">{reportFacts(report).map(([label, value]) => <div key={label}>
-              <dt>{label}</dt><dd>{value}</dd>
-            </div>)}</dl>
-            <Toolbar label={`Actions for ${report.reference}`}>
-              {report.status === "open"
-                ? <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => { void setStatus(report, "done"); }}>Mark as done</Button>
-                : <Button size="sm" disabled={busy !== null} onClick={() => { void setStatus(report, "open"); }}>Reopen</Button>}
-              <Button size="sm" onClick={() => { void copy(report); }}>Copy report</Button>
-            </Toolbar>
-          </article>
-        </li>)}
-      </ul>}
+      {reports && reports.length > 0 && <>
+        <ul className="technical-report-list" aria-label="Technical reports">
+          {reports.map(report => <li key={report.id}>
+            <article className="technical-report-card" aria-labelledby={`technical-report-${report.id}`}>
+              <h2 id={`technical-report-${report.id}`}>{`${report.reference} · ${STATUS_LABEL[report.status]}`}</h2>
+              <p className="technical-report-description">{report.description}</p>
+              <dl className="technical-report-facts">{reportFacts(report).map(([label, value]) => <div key={label}>
+                <dt>{label}</dt><dd>{value}</dd>
+              </div>)}</dl>
+              <Toolbar label={`Actions for ${report.reference}`}>
+                {report.status === "open"
+                  ? <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => { void setStatus(report, "done"); }}>Mark as done</Button>
+                  : <Button size="sm" disabled={busy !== null} onClick={() => { void setStatus(report, "open"); }}>Reopen</Button>}
+                <Button size="sm" onClick={() => { void copy(report); }}>Copy report</Button>
+              </Toolbar>
+            </article>
+          </li>)}
+        </ul>
+        {hasMore && <div className="data-table-more">
+          <span>The first {reports.length} of {total} reports are shown.</span>{" "}
+          <Button size="sm" loading={loadingMore} disabled={loading} onClick={() => { void loadMore(); }}>Load more</Button>
+        </div>}
+      </>}
     </section>
   </div>;
 }

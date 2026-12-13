@@ -277,7 +277,7 @@ it("admin edits nullable qualification and sets it on new-user creation (#198)",
   const form = within(screen.getByRole("form", { name: "Edit user" }));
   const field = form.getByLabelText("Qualification");
   expect((field as HTMLInputElement).maxLength).toBe(200);
-  fireEvent.change(field, { target: { value: "" } }); fireEvent.click(form.getByRole("button", { name: "Save changes" }));
+  fireEvent.change(field, { target: { value: "" } }); fireEvent.click(within(screen.getByRole("dialog", { name: "Edit reader" })).getByRole("button", { name: "Save changes" }));
   await waitFor(() => expect(api.adminUpdateUser).toHaveBeenCalledWith("reader", { qualification: null }));
   await waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
   vi.spyOn(api, "adminCreateUser").mockResolvedValue({ user: { ...user, username: "carol", qualification: "MD" }, code: "code", expires_at: "2026-11-01T00:00:00Z" });

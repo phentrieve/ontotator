@@ -48,6 +48,19 @@ it("blocks empty exports and offers Check again instead of a link back", async (
   expect(screen.getByRole("button", { name: "Check again" })).toBeDefined();
 });
 
+it("hides the acknowledgement checkbox when zero final results are selected even with omissions", async () => {
+  vi.spyOn(api, "finalExportPreflight").mockResolvedValue({
+    ...preflight,
+    selections: [],
+    warnings: [{ ...preflight.warnings[0], code: "MISSING_FINAL_SELECTION", reason: "No final result selected." }],
+    omissions: [{ case_id: "case", language: "en" }],
+  });
+  render(<FinalExportPanel projectKey="p" username="lead" />);
+  await screen.findByText("No final results are selected yet. Accept submitted results in Documents to include them.");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.getByRole("button", { name: "Create final export" }).getAttribute("aria-disabled")).toBe("true");
+});
+
 const primaries = () => document.querySelectorAll('section[aria-labelledby="final-export-heading"] .btn-primary');
 const job = (status: string) => ({ id: 8, kind: "final_t1_export", status, result: null, error: null, created_at: "2026-10-18T12:00:00Z", finished_at: null });
 

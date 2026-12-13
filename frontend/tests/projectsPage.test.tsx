@@ -43,16 +43,16 @@ it("lists every project with roles, decisions, open tasks and actions", async ()
   expect(roles1.textContent).toBe("Lead, Annotator");
   expect(decision1.textContent).toContain("4 documents need your decision");
   expect(open1.textContent).toBe("1");
-  expect(within(action1 as HTMLElement).getByRole("link", { name: "Open" }).getAttribute("href")).toBe("#/projects/p1/documents");
-  expect(within(action1 as HTMLElement).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("#/projects/p1/settings");
+  expect(within(action1 as HTMLElement).getByRole("link", { name: "Open Project p1" }).getAttribute("href")).toBe("#/projects/p1/documents");
+  expect(within(action1 as HTMLElement).getByRole("link", { name: "Settings of Project p1" }).getAttribute("href")).toBe("#/projects/p1/settings");
 
   const p2 = rowOf("Project p2");
   expect(p2.getAttribute("aria-current")).toBe("true");
   expect(cells(p2)[0].textContent).toContain("Current");
   expect(cells(p2)[2].textContent).toBe("–");
   expect(cells(p2)[3].textContent).toBe("2");
-  expect(within(cells(p2)[4] as HTMLElement).getByRole("link", { name: "Open" }).getAttribute("href")).toBe("#/?project=p2");
-  expect(within(cells(p2)[4] as HTMLElement).queryByRole("link", { name: "Settings" })).toBeNull();
+  expect(within(cells(p2)[4] as HTMLElement).getByRole("link", { name: "Open Project p2" }).getAttribute("href")).toBe("#/?project=p2");
+  expect(within(cells(p2)[4] as HTMLElement).queryByRole("link", { name: /^Settings/ })).toBeNull();
   expect(rowOf("Project p1").hasAttribute("aria-current")).toBe(false);
 
   // A failed summary shows "–"; the key line is hidden when it equals the name.
@@ -64,14 +64,14 @@ it("lists every project with roles, decisions, open tasks and actions", async ()
   expect(vi.mocked(api.documentsSummary).mock.calls.map(call => call[0]).sort()).toEqual(["p1", "p3"]);
   expect(api.listMyTasks).toHaveBeenCalledTimes(1);
 
-  fireEvent.click(within(action1 as HTMLElement).getByRole("link", { name: "Open" }));
+  fireEvent.click(within(action1 as HTMLElement).getByRole("link", { name: "Open Project p1" }));
   expect(onNavigate).toHaveBeenCalledWith({ name: "projectDocuments", key: "p1" });
 });
 
 it("keeps browser behaviour for modified clicks", () => {
   const onNavigate = vi.fn();
   render(<ProjectsPage projects={projects} onNavigate={onNavigate} />);
-  const link = within(cells(rowOf("Project p2"))[4] as HTMLElement).getByRole("link", { name: "Open" });
+  const link = within(cells(rowOf("Project p2"))[4] as HTMLElement).getByRole("link", { name: "Open Project p2" });
   let prevented: boolean | undefined;
   document.addEventListener("click", event => { prevented = event.defaultPrevented; event.preventDefault(); }, { once: true });
   fireEvent.click(link, { ctrlKey: true });

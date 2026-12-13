@@ -126,9 +126,9 @@ export function UploadWorkPlan({ workPlan, ruleOn = true, canAccept = false, kin
         const conditional = language.key === SOURCE && !languageChoices[SOURCE] && language.source_rule === "if_no_translation" && language.annotate;
         return <tr key={language.key}>
           <th scope="row">{languageLabel(language)} ({language.rows})</th>
-          <td className="work-plan-count">{language.versions}</td>
-          <td>{language.key === SOURCE ? <span className="work-plan-none">–</span> : <PlanChip kind="review" pressed={!!flags.review} name={`Translation review, ${name}`} busy={disabled} onToggle={() => toggleLanguage(language, "review")} />}</td>
-          <td><PlanChip kind="annotate" pressed={flags.annotate} name={`Annotate, ${name}`} busy={disabled} onToggle={() => toggleLanguage(language, "annotate")} />{conditional && <span className="work-plan-note"> only cases without a translation</span>}</td>
+          <td className="work-plan-count" data-label={kind === "text" ? "Versions in upload" : "Versions in bundle"}>{language.versions}</td>
+          <td data-label="Translation review">{language.key === SOURCE ? <span className="work-plan-none">–</span> : <PlanChip kind="review" pressed={!!flags.review} name={`Translation review, ${name}`} busy={disabled} onToggle={() => toggleLanguage(language, "review")} />}</td>
+          <td data-label="Annotate"><PlanChip kind="annotate" pressed={flags.annotate} name={`Annotate, ${name}`} busy={disabled} onToggle={() => toggleLanguage(language, "annotate")} />{conditional && <span className="work-plan-note"> only cases without a translation</span>}</td>
         </tr>;
       })}</tbody>
     </table></div>
@@ -153,8 +153,8 @@ export function UploadWorkPlan({ workPlan, ruleOn = true, canAccept = false, kin
           const flags = caseFlags(item);
           return <tr key={rowKey(item)}>
             <th scope="row">{label}</th>
-            <td>{item.review === null ? <span className="work-plan-none">–</span> : <PlanChip kind="review" pressed={!!flags.review} name={`Translation review, ${label}`} busy={disabled} onToggle={() => toggleCase(item, "review")} />}</td>
-            <td><PlanChip kind="annotate" pressed={flags.annotate} name={`Annotate, ${label}`} busy={disabled} onToggle={() => toggleCase(item, "annotate")} /></td>
+            <td data-label="Translation review">{item.review === null ? <span className="work-plan-none">–</span> : <PlanChip kind="review" pressed={!!flags.review} name={`Translation review, ${label}`} busy={disabled} onToggle={() => toggleCase(item, "review")} />}</td>
+            <td data-label="Annotate"><PlanChip kind="annotate" pressed={flags.annotate} name={`Annotate, ${label}`} busy={disabled} onToggle={() => toggleCase(item, "annotate")} /></td>
           </tr>;
         })}</tbody>
       </table></div>}

@@ -209,7 +209,7 @@ def test_an_admin_lists_closes_and_reopens_a_report(app):
     assert item["reporter_username"] == "alice"
     assert item["reporter"]["pseudonym"]
     assert item["crash_message"] == "Cannot read x"
-    assert admin.get(f"{ADMIN}/summary").json() == {"open": 1}
+    assert admin.get(f"{ADMIN}/summary").json() == {"open": 1, "done": 0, "total": 1}
 
     closed = admin.post(f"{ADMIN}/{receipt['id']}/status", json={"status": "done"})
     assert closed.status_code == 200, closed.text
@@ -217,7 +217,7 @@ def test_an_admin_lists_closes_and_reopens_a_report(app):
     assert closed.json()["closed_by"] == "root"
     assert admin.get(f"{ADMIN}?status=open").json() == []
     assert len(admin.get(f"{ADMIN}?status=done").json()) == 1
-    assert admin.get(f"{ADMIN}/summary").json() == {"open": 0}
+    assert admin.get(f"{ADMIN}/summary").json() == {"open": 0, "done": 1, "total": 1}
     # The same status again changes nothing and audits nothing.
     admin.post(f"{ADMIN}/{receipt['id']}/status", json={"status": "done"})
 
@@ -229,6 +229,29 @@ def test_an_admin_lists_closes_and_reopens_a_report(app):
         "technical_report.close",
         "technical_report.reopen",
     ]
+
+
+def test_admin_list_pages_and_reports_total_count(app):
+    alice = logged_in(app, "alice")
+    created = [alice.post(URL, json=_body(f"req-{i}")).json() for i in range(3)]
+    admin = logged_in(app, "root", system_admin=True)
+    admin.post(f"{ADMIN}/{created[0]['id']}/status", json={"status": "done"})
+
+    assert admin.get(f"{ADMIN}/summary").json() == {"open": 2, "done": 1, "total": 3}
+
+    page1 = admin.get(f"{ADMIN}?limit=2&offset=0")
+    assert page1.status_code == 200
+    assert page1.headers["X-Total-Count"] == "3"
+    assert len(page1.json()) == 2
+
+    page2 = admin.get(f"{ADMIN}?limit=2&offset=2")
+    assert page2.status_code == 200
+    assert page2.headers["X-Total-Count"] == "3"
+    assert len(page2.json()) == 1
+
+    open_only = admin.get(f"{ADMIN}?status=open&limit=1")
+    assert open_only.headers["X-Total-Count"] == "2"
+    assert len(open_only.json()) == 1
 
 
 @pytest.fixture

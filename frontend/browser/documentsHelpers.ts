@@ -87,7 +87,7 @@ export const rowBox = (page: Page, caseId: string, language: string): Locator =>
 
 /** The "+n" marker of a case's rows (its texts not in plan, hidden while the switch is off): the visible "+n". */
 export const moreMarker = (page: Page, caseId: string): Locator =>
-  documentsTable(page).locator("th[scope=row]").filter({ has: page.locator(`.documents-id[title="${caseId}"]`) })
+  documentsTable(page).locator("th[scope=row]").filter({ has: page.locator(`.documents-id[data-case-id="${caseId}"]`) })
     .locator(".documents-more > [aria-hidden='true']").first();
 
 /** The toolbar switch "Show texts not in plan (N)". */

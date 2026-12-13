@@ -704,11 +704,11 @@ function AssignWorkEditor(props: AssignWorkDialogProps): JSX.Element {
           {names.length > NAMED_TEXTS && <Button size="sm" aria-expanded={allTexts} onClick={() => setAllTexts(value => !value)}>{allTexts ? "Show fewer" : "Show all"}</Button>}</p>;
       })()}
       {multi && props.mode === "cases" && shown && !blocked && <p id={limitId} className="assign-muted">{`Tick everyone who should annotate these texts. Each ticked person gets every selected ${language} text that still has a free place.`}</p>}
-      {/* The words in their own element: "Change…" beside them is not part of the hint's text. */}
-      {multi && shown && <p className="assign-limit-hint"><span id={limitReachedId}>{rowMulti
+      {/* The words in their own element: "Change…" and its popover sit outside <p> so heading/dialog nesting is valid HTML (issue 738). */}
+      {multi && shown && <div className="assign-limit-hint"><span id={limitReachedId} className="assign-limit-hint-text">{rowMulti
         ? blocked ?? [`${assignedCount} assigned`, picked > 0 && `${picked} selected`,
           picked >= limit ? "limit reached" : `${limit - picked} more possible (limit ${shown.per_text})`].filter(Boolean).join(" · ")
-        : blocked ?? (limitsDiffer ? `Up to ${perTextCap} per text; limits differ (${Math.min(...targetLimits)} to ${perTextCap})` : `Up to ${shown.per_text} per text`)}</span>{limitInfo}</p>}
+        : blocked ?? (limitsDiffer ? `Up to ${perTextCap} per text; limits differ (${Math.min(...targetLimits)} to ${perTextCap})` : `Up to ${shown.per_text} per text`)}</span>{limitInfo}</div>}
       {limitSaved && <p className="assign-muted" role="status">{limitSaved}</p>}
 
       {unreviewedText && <Checkbox id={`${id}-unreviewed`} label="Annotate before the translation review is accepted"

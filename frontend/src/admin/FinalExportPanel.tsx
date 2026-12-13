@@ -249,7 +249,8 @@ function FinalExportContent({ projectKey }: { projectKey: string }): JSX.Element
   </section>;
 }
 
-/** Open decisions and left-out texts both need the lead's explicit, counted confirmation (issue 194). */
+/** Open decisions and left-out texts both need the lead's explicit, counted confirmation (issue 194, issue 727). */
 function needsAck(state: FinalPreflight): boolean {
+  if (state.selections.length === 0) return false;
   return state.omissions.length > 0 || state.warnings.some(warning => warning.code !== LEFT_OUT);
 }

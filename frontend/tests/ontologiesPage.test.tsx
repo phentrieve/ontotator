@@ -23,7 +23,7 @@ describe("ontology administration page", () => {
     const navigate = vi.fn(); render(<OntologiesPage onNavigate={navigate} />);
     await screen.findByText("mondo.json");
     const table = screen.getByRole("table", { name: "Ontology files" });
-    expect(within(table).getByText("translation")).toBeTruthy();
+    expect(within(table).getByText("Translation")).toBeTruthy();
     expect(within(table).getByText("2026-09-01")).toBeTruthy();
     expect(within(table).getByText("de")).toBeTruthy();
     expect(within(table).getByText("a".repeat(12)).getAttribute("title")).toBe(ontology.sha256);
