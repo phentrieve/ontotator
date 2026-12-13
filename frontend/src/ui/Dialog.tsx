@@ -74,13 +74,23 @@ function restoreFocusAfterCommit(candidates: FocusCandidate[]): void {
 /** Elements currently kept `inert` by open Dialogs (never includes page-owned `inert` attributes). */
 const managedInert = new Set<Element>();
 
-/** Collects every sibling of `element` and its ancestors up to `document.body`. */
+/** Marks `node` inert unless it is or contains a `.ui-toast-region`, in which case its other subtrees are marked. */
+function collectOutside(node: Element, outside: Set<Element>): void {
+  if (["SCRIPT", "STYLE", "TEMPLATE"].includes(node.tagName) || node.classList.contains("ui-toast-region")) return;
+  if (node.querySelector(".ui-toast-region")) {
+    for (const child of Array.from(node.children)) collectOutside(child, outside);
+    return;
+  }
+  outside.add(node);
+}
+
+/** Collects every sibling of `element` and its ancestors up to `document.body`, keeping `.ui-toast-region` interactive. */
 function outsideElements(element: HTMLElement): Set<Element> {
   const outside = new Set<Element>();
   for (let node: Element = element; node.parentElement && node !== document.body; node = node.parentElement) {
     for (const sibling of Array.from(node.parentElement.children)) {
-      if (sibling === node || ["SCRIPT", "STYLE", "TEMPLATE"].includes(sibling.tagName)) continue;
-      outside.add(sibling);
+      if (sibling === node) continue;
+      collectOutside(sibling, outside);
     }
   }
   return outside;
@@ -137,7 +147,7 @@ export function Dialog({ open, title, heading, onClose, closeOnBackdrop = false,
     };
     focusInside();
     const containFocus = (event: FocusEvent) => {
-      if (isActive(element) && !element.contains(event.target as Node)) focusInside();
+      if (isActive(element) && !element.contains(event.target as Node) && !(event.target instanceof Element && event.target.closest(".ui-toast-region"))) focusInside();
     };
     document.addEventListener("focusin", containFocus);
     return () => {
