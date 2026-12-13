@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-13
+
+### Added
+
+- **Technical reports paging & counts (#752):** `GET /api/v1/admin/technical-reports/summary` now returns `done` and `total` counts alongside `open`; `GET /api/v1/admin/technical-reports` returns an `X-Total-Count` header; Administration › Technical reports shows `"The first N of M reports are shown."` with race-safe **Load more** pagination.
+- **Password visibility toggle & form controls (#748):** password fields on Login and Profile now offer an accessible **Show** / **Hide** toggle; New project adds a **Cancel** action back to Projects.
+
+### Fixed
+
+- **Mobile & 320 px reflow across admin, documents, export & stage path (#725, #737):** added responsive mobile cards for Administration › Users, `min-width: 0` container fixes and horizontal scroll wrapper for Export Research, vertical stacking for `.stage-path` below 380 px, mobile `data-label` columns on `UploadWorkPlan`, and `DistributionDialog` **Confirm** in the dialog footer.
+- **Documents cockpit, admin tables, ontologies & export preflight (#727, #730, #738, #745):** hid the final-export acknowledgement checkbox when 0 final results are selected; added scroll clearance on Settings sections and live nav-badge sync on Technical reports; collapsed >3 pinned/unfrozen projects behind `<details>` on Ontologies with one-line SHA-256 and human-readable kind labels; added menu separators, fixed `AssignWorkDialog` HTML nesting, and removed redundant tooltips on short case IDs; moved `Edit user` actions to the dialog footer, added pseudonym filtering, unified em-dash empty markers, aligned queued/running status tones, and added step-specific labels to Practice Help links.
+- **Auth, shell, workspace & settings polish (#748, #749, #750):** added React keys to prevent button variant transition flashes on Login and Technical report dialogs; marked **"What happened?"** required; added a desktop **Notifications** popover heading, serif `NotFound` heading, `ReasonButton` and improved code wrapping in `CodeOnceDialog`, and equal-name deduplication in `personLabel`; distinguished the `Patient` chip on selected rows and consolidation results, showed only the **Paused** badge on held tasks, updated modifier-only search hints, unified Consolidation quiet header actions, added pressed **Compare** state and right-aligned Close, extracted `wholeWordWindow` for Consolidation snippets, fixed Translation tab arrow font and empty review footnotes with `<StatusBadge>` decisions; made Documents search full-width on phones with **Clear search**, shortened Bulk pause titles (`Pause: N texts`), styled Upload preview Show/Hide as `btn-link`, aligned **Who not yet?** with **Why?**, gave Technical report cards a raised surface and `<StatusBadge>`, and removed double spacing before Settings card action buttons.
+
 ## [0.20.1] - 2026-12-13
 
 ### Fixed
@@ -844,7 +857,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 First public release.
 
-[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.20.1...HEAD
+[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/phentrieve/ontotator/compare/v0.20.1...v0.21.0
 [0.20.1]: https://github.com/phentrieve/ontotator/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/phentrieve/ontotator/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/phentrieve/ontotator/compare/v0.18.2...v0.19.0
