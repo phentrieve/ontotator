@@ -145,8 +145,8 @@ export type Route =
   | { name: "projects" }
   | { name: "projectSettings"; key: string; section?: SettingsSection }
   | ({ name: "projectDocuments"; key: string } & ProjectDocumentsQuery)
-  /** `show` / `compare_show`: layer keys of the text view (`isLayerKey`); unknown values are dropped. */
-  | { name: "projectCase"; key: string; caseId: string; variant?: string; annotations?: string; compare?: string; show?: string; compare_show?: string; documents?: ProjectDocumentsQuery }
+  /** `show` / `compare_show`: layer keys of the text view (`isLayerKey`); unknown values are dropped. `task`: the task the reader came from. */
+  | { name: "projectCase"; key: string; caseId: string; variant?: string; annotations?: string; compare?: string; show?: string; compare_show?: string; task?: number; documents?: ProjectDocumentsQuery }
   | { name: "projectProgress"; key: string }
   | { name: "projectExport"; key: string }
   /** The lead's list of translation reviews (issue 483); filters, order and page live in the address. */
@@ -230,7 +230,7 @@ export function parseRoute(hash: string): Route {
     }
     const caseRoute = /^#\/projects\/([^/]+)\/cases\/([^/]+)$/.exec(path);
     if (caseRoute) {
-      const optional: { variant?: string; annotations?: string; compare?: string; show?: string; compare_show?: string } = {};
+      const optional: { variant?: string; annotations?: string; compare?: string; show?: string; compare_show?: string; task?: number } = {};
       for (const field of ["variant", "annotations", "compare"] as const) {
         const value = params.get(field);
         if (value !== null) optional[field] = value;
@@ -239,6 +239,9 @@ export function parseRoute(hash: string): Route {
         const value = params.get(field);
         if (value !== null && isLayerKey(value)) optional[field] = value;
       }
+      const rawTask = params.get("task");
+      const task = rawTask && /^[1-9]\d*$/.test(rawTask) ? Number(rawTask) : NaN;
+      if (Number.isSafeInteger(task)) optional.task = task;
       const documents = readDocumentsQuery(params, "documents_");
       return { name: "projectCase", key: decodeURIComponent(caseRoute[1]), caseId: decodeURIComponent(caseRoute[2]), ...optional,
         ...(Object.keys(documents).length ? { documents } : {}) };
@@ -315,6 +318,7 @@ export function routeHref(route: Route): string {
       return `#/projects/${encodeURIComponent(route.key)}/documents${querySuffix(documentsEntries(route))}`;
     case "projectCase": return `#/projects/${encodeURIComponent(route.key)}/cases/${encodeURIComponent(route.caseId)}${querySuffix([
       ["variant", route.variant], ["annotations", route.annotations], ["compare", route.compare], ["show", route.show], ["compare_show", route.compare_show],
+      ["task", route.task !== undefined && Number.isSafeInteger(route.task) && route.task > 0 ? String(route.task) : undefined],
       ...documentsEntries(route.documents, "documents_"),
     ])}`;
     case "projectProgress": return `#/projects/${encodeURIComponent(route.key)}/progress`;

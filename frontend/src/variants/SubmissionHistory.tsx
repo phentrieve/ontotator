@@ -17,6 +17,8 @@ export interface SubmissionHistoryProps {
   onNavigate: (route: Route) => void;
   /** Documents query kept on the View links (back link of the case viewer). */
   documents?: ProjectDocumentsQuery;
+  /** Originating task kept on the View links so "Back to task" survives opening a historical submission. */
+  backToTask?: number;
 }
 
 /** Issue 470: a consolidator who is not the lead also sees the submissions they consolidate, which the viewer does not open for them. */
@@ -74,7 +76,7 @@ async function loadOwn(projectKey: string, documentId: string, version: number):
  * selection or consolidation actions. View opens a submission in the viewer.
  * Identity keys discard protected data immediately on account, document or role replacement.
  */
-export function SubmissionHistory({ projectKey, caseId, documentId, language, version, username, canManage, onNavigate, documents }: SubmissionHistoryProps): JSX.Element {
+export function SubmissionHistory({ projectKey, caseId, documentId, language, version, username, canManage, onNavigate, documents, backToTask }: SubmissionHistoryProps): JSX.Element {
   const identity = JSON.stringify([projectKey, caseId, documentId, language, version, username, canManage]);
   const [opened, setOpened] = useState<string | null>(null);
   const open = opened === identity;
@@ -94,7 +96,9 @@ export function SubmissionHistory({ projectKey, caseId, documentId, language, ve
   // Issue 470: a non-lead opens only their own submissions in the viewer; another person's row is text, not a link.
   const viewRoute = (row: RowSubmissionView): Route | null => !canManage && !row.is_me ? null : {
     name: 'projectCase', key: projectKey, caseId, variant: row.document_id,
-    annotations: refKey({ kind: canManage ? 'submission' : 'own', id: row.submission_id }), ...(documents ? { documents } : {}),
+    annotations: refKey({ kind: canManage ? 'submission' : 'own', id: row.submission_id }),
+    ...(backToTask !== undefined ? { task: backToTask } : {}),
+    ...(documents ? { documents } : {}),
   };
   const others = !canManage && !!current?.data?.rows.some(row => !row.is_me);
   const close = () => setOpened(null);

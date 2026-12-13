@@ -1053,7 +1053,7 @@ const CaseScreenBody: React.FC<CaseScreenProps> = ({
   const navigateVariant = (documentId: string) => {
     if (versionBusy || !versions || !versionContext || !versions.detail.variants.some(row => row.document_id === documentId)) return;
     // App's history journal invokes the registered leaveCase guard exactly once.
-    versionContext.onNavigate({ name: "projectCase", key: view.key.project_key, caseId: versions.detail.case_id, variant: documentId });
+    versionContext.onNavigate({ name: "projectCase", key: view.key.project_key, caseId: versions.detail.case_id, variant: documentId, task: versionContext.assignmentId });
   };
 
   /** Resolve a revision conflict by reloading the case from the server. */

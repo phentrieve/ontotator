@@ -81,7 +81,9 @@ it('navigates exact sibling identities through the existing outer route guard ca
   const onNavigate = vi.fn();
   render(<CaseScreen view={workspaceFixture('target').view} workspaceId="ws" onClose={vi.fn()} versionContext={{ ...context, onNavigate }} />);
   fireEvent.change(await screen.findByLabelText('Text version'), { target: { value: 'other-run' } });
-  expect(onNavigate).toHaveBeenCalledWith({ name: 'projectCase', key: 'pkg', caseId: caseDetail.case_id, variant: 'other-run' });
+  expect(onNavigate).toHaveBeenCalledWith({ name: 'projectCase', key: 'pkg', caseId: caseDetail.case_id, variant: 'other-run', task: 1 });
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'en' } });
+  expect(onNavigate).toHaveBeenLastCalledWith({ name: 'projectCase', key: 'pkg', caseId: caseDetail.case_id, variant: 'source', task: 1 });
 });
 it('refuses history display after a rejected save even when the command queue became empty', async () => {
   vi.spyOn(api, 'applyCommand').mockRejectedValue(new ApiError(422, 'Invalid change', 'INVALID_COMMAND'));

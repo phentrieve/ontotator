@@ -5,6 +5,7 @@ import { nextOpenTask } from "../app/caseOrder";
 import { MY_TASKS, routeHref, type Route, type RouteLeaveGuard } from "../app/router";
 import { isNotAvailable, NotFound, TASK_UNAVAILABLE, TASK_UNAVAILABLE_REASON } from "../app/NotFound";
 import { Button, Checkbox, ConfirmDialog, Dialog, IconButton, IconChevronLeft, IconChevronRight, IconRetry, InlineMessage, Kbd, MenuButton, StatusBadge, useMediaQuery, type StatusTone } from "../ui";
+import { onSpaceActivate } from "../ui/spaceActivates";
 import { SidebarResizer } from "../editor/SidebarResizer";
 import { useSidebarWidth, type SidebarLimits } from "../editor/sidebarWidth";
 import { PausedNotice } from "../editor/PausedNotice";
@@ -241,6 +242,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
   const [submitted, setSubmitted] = useState<TranslationReviewRecord | null>(null);
   const [createdVersion, setCreatedVersion] = useState<number | null>(null);
   const [nextTask, setNextTask] = useState<NextTask | null>(null), [nextTaskLoad, setNextTaskLoad] = useState(0);
+  const [relatedAnnotation, setRelatedAnnotation] = useState<TaskSummary | null>(null);
   const nextTaskButton = useRef<HTMLButtonElement | null>(null);
   const [serverIssues, setServerIssues] = useState<string[]>([]);
   const [showChanges, setShowChanges] = useState(false), [confirming, setConfirming] = useState(false);
@@ -773,6 +775,31 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
     }, failure => { if (active && !handOver()) setNextTask({ kind: "error", error: failure }); });
     return () => { active = false; };
   }, [submitted, busy, nextTaskLoad, props.assignmentId, projectKey, leadCorrection, label]);
+  const submittedRecord = immutableReadOnly ? workspace.submitted_record : null;
+  useEffect(() => {
+    setRelatedAnnotation(null);
+    if (!submittedRecord || leadCorrection) return;
+    let active = true;
+    api.listMyTasks().then(tasks => {
+      if (!active) return;
+      const matches = tasks.filter(task =>
+        task.project_key === projectKey
+        && task.task === "annotate"
+        && !task.waiting_for_translation_review
+        && !task.waiting_for_lead
+        && (
+          (workspace.variant.case_id && task.case_id === workspace.variant.case_id && task.language === workspace.variant.language)
+          || task.document_id === (submittedRecord.created_variant_id ?? workspace.variant.document_id)
+        ),
+      );
+      const best = matches.find(task => task.status !== "submitted" && !task.held)
+        ?? matches.find(task => task.status !== "submitted")
+        ?? matches[0]
+        ?? null;
+      setRelatedAnnotation(best);
+    }, () => { /* A failed task list simply omits the shortcut link. */ });
+    return () => { active = false; };
+  }, [submittedRecord, leadCorrection, projectKey, workspace.variant.case_id, workspace.variant.language, workspace.variant.document_id]);
   const nextTaskId = nextTask?.kind === "ready" ? nextTask.next?.assignment_id : undefined;
   useEffect(() => { if (nextTaskId !== undefined) nextTaskButton.current?.focus({ preventScroll: true }); }, [nextTaskId]);
   // Issue 610: a refused save that is being merged reads as saving; only a change that needs the reviewer is a conflict.
@@ -1114,7 +1141,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
     if (!Number.isNaN(valueTime) && !Number.isNaN(recordTime) && valueTime !== recordTime) return valueTime < recordTime;
     return value.id < record.id;
   });
-  const navigateLink = (route: Route, label: ReactNode, className?: string) => <a className={className} href={routeHref(route)} onClick={event => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); props.onNavigate(route); }}>{label}</a>;
+  const navigateLink = (route: Route, label: ReactNode, className?: string) => <a className={className} href={routeHref(route)} onKeyDown={onSpaceActivate} onClick={event => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); props.onNavigate(route); }}>{label}</a>;
   const paneNames: Record<string, string> = { source: "Source", target: "Translation", comparison: "Comparison" };
   const reasonShown = submitBlocker !== null || issues.length > 0;
   /** An accepting review would leave a source update open: the confirmation says so and leads to it. */
@@ -1162,6 +1189,11 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
         </details>
       </div>
       <div className="translation-review-tools">
+        {!submitted && relatedAnnotation && navigateLink(
+          { name: "task", assignmentId: relatedAnnotation.assignment_id },
+          "Open my annotation task",
+          relatedAnnotation.status === "submitted" ? "btn btn-secondary btn-sm" : "btn btn-primary btn-sm",
+        )}
         {!readOnly && props.headerTimer}
         {props.guidelineActions}
         {!leadCorrection && !readOnly && <Button size="sm" className="ask-lead-entry" onMouseDown={event => event.preventDefault()}

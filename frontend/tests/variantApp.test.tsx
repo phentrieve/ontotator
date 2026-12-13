@@ -102,3 +102,22 @@ it('opens only the actual supported assignment from the viewer through the real 
   expect(api.openAssignment).toHaveBeenCalledOnce();
   expect(api.openAssignment).toHaveBeenCalledWith(7);
 });
+
+it('returns to the annotation task via Back to task after switching language in Versions', async () => {
+  const response = workspaceFixture('target');
+  window.history.replaceState(null, '', '#/tasks/17');
+  vi.mocked(api.listProjects).mockResolvedValue([{ project_key: 'pkg', roles: ['adjudicator', 'annotator'], can_manage: false } as any]);
+  vi.spyOn(api, 'openAssignment').mockResolvedValue(assigned(response, 17));
+  vi.spyOn(api, 'getAssignmentMetadata').mockResolvedValue(assigned(response, 17).assignment);
+  vi.mocked(api.listMyTasks).mockResolvedValue([taskOf(response.view, 17)]);
+  vi.spyOn(api, 'getVariantText').mockImplementation(async (_project, doc) => ({ document_id: doc, text: `Text of ${doc}`, text_sha256: 'text' }));
+  render(<App user={testUser('alice')} />);
+  fireEvent.change(await screen.findByLabelText('Language'), { target: { value: 'en' } });
+  await screen.findByText('Text of source');
+  expect(window.location.hash).toBe(routeHref({ name: 'projectCase', key: 'pkg', caseId: caseDetail.case_id, variant: 'source', task: 17 }));
+  const back = screen.getByRole('link', { name: 'Back to task' });
+  expect(back.getAttribute('href')).toBe('#/tasks/17');
+  fireEvent.click(back);
+  await screen.findByTestId('annotator-identity');
+  expect(window.location.hash).toBe('#/tasks/17');
+});

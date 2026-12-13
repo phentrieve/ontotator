@@ -357,7 +357,7 @@ export function App({ user: givenUser, onLogout }: AppProps): JSX.Element {
         : <DocumentsPage projectKey={route.key} currentUser={user} canManage={!!currentProject?.can_manage} canOverrideTranslationStatus={canOverrideTranslationStatus} query={route} onNavigate={go} />;
       break;
     }
-    case "projectCase": content = <CaseViewer projectKey={route.key} caseId={route.caseId} variant={route.variant} show={route.show} annotations={route.annotations} compare={route.compare} compareShow={route.compare_show} documents={route.documents} username={user.username} onNavigate={go} />; break;
+    case "projectCase": content = <CaseViewer projectKey={route.key} caseId={route.caseId} variant={route.variant} show={route.show} annotations={route.annotations} compare={route.compare} compareShow={route.compare_show} backToTask={route.task} documents={route.documents} username={user.username} onNavigate={go} />; break;
     case "projectProgress": content = <ProgressPage projectKey={route.key} onNavigate={go} />; break;
     case "projectTranslationReviews": content = <TranslationReviewsPage projectKey={route.key} query={route} onNavigate={go} />; break;
     // Issue 590: lead only, like the other lead pages; the asker reads their questions and answers in their task.
