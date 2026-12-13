@@ -7,7 +7,7 @@ import { formatTime } from "../app/submissionLabels";
 import { reporterName } from "../problems/labels";
 import { ownPauseActive } from "../problems/ReporterReportCard";
 import { DiffView } from "../translation/DiffView";
-import { Button, EmptyState, InlineMessage } from "../ui";
+import { Button, EmptyState, InlineMessage, StatusBadge } from "../ui";
 import { tabId, Tabs } from "../ui/Tabs";
 import { AnswerQuestionDialog } from "./AnswerQuestionDialog";
 import { ANSWER_LABEL, ANSWERED_TOOK, openCount, QUESTIONS_PAGE_TITLE, resumedNote, taskNoun, TOOK_AT_ANSWER } from "./labels";
@@ -37,11 +37,16 @@ function LeadQuestion({ question, projectKey, target, onAnswer, onNavigate }: {
   }, [target]);
   return <li ref={item} className={`lead-question${open ? " lead-question--open" : ""}${target ? " lead-question--target" : ""}`}
     {...(target ? { tabIndex: -1, "aria-current": true } : {})}>
-    <p className="lead-question-meta">{`${reporterName(question)} · ${taskNoun(question.task)} of ${textLabel(question)} · ${formatTime(question.created_at ?? "")}`}
-      {paused && " · task paused"}{resumed && ` · ${resumedNote(resumed.reason)}`}</p>
+    <p className="lead-question-meta">
+      <span>{`${reporterName(question)} · ${taskNoun(question.task)} of ${textLabel(question)} · ${formatTime(question.created_at ?? "")}`}{resumed && ` · ${resumedNote(resumed.reason)}`}</span>
+      {paused && <StatusBadge tone="warning">Task paused</StatusBadge>}
+    </p>
     <p className="lead-question-text">{question.reason}</p>
     {question.quote && question.proposed_text
-      ? <div className="question-passage"><DiffView before={question.quote} after={question.proposed_text} label={`Proposed wording, ${textLabel(question)}`} lang={question.language} /></div>
+      ? <div className="question-passage-group">
+        <p className="lead-question-meta">Proposed wording (changes to the quoted passage)</p>
+        <div className="question-passage"><DiffView before={question.quote} after={question.proposed_text} label={`Proposed wording, ${textLabel(question)}`} lang={question.language} /></div>
+      </div>
       : question.quote && <p><span className="task-question-term">About:</span> <q>{question.quote}</q></p>}
     {question.answer != null && <p><strong>Your answer{question.answered_at ? `, ${formatTime(question.answered_at)}` : ""}:</strong> {question.answer}
       {question.took_proposed_text && ` ${TOOK_AT_ANSWER}`}</p>}
@@ -59,15 +64,20 @@ function LeadQuestion({ question, projectKey, target, onAnswer, onNavigate }: {
  * The lead's questions of a project (issue 553, prototype): open ones first, with "Answer…"; answered ones below.
  * The server lists every question to a lead and refuses nothing here; other members see only their own.
  */
-export function QuestionsPage({ projectKey, question: targetId, onNavigate }: {
+export function QuestionsPage({ projectKey, question: targetId, tab, onNavigate }: {
   projectKey: string;
   /** A question to show (from a notification, issue 557): its tab is selected and the question is marked. */
   question?: string;
+  /** Initial tab when opened from a tab link (issue 754). */
+  tab?: Segment;
   onNavigate: (route: Route) => void;
 }): JSX.Element {
   const [questions, setQuestions] = useState<ProblemReportView[] | null>(null);
   const [error, setError] = useState<unknown>(null), [reload, setReload] = useState(0);
-  const [segment, setSegment] = useState<Segment>("open");
+  const [segment, setSegment] = useState<Segment>(tab ?? "open");
+  useEffect(() => {
+    if (!targetId) setSegment(tab ?? "open");
+  }, [tab, targetId]);
   const [answering, setAnswering] = useState<ProblemReportView | null>(null), [notice, setNotice] = useState<string | null>(null);
   // Issue 619: loaded again when a notification opens another question here, on `questions-changed` (an own answer,
   // the sidebar link while this page is open) and on window focus, as "Questions (n)" in the sidebar is, so the Open
@@ -107,9 +117,16 @@ export function QuestionsPage({ projectKey, question: targetId, onNavigate }: {
   const shown = segment === "open" ? open : answered;
   return <section className="questions-page" aria-labelledby="questions-heading">
     <h1 id="questions-heading">{QUESTIONS_PAGE_TITLE}</h1>
-    <p className="field-hint">Questions people asked with Ask the lead. Their tasks stay open unless they chose to pause them.</p>
-    <Tabs label="Questions" active={segment} panelId="questions-panel" onSelect={value => setSegment(value as Segment)}
-      tabs={[{ id: "open", label: "Open", count: open.length, href: "#", emphasised: open.length > 0 }, { id: "answered", label: "Answered", count: answered.length, href: "#" }]} />
+    <p className="questions-lede">Questions people asked with Ask the lead. Their tasks stay open unless they chose to pause them.</p>
+    <Tabs label="Questions" active={segment} panelId="questions-panel" onSelect={value => {
+      const next = value as Segment;
+      setSegment(next);
+      onNavigate({ name: "projectQuestions", key: projectKey, ...(next === "answered" ? { tab: "answered" } : {}) });
+    }}
+      tabs={[
+        { id: "open", label: "Open", count: open.length, href: routeHref({ name: "projectQuestions", key: projectKey }), emphasised: open.length > 0 },
+        { id: "answered", label: "Answered", count: answered.length, href: routeHref({ name: "projectQuestions", key: projectKey, tab: "answered" }) },
+      ]} />
     <div id="questions-panel" role="tabpanel" aria-labelledby={tabId("questions-panel", segment)} className="questions-page">
     {notice && <InlineMessage tone="success" onDismiss={() => setNotice(null)}>{notice}</InlineMessage>}
     {error != null && <><ErrorNotice error={error} /><Button onClick={() => setReload(n => n + 1)}>Retry</Button></>}

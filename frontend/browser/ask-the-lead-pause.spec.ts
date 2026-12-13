@@ -157,8 +157,8 @@ test("1440 px: a pausing question pauses at once, names itself, can be resumed; 
   const first = page.getByRole("list", { name: "3 open questions" }).getByRole("listitem").filter({ hasText: QUESTION });
   // Issue 611: the first question's pause was resumed, so it shows the reason, not "task paused"; the second pauses.
   await expect(first).toContainText("· resumed: I can check the other passages meanwhile.");
-  await expect(first).not.toContainText("task paused");
-  await expect(page.getByRole("listitem").filter({ hasText: SECOND })).toContainText("· task paused");
+  await expect(first).not.toContainText(/task paused/i);
+  await expect(page.getByRole("listitem").filter({ hasText: SECOND })).toContainText("Task paused");
   await first.getByRole("button", { name: "Answer…" }).click();
   const answer = page.getByRole("dialog", { name: /^Answer Ana Weber/ });
   await answer.getByRole("textbox", { name: /Your answer/ }).fill("Yes, muscular hypotonia is meant.");

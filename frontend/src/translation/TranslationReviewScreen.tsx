@@ -44,6 +44,9 @@ import { FindBar, type FindBarHandle, type FindHit } from "./FindBar";
 import { indexCells } from "./textRanges";
 import { diffTextBounded } from "./textDiff";
 
+/** Locked split layout: enough width and height in em so 200% text scaling falls back to the scrolling page (issue 722). */
+export const TRANSLATION_SPLIT_MEDIA = "(min-width: 68.75em) and (min-height: 42em)";
+
 export interface TranslationReviewScreenProps {
   assignmentId: number; username: string; onNavigate: (route: Route) => void;
   routeLeaveRef: MutableRefObject<RouteLeaveGuard | null>;
@@ -625,8 +628,8 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
     pendingMatch.current = null;
     if (anchor) runMatch(anchor);
   }, [startsRevision]);
-  /** At least 1100 px: decision in a pinned rail; narrower: decision follows the texts and a bar pins Submit. */
-  const wide = useMediaQuery("(min-width: 1100px)");
+  /** Locked split layout when the viewport has room in em; otherwise decision follows the texts and a bar pins Submit. */
+  const wide = useMediaQuery(TRANSLATION_SPLIT_MEDIA);
   /** "Your review" rail (issue 410): from 1100 px it can be resized and collapsed; both are remembered per user in this browser. */
   const panel = useSidebarWidth(props.username, { storageKeyFor: reviewPanelKey, limitsFor: reviewPanelLimits });
   const panelCollapsedKey = `ontotator.translationReview.panelCollapsed.v1:${props.username}`;
@@ -1299,6 +1302,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
         {wide && panelCollapsed && <button type="button" className="translation-decision-expand" aria-label="Expand review panel" title="Expand review panel"
           aria-expanded={false} aria-controls="translation-decision-body" onClick={() => collapsePanel(false)}>
           <IconChevronLeft /><span className="translation-decision-strip-label" aria-hidden="true">Your review</span></button>}
+        <div className="translation-decision-scroll">
         <div className="translation-decision-body" id="translation-decision-body" hidden={wide && panelCollapsed}>
           <div className="translation-decision-head">
             <h2 id="translation-decision-heading" className="translation-section-title" ref={decisionHeading} tabIndex={-1}>Your review</h2>
@@ -1374,6 +1378,7 @@ function ReviewEditor({ workspace, onReload, ...props }: TranslationReviewScreen
           <p className="translation-key-hint">{leadCorrection ? leadCorrectionKeyHint : decisionKeyHint}</p>
           {submitButton}
         </div>}
+        </div>
       </aside>
     </div>
     {!readOnly && !railOpen && <div className="translation-pinned-bar density-compact" role="region" aria-label="Decision and submit">

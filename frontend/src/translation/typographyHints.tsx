@@ -71,7 +71,7 @@ export function TypographyHintsNote({ text, found, own }: { text: string; found:
   return <div className="review-confirm-hints">
     <p>
       <span>{typographyHintsSummary(found.total, found.counts, own)}</span>{" "}
-      <Button variant="quiet" size="sm" aria-expanded={open} aria-controls={`${id}-list`} onClick={() => setOpen(value => !value)}>{open ? "Hide them" : "Show them"}</Button>
+      <Button variant="quiet" size="sm" className="btn-link" aria-expanded={open} aria-controls={`${id}-list`} onClick={() => setOpen(value => !value)}>{open ? "Hide them" : "Show them"}</Button>
     </p>
     <div id={`${id}-list`} hidden={!open}>
       {open && <>

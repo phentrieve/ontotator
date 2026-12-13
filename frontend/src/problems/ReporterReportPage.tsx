@@ -5,8 +5,8 @@ import { NotFound } from "../app/NotFound";
 import { routeHref, type Route } from "../app/router";
 import { Time } from "../app/Time";
 import { textLabel } from "../app/identity";
-import { InlineMessage } from "../ui";
-import { reportStateFact, reportTitle } from "./labels";
+import { InlineMessage, StatusBadge } from "../ui";
+import { reportStateBadge, reportStateFact, reportTitle } from "./labels";
 import { ReportTimeline } from "./ReportTimeline";
 import "./problems.css";
 
@@ -30,14 +30,18 @@ export function ReporterReportPage({ reportId, onNavigate }: { reportId: string;
   }
   if (!report) return <InlineMessage tone="info">Opening problem report…</InlineMessage>;
   const task: Route = { name: "task", assignmentId: report.assignment_id };
-  return <section className="problem-report-detail">
+  const badge = reportStateBadge(report);
+  const stateFact = reportStateFact(report);
+  const stateRest = stateFact.startsWith(badge.text) ? stateFact.slice(badge.text.length).trimStart() : stateFact;
+  return <section className="problem-report-detail reporter-report-detail">
     <a className="btn btn-secondary btn-sm" href={routeHref(task)} onClick={event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault(); onNavigate(task);
     }}>{`Open your task on ${textLabel(report)}`}</a>
     <h1>{reportTitle(report.reason)}</h1>
     {report.created_at && <p className="reporter-report-meta">Reported <Time iso={report.created_at} /></p>}
-    <p>{reportStateFact(report)}{report.state === "resolved" && report.resolution && <><br />Outcome: {report.resolution}</>}</p>
+    <p className="reporter-report-state"><StatusBadge tone={badge.tone}>{badge.text}</StatusBadge>{stateRest && <> {stateRest}</>}</p>
+    {report.state === "resolved" && report.resolution && <p className="reporter-report-outcome">Outcome: {report.resolution}</p>}
     <blockquote className="report-text">{report.reason}</blockquote>
     <ReportTimeline report={report} headingLevel={2} />
   </section>;

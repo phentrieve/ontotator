@@ -102,9 +102,7 @@ export const SegmentPairs = forwardRef<HTMLDivElement, SegmentPairsProps>(functi
       const cell = editing === index
         ? <CellEditor value={targetText} label={`Translation of pair ${number}`} lang={targetLang} onChange={value => props.onEditPair(index, value)} onDone={props.onEditEnd} />
         : <div className={`segment-cell segment-cell--translation${editable ? " is-editable" : ""}`} data-side="translation" data-start={pair.translation.start} lang={targetLang}
-            tabIndex={editable ? 0 : undefined} role={editable ? "button" : undefined} aria-label={editable ? `Edit the translation of pair ${number}` : undefined}
-            onClick={() => { if (editable && !disabled && !window.getSelection()?.toString()) props.onEditStart(index); }}
-            onKeyDown={event => { if (editable && !disabled && event.key === "Enter" && !event.ctrlKey && !event.metaKey) { event.preventDefault(); props.onEditStart(index); } }}>
+            onClick={() => { if (editable && !disabled && !window.getSelection()?.toString()) props.onEditStart(index); }}>
             {targetText === "" ? <span className="segment-empty" data-gutter="">Not in the translation</span>
               : perPair ? perPair[index].map((part, k) => part.op === "delete" ? <del key={k} data-diff-op="delete">{text(part.text, `d${index}-${k}`)}</del>
                 : part.op === "insert" ? <ins key={k} data-diff-op="insert">{text(part.text, `i${index}-${k}`)}</ins> : <span key={k}>{text(part.text, `e${index}-${k}`)}</span>)
@@ -119,6 +117,9 @@ export const SegmentPairs = forwardRef<HTMLDivElement, SegmentPairsProps>(functi
         <div role="cell" className="segment-cell-wrap">{cell}
           {doubtful && <p className="segment-unsure">Pairing unsure: compare this row with the rows around it, and merge or split with ⋯ if it is wrong.</p>}</div>
         <div role="cell" className="segment-pair-actions">
+          {editable && <button type="button" className={`btn btn-quiet btn-sm pair-edit${editing === index ? " pair-edit--hidden" : ""}`}
+            disabled={disabled || editing === index} tabIndex={editing === index ? -1 : undefined} aria-hidden={editing === index || undefined}
+            aria-label={`Edit the translation of pair ${number}`} onClick={() => props.onEditStart(index)}>Edit</button>}
           <button type="button" className={`pair-check is-${state}`} data-pair-check={index} aria-pressed={state === "checked"} disabled={disabled}
             aria-label={`Pair ${number}: ${STATE_LABEL[state]}`} title={state === "stale" ? "Changed since checked: click to check again" : state === "checked" ? "Checked: click to undo" : "Mark this pair as checked"}
             onClick={() => props.onToggle(index)} onKeyDown={event => moveFocus(event, index)}>
