@@ -237,8 +237,11 @@ test.describe("Administration through real accounts and jobs", () => {
     const setup = await createProjectThroughUi(page);
     await openAdministration(page);
     await page.getByRole("link", { name: "Ontologies", exact: true }).click();
-    await expect(page.getByRole("table", { name: "Ontology files", exact: true })
-      .getByRole("link", { name: setup.key, exact: true })).toBeVisible();
+    const ontologies = page.getByRole("table", { name: "Ontology files", exact: true });
+    await expect(ontologies).toBeVisible();
+    // Issue 730: >3 pinned projects collapse behind <details>; expand any collapsed list before checking the link.
+    for (const summary of await ontologies.locator("details:not([open]) > summary").all()) await summary.click();
+    await expect(ontologies.getByRole("link", { name: setup.key, exact: true })).toBeVisible();
     await logout(page);
     for (const actor of [setup.lead, setup.annotator]) {
       await redeemCode(page, actor);
