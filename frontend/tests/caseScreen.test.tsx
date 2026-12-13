@@ -2479,7 +2479,7 @@ describe("CaseScreen integration", () => {
     it("renders the document name as h1 and the plain case navigation", () => {
       const rendered = render(<CaseScreen view={sampleView} workspaceId="ws" onClose={vi.fn()} assignmentNavigation={assignmentNavigation} />);
       const title = screen.getByRole("heading", { level: 1 });
-      expect(title.textContent).toBe("accepted-translation de");
+      expect(title.textContent?.replace(/\u00A0/g, "")).toBe("accepted-translation de");
       // The language shows once: the flag sits in the title, no second "de" tag follows it.
       expect(title.querySelector("svg.language-flag")).not.toBeNull();
       expect(document.querySelector(".case-title + .language-tag")).toBeNull();

@@ -195,7 +195,7 @@ export const TextPane: React.FC<TextPaneProps> = ({
   const starts = useMemo(() => paragraphStarts(text), [text]);
   const [invalidMentionIds, setInvalidMentionIds] = useState<string[]>([]);
   const reportInvalid = useRef((ids: string[]) => {
-    setInvalidMentionIds((prev) => (prev.join(" ") === ids.join(" ") ? prev : ids));
+    setInvalidMentionIds((prev) => (prev.join("\0") === ids.join("\0") ? prev : ids));
   });
   // Only push mentions into the span editor when their content actually changed.
   const contextId = `context:${useId()}`;

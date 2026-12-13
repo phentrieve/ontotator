@@ -54,14 +54,13 @@ export function LanguageTag({ code, children, className }: { code: string; child
 
 /**
  * Text that names a language, e.g. "case-0101 de": the flag goes in before the last whole
- * occurrence of the code. The text content stays exactly the text (the flag adds none), and the
- * text stays in the parent element (no wrapper), so text matchers that read an element's own
- * text nodes still find it.
+ * occurrence of the code, glued with a non-breaking space so the flag never orphans at a line end
+ * (issue 735), without adding a wrapper element around the text.
  */
 export function LanguageText({ text, code }: { text: string; code: string }): JSX.Element {
   const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const matches = [...text.matchAll(new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`, "g"))];
   const at = matches.length ? matches[matches.length - 1].index : undefined;
   if (at === undefined || !languageFlagRegion(code)) return <>{text}</>;
-  return <>{text.slice(0, at)}<LanguageFlag code={code} />{text.slice(at)}</>;
+  return <>{text.slice(0, at)}<LanguageFlag code={code} className="language-flag--glued" />{"\u00A0" + text.slice(at)}</>;
 }

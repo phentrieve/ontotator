@@ -319,6 +319,9 @@ export class SpanEditor {
     node.dataset.offset = String(handle.offset);
     node.tabIndex = 0;
     node.setAttribute("role", "separator");
+    node.setAttribute("aria-valuenow", String(handle.offset));
+    node.setAttribute("aria-valuemin", "0");
+    node.setAttribute("aria-valuemax", String(this.text.length));
     const label = this.resizableLabels?.[handle.mentionId]?.[handle.edge];
     node.setAttribute("aria-label", label || (handle.edge === "start" ? "Start of mention" : "End of mention"));
     // The tooltip names what the label names: "End of marked text" -> "the end of the marked text".
@@ -609,8 +612,8 @@ export class SpanEditor {
         for (const m of runMentions) {
           if (m.kind) node.classList.add(`run--${m.kind}`);
         }
-        // Only marks of items that need review after a text change: a dashed frame, no fill (#633).
-        if (runMentions.every((m) => m.kind === "pending")) node.classList.add("run--ghost");
+        // Only marks of items that need review after a text change (or context-only highlights): no fill (#633, #740).
+        if (runMentions.every((m) => m.kind === "pending" || m.kind === "context")) node.classList.add("run--ghost");
         const titles = runMentions.map((m) => m.label).filter(Boolean);
         if (titles.length) node.title = titles.join("; ");
         if (runMentions.some((m) => m.negated)) node.classList.add("run--negated");

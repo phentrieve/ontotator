@@ -60,13 +60,13 @@ describe("LanguageTag", () => {
 });
 
 describe("LanguageText", () => {
-  it("puts the flag before the code and keeps the text", () => {
+  it("puts the flag before the code and keeps the text joined with a no-break space", () => {
     const { container } = render(<p><LanguageText text="Consolidate case-de de v2" code="de" /></p>);
-    expect(container.textContent).toBe("Consolidate case-de de v2");
+    expect(container.textContent).toBe("Consolidate case-de \u00A0de v2");
     const flag = container.querySelector("svg.language-flag")!;
     expect(flag.getAttribute("aria-hidden")).toBe("true");
     expect(flag.previousSibling?.textContent).toBe("Consolidate case-de ");
-    expect(flag.nextSibling?.textContent).toBe("de v2");
+    expect(flag.nextSibling?.textContent).toBe("\u00A0de v2");
     // The text stays in the paragraph itself, so getByText still finds it.
     expect(screen.getByText("Consolidate case-de de v2").tagName).toBe("P");
   });
@@ -84,7 +84,7 @@ describe("FilterChip with a language", () => {
   it("adds the flag and keeps the label and the name", () => {
     const { getByRole } = render(<FilterChip label="Language: de" language="de" onRemove={() => undefined} />);
     const chip = getByRole("button", { name: "Remove filter Language: de" });
-    expect(chip.textContent).toBe("Language: de");
+    expect(chip.textContent).toBe("Language: \u00A0de");
     expect(chip.querySelector("svg.language-flag")?.getAttribute("data-flag")).toBe("DE");
   });
 });
