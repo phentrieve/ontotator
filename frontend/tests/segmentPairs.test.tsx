@@ -128,7 +128,10 @@ describe("Check by segment pairs", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pair 1: Not checked" }));
     expect(screen.getByRole("button", { name: "Pair 1: Checked" }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".translation-tools .sentence-count")!.textContent).toBe("1 of 4 pairs checked");
-    // Edit the translation of pair 1 in its cell.
+    // Edit the translation of pair 1 via its separate button while keeping the cell text readable (#753).
+    const translationCell = rows()[0].querySelector(".segment-cell--translation")!;
+    expect(translationCell.getAttribute("role")).toBeNull();
+    expect(translationCell.getAttribute("aria-label")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Edit the translation of pair 1" }));
     const cell = screen.getByRole("textbox", { name: "Translation of pair 1" }) as HTMLTextAreaElement;
     fireEvent.change(cell, { target: { value: "Die Patientin hat Fieber bis 39 °C." } });

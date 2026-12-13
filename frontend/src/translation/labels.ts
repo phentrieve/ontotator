@@ -180,7 +180,7 @@ export const addedBrackets = {
   passagesTerm: "Passages in brackets that the source does not have in this form",
   truncated: "There are more; only the first ones are listed.",
   addedTerm: "If the translation added a passage",
-  addedAdvice: "Remove it and choose Accepted with corrections. If you are not sure, choose Query with the category Addition.",
+  addedAdvice: "Remove it and choose Accepted with corrections. If you are not sure, ask the lead.",
   rightTerm: "If the passages are right",
   rightAdvice: "Decide as usual. This check asks for no rationale.",
 } as const;

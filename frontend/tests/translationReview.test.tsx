@@ -25,15 +25,20 @@ vi.mock("../src/variants/useCoupledScroll", async importOriginal => {
 });
 
 afterEach(() => { cleanup(); window.localStorage.clear(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); hook.calls.length = 0; hook.pairs = null; hook.origin = "scroll"; hook.aligns.length = 0; });
-function setup(workspace = reviewWorkspace(), strict = false, viewport?: { width: number; listeners: Set<() => void>; touch?: boolean }, reportActions?: JSX.Element, guidelineNotice?: JSX.Element, onSubmitted?: (result: { label: string; assignmentId: number; next?: number }) => void) {
+function setup(workspace = reviewWorkspace(), strict = false, viewport?: { width: number; height?: number; fontSize?: number; listeners: Set<() => void>; touch?: boolean }, reportActions?: JSX.Element, guidelineNotice?: JSX.Element, onSubmitted?: (result: { label: string; assignmentId: number; next?: number }) => void) {
   vi.spyOn(api, 'listSourceObligations').mockResolvedValue([]);
   vi.spyOn(api, "listMyTasks").mockResolvedValue([]);
   const width = () => viewport?.width ?? 1440;
+  const height = () => viewport?.height ?? 900;
+  const fontSize = () => viewport?.fontSize ?? 16;
+  const toPx = (value: string, unit: string) => unit === "em" ? Number(value) * fontSize() : Number(value);
   const evaluate = (query: string) => {
     // A touch-only device only when asked for (issue 660).
     if (query.includes("hover: none")) return viewport?.touch === true;
-    const min = /min-width:\s*(\d+)px/.exec(query), max = /max-width:\s*(\d+)px/.exec(query);
-    return (!min || width() >= Number(min[1])) && (!max || width() <= Number(max[1]));
+    const minW = /min-width:\s*([\d.]+)(px|em)/.exec(query), maxW = /max-width:\s*([\d.]+)(px|em)/.exec(query);
+    const minH = /min-height:\s*([\d.]+)(px|em)/.exec(query), maxH = /max-height:\s*([\d.]+)(px|em)/.exec(query);
+    return (!minW || width() >= toPx(minW[1], minW[2])) && (!maxW || width() <= toPx(maxW[1], maxW[2]))
+      && (!minH || height() >= toPx(minH[1], minH[2])) && (!maxH || height() <= toPx(maxH[1], maxH[2]));
   };
   vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ get matches() { return evaluate(query); }, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: (_: string, cb: () => void) => viewport?.listeners.add(cb), removeEventListener: (_: string, cb: () => void) => viewport?.listeners.delete(cb), dispatchEvent: () => true })));
   const open = vi.spyOn(api, "openTranslationReview").mockResolvedValue(workspace);
@@ -1148,6 +1153,17 @@ it("offers no resize or collapse below 1100 px", async () => {
   await screen.findByRole("textbox", { name: "Translation (de)" });
   expect(screen.queryByRole("separator", { name: "Resize review panel" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Collapse review panel" })).toBeNull();
+});
+it("falls back to the scrolling layout with pinned bar at 200% text scaling or short viewport (#722)", async () => {
+  setup(undefined, false, { width: 1280, height: 720, fontSize: 32, listeners: new Set() });
+  await screen.findByRole("textbox", { name: "Translation (de)" });
+  expect(document.querySelector(".translation-pinned-bar")).not.toBeNull();
+  expect(document.querySelector(".translation-decision-footer")).toBeNull();
+  cleanup();
+  setup(undefined, false, { width: 1280, height: 500, fontSize: 16, listeners: new Set() });
+  await screen.findByRole("textbox", { name: "Translation (de)" });
+  expect(document.querySelector(".translation-pinned-bar")).not.toBeNull();
+  expect(document.querySelector(".translation-decision-footer")).toBeNull();
 });
 it("keeps Skip to decision", async () => {
   setup(undefined, false, { width: 800, listeners: new Set() });

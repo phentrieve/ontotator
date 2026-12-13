@@ -5,11 +5,12 @@
 .task-question-list, .lead-question-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .task-question, .lead-question { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); background: var(--surface-raised); }
 .task-question--open, .lead-question--open { border-inline-start: 3px solid var(--warning); }
-/* The question a notification opened (issue 557): marked until the page is left; the focus ring shows on top. */
-.lead-question--target { background: var(--accent-light); box-shadow: inset 0 0 0 1px var(--accent); }
+/* The question a notification opened (issue 557, issue 742): outline leaves the amber open stripe untouched. */
+.lead-question--target { background: var(--accent-light); outline: 1px solid var(--accent); outline-offset: 1px; }
 .lead-question--target:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 .task-question p, .lead-question p { margin: 0 0 var(--space-1); overflow-wrap: anywhere; }
 .task-question-status, .lead-question-meta { color: var(--text-muted); }
+.lead-question-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .task-question-text, .lead-question-text { white-space: pre-wrap; }
 .task-question-term { font-weight: 600; }
 .task-question-answer { border-top: 1px solid var(--border); padding-top: var(--space-1); margin-top: var(--space-1); }
@@ -20,5 +21,10 @@
 /* A quoted passage with its proposed wording: as tall as its text, not a reading pane. */
 .question-passage .translation-diff { height: auto; min-height: 0; max-height: 8rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
 .questions-page { display: grid; gap: var(--space-3); max-width: 60rem; }
+.questions-lede { max-width: 60rem; margin: 0; color: var(--text-muted); }
+.question-passage-group { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
 /* Issue 597: in the editor's findings panel, the questions keep the panel's side padding. */
 .sidebar-questions .task-questions { padding-inline: var(--cell-pad-x); margin-block: var(--space-3); }
+@media (forced-colors: active) {
+  .lead-question--target { outline-color: Highlight; }
+}

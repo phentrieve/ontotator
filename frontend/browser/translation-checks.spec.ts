@@ -52,7 +52,7 @@ for (const [name, viewport] of sizes) {
     await band.getByRole("button", { name: "Details", exact: true }).click();
     const block = band.locator("section.translation-check").filter({ has: page.getByRole("heading", { name: "Passages in brackets added in translation", exact: true }) });
     await expect(block.getByRole("listitem")).toHaveText(["“(Ikterus)”", "“(drei Tage)”", "“(ASS)”"]);
-    await expect(block).toContainText("If you are not sure, choose Query with the category Addition.");
+    await expect(block).toContainText("If you are not sure, ask the lead.");
     await shot(page, `brackets-details-${name}`);
     await band.getByRole("button", { name: "Hide details", exact: true }).click();
 

@@ -111,11 +111,84 @@ blockquote.lead-report-quote { margin-top: var(--space-2); border-left-color: va
 
 .lead-decision-card { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); min-width: 0; }
 .lead-decision-card > h2 { margin: 0; }
+.lead-decision-card .btn { text-align: start; text-wrap: balance; }
 .lead-decision-card .report-facts { font-size: var(--size-md); gap: var(--space-2) var(--space-4); }
 .lead-decision-card .report-facts dt { font-weight: normal; }
 .lead-fact-note { margin: 0; color: var(--text-muted); font-size: var(--size-sm); }
 .lead-other-pause { margin: var(--space-1) 0 0; }
 .lead-outcome { display: grid; gap: var(--space-2); justify-items: start; }
+
+/* Task picker inside lead confirm panels (issue 726): skipped by fieldset:not([class]) in base.css. */
+fieldset.lead-task-picker {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-width: 0;
+}
+fieldset.lead-task-picker > legend {
+  padding: 0 var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-strong);
+}
+fieldset.lead-task-picker p { margin: 0; color: var(--text-muted); font-size: var(--size-sm); }
+
+/* Reporter report detail page and task dialog list (issue 726). Scoped to .reporter-report-detail so Lead ProblemReportDetail keeps its 72rem layout. */
+.reporter-report-detail { display: grid; gap: var(--space-3); justify-items: start; max-width: var(--measure-reading); }
+.reporter-report-detail > h1 { margin: var(--space-2) 0 0; }
+.reporter-report-detail > h2 { margin: var(--space-4) 0 0; }
+.reporter-report-detail > blockquote.report-text { width: 100%; margin: var(--space-2) 0; }
+.reporter-report-detail > .report-timeline { width: 100%; }
+.reporter-report-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; color: var(--text-muted); }
+.reporter-report-outcome { margin: 0; color: var(--text); }
+
+.problem-task-status {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.problem-task-status p { margin: 0; }
+
+.problem-load-error { display: grid; gap: var(--space-2); justify-items: start; margin-bottom: var(--space-4); }
+
+.problem-discard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--notice-warning-border);
+  border-radius: var(--radius);
+  background: var(--warning-light);
+}
+.problem-discard p { margin: 0; flex: 1 0 100%; }
+
+.reporter-reports { display: grid; gap: var(--space-4); }
+.reporter-reports-heading { margin: 0; font-size: var(--size-md); line-height: var(--leading-md); color: var(--text-muted); }
+.reporter-report {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+.reporter-report > h3 { margin: 0; font-size: var(--size-base); line-height: var(--leading-base); }
+.reporter-report-meta { margin: 0; color: var(--text-muted); font-size: var(--size-sm); line-height: var(--leading-sm); }
+.reporter-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.reporter-report-history { padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.reporter-report-history > summary { cursor: pointer; font-size: var(--size-sm); color: var(--text-muted); }
+.reporter-report-history > * + * { margin-top: var(--space-3); }
 
 /* The decision actions: the primary first, then one row per further decision. */
 .toolbar.lead-decide { display: grid; gap: var(--space-3); align-items: start; padding-top: var(--space-4); border-top: 1px solid var(--border); }

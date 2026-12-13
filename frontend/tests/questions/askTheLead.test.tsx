@@ -195,9 +195,11 @@ it("tells the lead 'task paused' only while the pause is in force, and the resum
   render(<QuestionsPage projectKey="p" onNavigate={vi.fn()} />);
   const first = (await screen.findByText("Paused one?")).closest("li")!;
   const second = screen.getByText("Resumed one?").closest("li")!;
-  expect(first.textContent).toContain("· task paused");
-  expect(second.textContent).not.toContain("task paused");
+  expect(first.textContent).toContain("Task paused");
+  expect(second.textContent).not.toContain("Task paused");
   expect(second.textContent).toContain("· resumed: I can do other paragraphs first");
+  expect(screen.getByRole("tab", { name: /^Open/ }).getAttribute("href")).toBe("#/projects/p/questions");
+  expect(screen.getByRole("tab", { name: /^Answered/ }).getAttribute("href")).toBe("#/projects/p/questions?tab=answered");
 });
 
 it("drops the 'Question sent' notice once the lead has answered", async () => {

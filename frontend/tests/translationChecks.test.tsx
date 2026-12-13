@@ -110,7 +110,7 @@ it("shows more passages in brackets than in the source in the band, with the pas
   fireEvent.click(within(band).getByRole("button", { name: "Details" }));
   const block = within(band).getByRole("heading", { level: 3, name: "Passages in brackets added in translation" }).closest("section")!;
   expect(within(block).getAllByRole("listitem").map(item => item.textContent)).toEqual(["“(Ikterus)”", "“(Pyrexie)”"]);
-  expect(block.textContent).toContain("Remove it and choose Accepted with corrections. If you are not sure, choose Query with the category Addition.");
+  expect(block.textContent).toContain("Remove it and choose Accepted with corrections. If you are not sure, ask the lead.");
   expect(block.textContent).toContain("This check asks for no rationale.");
   // It is not counted with the checks of the translation run.
   expect(band.textContent).toContain("All checks: 1 passed, 0 failed");
