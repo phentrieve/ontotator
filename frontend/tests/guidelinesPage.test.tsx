@@ -61,7 +61,9 @@ describe("GuidelinesPage", () => {
     const onNavigate = vi.fn();
     render(<GuidelinesPage projectKey="p/key" version={2} canManage={false} onNavigate={onNavigate} />);
     expect(await screen.findByRole("heading", { level: 2, name: "Guidelines v2" })).toBeDefined();
-    expect(await screen.findByText("This is v2. The current version is v3.")).toBeDefined();
+    const banner = await screen.findByRole("status");
+    expect(banner.textContent).toBe("This is v2. The current version is v3.");
+    expect(within(banner).getByRole("link", { name: "v3" }).getAttribute("href")).toBe("#/projects/p%2Fkey/guidelines/v3");
     expect(api.getGuideline).toHaveBeenCalledWith("p/key", 2);
     expect(within(versionList()).getByRole("link", { name: "v2" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(within(versionList()).getByRole("link", { name: "v1" }));

@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
+import type { Element, Root } from "hast";
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -69,11 +70,30 @@ const MarkdownImage: NonNullable<Components["img"]> = ({ src, alt }) => {
   return <span className="guideline-image-text">{label}</span>;
 };
 
-const MarkdownTable: NonNullable<Components["table"]> = ({ children }) => (
-  <div className="guideline-table-scroll" tabIndex={0} role="region" aria-label="Table">
-    <table>{children}</table>
-  </div>
-);
+function rehypeTableIndices() {
+  return (tree: Root) => {
+    let tables = 0;
+    const visit = (node: Root | Element) => node.children.forEach(child => {
+      if (child.type !== "element") return;
+      if (child.tagName === "table") {
+        tables += 1;
+        child.properties["dataTableIndex"] = tables;
+      }
+      visit(child);
+    });
+    visit(tree);
+  };
+}
+
+const MarkdownTable: NonNullable<Components["table"]> = ({ children, ...props }) => {
+  const idx = Number((props as Record<string, unknown>)["data-table-index"] ?? 1);
+  const label = idx > 1 ? `Table ${idx}` : "Table";
+  return (
+    <div className="guideline-table-scroll" tabIndex={0} role="region" aria-label={label}>
+      <table>{children}</table>
+    </div>
+  );
+};
 
 type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
@@ -98,6 +118,7 @@ export default function MarkdownBody({ body, headingOffset = 1 }: { body: string
     <div className="guideline-markdown" data-testid="guideline-markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeTableIndices]}
         urlTransform={guidelineUrlTransform}
         components={{ ...headingComponents(headingOffset), a: MarkdownLink, img: MarkdownImage, table: MarkdownTable }}
       >

@@ -69,8 +69,8 @@ export function TechnicalReportDialog({ crashMessage, onClose }: { crashMessage?
   const footer = receipt
     ? <Button ref={close} onClick={onClose}>Close</Button>
     : <>
-      <Button variant="primary" aria-disabled={busy || undefined} onClick={() => { void send(); }}>{busy ? "Sending…" : "Send report"}</Button>
       <Button onClick={onClose} disabled={busy}>Cancel</Button>
+      <Button variant="primary" aria-disabled={busy || undefined} onClick={() => { void send(); }}>{busy ? "Sending…" : "Send report"}</Button>
     </>;
   return <Dialog open title="Report a technical problem" size="md" initialFocus={receipt ? close : textarea}
     // With text typed only Cancel closes: Esc must not drop what the user wrote.

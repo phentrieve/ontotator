@@ -49,11 +49,11 @@ export function AskLeadDialog({ assignment, quote: initialQuote = "", withPropos
     } finally { if (active.current) setBusy(false); }
   };
 
-  return <Dialog open title={ASK_LABEL} size="md" className="ask-lead-dialog" initialFocus={textarea} onClose={busy ? undefined : onClose} footer={<>
+  return <Dialog open title={ASK_LABEL} size="md" fit className="ask-lead-dialog" initialFocus={textarea} onClose={busy ? undefined : onClose} footer={<>
     {/* Issue 590: what sending does stays in sight, also when the form scrolls (1280 × 720). */}
     <span id={`${id}-consequence`} className="dialog-footer-reason ask-lead-consequence" aria-live="polite">{askConsequence(pause)}</span>
-    <Button variant="primary" loading={busy} aria-describedby={`${id}-consequence`} onClick={() => { void send(); }}>{SEND_LABEL}</Button>
     <Button aria-disabled={busy || undefined} onClick={() => { if (!busy) onClose(); }}>Cancel</Button>
+    <Button variant="primary" loading={busy} aria-describedby={`${id}-consequence`} onClick={() => { void send(); }}>{SEND_LABEL}</Button>
   </>}>
     <form className="ask-lead-form" noValidate onSubmit={event => { event.preventDefault(); void send(); }}>
       <Textarea ref={textarea} id={`${id}-question`} label={QUESTION_FIELD} rows={4} required value={question} readOnly={busy}

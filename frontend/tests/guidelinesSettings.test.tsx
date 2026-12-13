@@ -251,7 +251,7 @@ describe("Settings › Guidelines", () => {
     fireEvent.click(within(row(2)).getByRole("button", { name: "Read v2" }));
     const reader = await screen.findByRole("region", { name: "Reading v2" });
     await waitFor(() => expect(document.activeElement).toBe(reader));
-    expect(await within(reader).findByText("This is v2. The current version is v3.")).toBeDefined();
+    await waitFor(() => expect(within(reader).getByRole("status").textContent).toBe("This is v2. The current version is v3."));
     expect(api.getGuideline).toHaveBeenCalledWith(KEY, 2);
     fireEvent.click(screen.getAllByRole("button", { name: "Read v3" })[0]);
     expect(await screen.findByRole("region", { name: "Reading v3" })).toBeDefined();

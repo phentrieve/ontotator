@@ -32,7 +32,7 @@
   .projects-table tbody td:nth-child(4)::before { content: "Your open tasks" / ""; }
   .projects-table tbody td:is(:nth-child(2), :nth-child(3), :nth-child(4))::before { display: block; color: var(--text-muted); font-size: var(--size-sm); }
   .projects-table tbody td:last-child { padding-top: var(--space-1); }
-  .projects-table tbody td:last-child .btn { min-height: 32px; }
+  .projects-table tbody td:last-child .btn { min-height: var(--touch-target); }
 }
 
 @media (forced-colors: active) {

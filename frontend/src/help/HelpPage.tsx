@@ -1,8 +1,9 @@
-import { useEffect, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Element, Root, RootContent } from "hast";
 import { routeHref } from "../app/router";
+import { useMediaQuery } from "../ui/useMediaQuery";
 import { AppVersion } from "./AppVersion";
 import { CHAPTERS, chapterOrder, chapterTitle, imageUrl, resolveLink, slugger } from "./handbook";
 import "../ui/guidelineDocument.css";
@@ -11,14 +12,21 @@ import "./help.css";
 const textOf = (node: Root | RootContent): string =>
   node.type === "text" ? node.value : "children" in node ? node.children.map(textOf).join("") : "";
 
-/** Gives every heading its GitHub id, so `#anchor` links and contextual help land on it. */
+/** Gives every heading its GitHub id and numbers tables so multiple table landmarks stay unique. */
 function rehypeHeadingIds() {
   return (tree: Root) => {
     const next = slugger();
+    let tables = 0;
     const visit = (node: Root | Element) => node.children.forEach(child => {
       if (child.type !== "element") return;
       if (/^h[1-6]$/.test(child.tagName)) child.properties.id = next(textOf(child));
-      else visit(child);
+      else {
+        if (child.tagName === "table") {
+          tables += 1;
+          child.properties["dataTableIndex"] = tables;
+        }
+        visit(child);
+      }
     });
     visit(tree);
   };
@@ -51,24 +59,34 @@ function components(chapter: string): Components {
         <img className="help-image" src={url} alt={alt ?? ""} loading="lazy" />
       </a> : <span className="guideline-image-text">{alt ? `Image: ${alt}` : "Image"}</span>;
     },
-    table: ({ children }) => <div className="guideline-table-scroll" tabIndex={0} role="region" aria-label="Table"><table>{children}</table></div>,
+    table: ({ children, ...props }) => {
+      const idx = Number((props as Record<string, unknown>)["data-table-index"] ?? 1);
+      const label = idx > 1 ? `Table ${idx}` : "Table";
+      return <div className="guideline-table-scroll" tabIndex={0} role="region" aria-label={label}><table>{children}</table></div>;
+    },
   };
 }
 
 /** The bundled user handbook: chapter list and the chapter, scrolled to `section` when given. */
 export default function HelpPage({ chapter = "README", section }: { chapter?: string; section?: string }): JSX.Element {
   const body = CHAPTERS[chapter];
+  const narrow = useMediaQuery("(max-width: 899px)");
+  const [chaptersOpen, setChaptersOpen] = useState(false);
   useEffect(() => {
     if (section) scrollToSection(section);
     else document.getElementById("main")?.scrollTo?.(0, 0);
   }, [chapter, section]);
   return <div className="help-page">
     <nav className="help-chapters" aria-label="Handbook chapters">
-      <ul>
-        {chapterOrder().map(name => <li key={name}>
-          <a href={routeHref({ name: "help", chapter: name })} aria-current={name === chapter ? "page" : undefined}>{chapterTitle(name)}</a>
-        </li>)}
-      </ul>
+      <details className="help-chapters-disclosure" open={!narrow || chaptersOpen} onToggle={event => { if (narrow) setChaptersOpen(event.currentTarget.open); }}>
+        <summary className="help-chapters-summary">Chapters</summary>
+        <ul>
+          {chapterOrder().map(name => <li key={name}>
+            <a href={routeHref({ name: "help", chapter: name })} aria-current={name === chapter ? "page" : undefined}
+              onClick={() => { if (narrow) setChaptersOpen(false); }}>{chapterTitle(name)}</a>
+          </li>)}
+        </ul>
+      </details>
       <AppVersion />
     </nav>
     <article className="guideline-document help-document">

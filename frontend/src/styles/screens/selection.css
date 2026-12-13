@@ -37,6 +37,9 @@
 .selection-bar--narrow { --selection-bar-inset: var(--space-2); }
 .selection-bar--narrow .selection-bar-actions { margin-inline-start: 0; }
 .selection-bar--narrow .selection-bar-actions .btn { min-height: 32px; }
+@media (max-width: 699px) {
+  .selection-bar--narrow .selection-bar-actions .btn { min-height: var(--touch-target); }
+}
 /* A phone (issue 472): the bar and a toast above it left half of the list. Tighter buttons fit two rows instead of
    three, and the summary is small. */
 .selection-bar--narrow { gap: var(--space-1); padding: var(--space-2); }

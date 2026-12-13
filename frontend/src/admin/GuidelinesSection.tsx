@@ -239,7 +239,8 @@ function GuidelinesEditor({ projectKey }: { projectKey: string }): JSX.Element {
       </section>}
       {reading !== null && <section ref={readerRef} tabIndex={-1} className="guidelines-reading" aria-label={`Reading ${guidelineVersionName(reading, versions.find(item => item.version === reading)?.label)}`}>
         <GuidelineReader key={`${reading}-${generation}`} projectKey={projectKey} version={reading} currentVersion={current?.version ?? null}
-          label={versions.find(item => item.version === reading)?.label} currentLabel={current?.label} />
+          label={versions.find(item => item.version === reading)?.label} currentLabel={current?.label}
+          onOpenCurrent={current ? () => setReading(current.version) : undefined} />
         <Button onClick={() => setReading(null)}>Close the reading view</Button>
       </section>}
     </>}

@@ -27,7 +27,7 @@ it("declares_project_switcher_rules_with_forced_colours", () => {
   const block = css.slice(css.indexOf("@media (forced-colors: active)"));
   expect(css).toMatch(/\.project-switcher \{[^}]*border: 1px solid var\(--border-strong\)/);
   expect(block).toMatch(/\.project-switcher \{ border-color: CanvasText; \}/);
-  expect(block).toMatch(/\.project-switcher-option\[aria-selected="true"\] \{[^}]*background: Highlight/);
+  expect(block).toMatch(/\.project-switcher-option__link\[aria-selected="true"\] \{[^}]*background: Highlight/);
 });
 
 it("disables_disclosure_motion_under_reduced_motion", () => {

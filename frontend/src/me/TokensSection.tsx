@@ -132,7 +132,7 @@ export function TokensSection({ mode }: { mode: TokensSectionMode }): JSX.Elemen
     <p>{INTRO[mode.kind]}</p>
     {tokens === null && loadError === undefined && <InlineMessage tone="info">Loading tokens…</InlineMessage>}
     {loadError !== undefined && <><ErrorNotice error={loadError} /><Button onClick={() => setRetry(value => value + 1)}>Try again</Button></>}
-    {tokens !== null && (tokens.length ? <DataTable label={heading} columns={columns} rows={tokens} rowKey={token => String(token.id)} /> : <EmptyState title="No API tokens yet." />)}
+    {tokens !== null && (tokens.length ? <DataTable label={heading} columns={columns} rows={tokens} rowKey={token => String(token.id)} /> : <EmptyState title="No API tokens yet." level={3} compact={project} />)}
     {error !== undefined && !revoking && <ErrorNotice error={error} />}
     {!adding ? <Button disabled={tokens === null} onClick={() => { setError(undefined); setAdding(true); }}>{mode.kind === "admin" ? "New system token…" : "New token…"}</Button>
       : <form aria-label="New API token" onSubmit={event => { event.preventDefault(); if (event.currentTarget.reportValidity()) void create(); }}>

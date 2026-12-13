@@ -212,7 +212,7 @@ test('Q3: project switcher closes on select, Escape, outside click and Tab-out; 
   const trigger = page.getByRole('navigation', { name: 'Sections' }).locator('.project-switcher');
   const dialog = page.getByRole('dialog', { name: 'Switch project' });
   const field = dialog.getByRole('combobox', { name: 'Find project' });
-  const option = dialog.getByRole('option').filter({ hasText: s.project }).getByRole('link');
+  const option = dialog.getByRole('option').filter({ hasText: s.project });
   // Escape returns focus to the button.
   await trigger.click(); await expect(dialog).toBeVisible();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');

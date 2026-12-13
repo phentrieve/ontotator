@@ -232,7 +232,7 @@ export const ReviewActions: React.FC<ReviewActionsProps> = ({
       <div className="review-actions__main">
       {/* Current Decision Header */}
       <div className="review-actions__head">
-        <h4 className="review-actions__title">Review decision for this proposal</h4>
+        <h2 className="review-actions__title">Review decision for this proposal</h2>
         <div className="review-actions__state">
           {currentDecision ? (
             <span className={`badge decision-tag decision-tag--${currentDecision.outcome}`}>

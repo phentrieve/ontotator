@@ -45,10 +45,10 @@ export function WorkRoundsDialog({ assignment, onClose, onCreate, onOpen, onRelo
   const chosen = sources.some(value => value.submission_id === control.source);
   const footer = <>
     {available && !chosen && <span id={reasonId} className="work-rounds__reason">Choose a submission to continue from.</span>}
+    <Button onClick={onClose}>Close</Button>
     {available && <Button variant="primary" loading={control.busy} disabled={assignment.held}
       aria-disabled={!chosen || undefined} aria-describedby={chosen ? undefined : reasonId}
       onClick={() => { if (chosen) control.start("carry_forward"); }}>Continue from this submission</Button>}
-    <Button onClick={onClose}>Close</Button>
   </>;
   return <Dialog open title={title} onClose={onClose} size="lg" footer={footer}>
     {error !== undefined ? <><ErrorNotice error={error} /><Button onClick={() => setRetry(value => value + 1)}>Retry</Button></> : data

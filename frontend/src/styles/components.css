@@ -85,6 +85,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-width: 24px;
+  min-height: 24px;
   padding: 8px 14px;
   font-family: var(--font-sans);
   font-size: var(--size-md);
@@ -440,7 +442,9 @@ textarea.form-control {
 .notice-error { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger); }
 
 .empty-state { padding: var(--space-5) 0; }
+.empty-state--compact { padding: var(--space-3) 0; }
 .empty-state-title { margin: 0; font-size: var(--size-xl); line-height: var(--leading-xl); font-weight: var(--weight-strong); }
+.empty-state--compact .empty-state-title { font-size: var(--size-md); line-height: var(--leading-md); }
 .empty-state-body { margin-top: var(--space-2); color: var(--text-muted); }
 .empty-state-action { margin-top: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
@@ -475,9 +479,13 @@ textarea.form-control {
 .ui-dialog--sm { max-width: 400px; }
 .ui-dialog--md { max-width: 540px; }
 .ui-dialog--lg { max-width: 760px; }
-/* Narrow viewports: a medium dialog becomes a full-height sheet; the footer stays fixed. */
+/* Narrow viewports: a medium dialog becomes a full-height sheet; the footer stays fixed.
+   `fit` opts into a bottom-docked content-height sheet (ConfirmDialog, Ask the lead, Answer). */
 @media (max-width: 699px) {
   .ui-dialog--md { width: calc(100vw - 2 * var(--space-4)); max-width: none; height: calc(100dvh - 2 * var(--space-4)); max-height: none; }
+  .modal-overlay:has(> .ui-dialog--fit) { align-items: flex-end; }
+  .ui-dialog--fit,
+  .ui-dialog--md.ui-dialog--fit { width: calc(100vw - 2 * var(--space-4)); max-width: none; height: auto; max-height: calc(100dvh - 2 * var(--space-4)); margin-bottom: var(--space-4); }
 }
 .ui-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); flex: none; }
 .ui-dialog-close { flex: none; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0; min-width: 24px; min-height: 24px; }
@@ -501,8 +509,11 @@ textarea.form-control {
   flex: none;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
 }
 /* Buttons a dialog's body renders into its footer (Correct it myself, issue 690): laid out as the footer's own. */
 .modal-actions-slot { display: contents; }
@@ -527,7 +538,7 @@ textarea.form-control {
 .data-table tbody th { background: transparent; text-align: start; }
 .data-table .is-selected { background: var(--accent-light); }
 .data-table .is-selected > td:first-child { box-shadow: inset 2px 0 var(--accent); }
-.data-table-sort { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; text-align: inherit; }
+.data-table-sort { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; text-align: inherit; }
 .data-table-sort:hover { color: var(--accent); }
 .data-table-sort-icon { flex: none; }
 /* One visible arrow: the active sort; other sortable headers show theirs on hover and focus only. */
@@ -539,11 +550,11 @@ textarea.form-control {
 .shell .shell-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-5); }
 .shell-heading, .shell-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; }
 .shell-product { font-family: var(--font-serif); font-size: var(--size-xl); font-weight: var(--weight-strong); }
-a.shell-product { color: inherit; text-decoration: none; }
+a.shell-product { display: inline-flex; align-items: center; min-height: 24px; color: inherit; text-decoration: none; }
 .shell-subtitle { color: var(--text-muted); font-size: var(--size-sm); }
 .shell-breadcrumb { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--size-md); color: var(--text-muted); }
 .shell-breadcrumb li { overflow-wrap: anywhere; }
-.shell-breadcrumb li + li::before { content: "/"; margin-right: var(--space-2); }
+.shell-breadcrumb li:not(:last-child)::after { content: "/"; margin-left: var(--space-2); }
 .shell-breadcrumb a { color: var(--accent); }
 .shell-body { display: flex; flex: 1; min-height: 0; }
 /* Narrow sidebar: about its longest item ("Documents (34)", the project switcher) at 1024 px, a little wider on
@@ -566,9 +577,12 @@ a.shell-product { color: inherit; text-decoration: none; }
    the user menu (issue 510). */
 .shell-actions { flex-wrap: nowrap; }
 .shell-admin { position: relative; flex: none; padding: 5px 8px; }
-.shell-admin[aria-current] { color: var(--accent); background: var(--accent-light); }
-/* Open technical reports: over the gear's corner, so the header keeps its width when the count arrives. */
-.shell-admin-count { position: absolute; top: -5px; left: calc(50% + 6px); min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: var(--size-xs); line-height: 16px; font-weight: var(--weight-strong); text-align: center; pointer-events: none; }
+.shell-admin[aria-current],
+.shell-help[aria-current] { color: var(--accent); background: var(--accent-light); }
+/* Icon wrapper so count badges anchor to the icon itself (not the 44px phone button). */
+.shell-icon-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+/* Open technical reports / unread notifications: sized in em/rem relative to the icon. */
+.shell-admin-count { position: absolute; top: -0.45em; left: calc(50% + 0.25em); min-width: 1.25em; padding: 0 0.3em; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--size-xs); line-height: 1.3; font-weight: var(--weight-strong); text-align: center; pointer-events: none; }
 .shell-user-menu { min-width: 0; max-width: min(24rem, 100%); padding: 3px 8px; text-align: start; color: var(--text); }
 .shell-user-menu .current-user { min-width: 0; }
 .shell-user-menu .icon { flex: none; color: var(--text-muted); }
@@ -581,6 +595,7 @@ a.shell-product { color: inherit; text-decoration: none; }
 .ui-menu-item[aria-checked="true"] { background: var(--accent-light); color: var(--accent); font-weight: var(--weight-strong); box-shadow: inset 0 0 0 1px var(--accent); }
 /* position: relative contains the absolutely positioned visually hidden spans of long tables (no extra document height). */
 .shell-main { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow: auto; }
+#main:focus { outline: none; }
 .shell-main > * { flex-shrink: 0; }
 .shell-main.density-reading { overflow: hidden; }
 .shell-main.density-reading > div:first-child:not(.task-loading) { flex: 1; min-height: 0; }
@@ -645,8 +660,8 @@ a.shell-product { color: inherit; text-decoration: none; }
 .project-switcher-panel .form-control { width: 100%; }
 .project-switcher-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; max-height: 50dvh; overflow: auto; }
 .project-switcher-option { border-radius: var(--radius-sm); }
-.project-switcher-option[aria-selected="true"] { background: var(--accent-light); box-shadow: inset 3px 0 0 var(--accent); }
-.project-switcher-option__link { display: grid; gap: 0 var(--space-2); grid-template-columns: 1fr auto; padding: var(--space-2); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.project-switcher-option__link { display: grid; gap: 0 var(--space-2); grid-template-columns: 1fr auto; padding: var(--space-2); border-radius: var(--radius-sm); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.project-switcher-option__link[aria-selected="true"] { background: var(--accent-light); box-shadow: inset 3px 0 0 var(--accent); }
 .project-switcher-option__link:hover { text-decoration: underline; }
 .project-switcher-option__name { grid-column: 1; font-weight: var(--weight-strong); }
 .project-switcher-option__meta { grid-column: 1; color: var(--text-muted); font-size: var(--size-sm); }
@@ -780,6 +795,12 @@ ul.task-counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space
   .shell-page { padding: var(--space-5); }
 }
 
+.target-min { min-width: 24px; min-height: 24px; }
+details > summary { min-height: 24px; }
+/* Ontologies "Pinned by": each project link a 24 px target (axe target-size). */
+.pinned-projects { margin: 0; padding: 0; list-style: none; }
+.pinned-projects a { display: inline-flex; align-items: center; min-height: 24px; }
+
 @media (max-width: 699px) {
   /* Phones: header and navigation scroll away with the page instead of keeping a third of the screen. */
   .shell:not(.shell-reading) { overflow-y: auto; }
@@ -787,7 +808,9 @@ ul.task-counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space
   .shell:not(.shell-reading) .shell-main { overflow: visible; }
   .shell .shell-header { padding: var(--space-3) var(--space-4); }
   .shell-body { flex-direction: column; }
-  .app-nav { flex: 0 0 auto; border-right: 0; border-bottom: 1px solid var(--border); padding: var(--space-3) var(--space-4); }
+  .app-nav,
+  .shell-body > .app-nav { flex: 0 0 auto; border-right: 0; border-bottom: 1px solid var(--border); padding: var(--space-3) var(--space-4); }
+  .shell-body > .app-nav { max-height: none; overflow: visible; }
   .shell-actions { width: 100%; }
   .shell-body > .app-nav .project-switcher { flex: 1 0 100%; }
   .shell-page { padding: var(--space-5) var(--space-4); }
@@ -797,7 +820,7 @@ ul.task-counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space
   .shell-reading .shell-heading { flex: 1 1 auto; flex-wrap: nowrap; align-items: flex-start; gap: var(--space-2); }
   .shell-reading .shell-heading > nav { min-width: 0; padding-top: 2px; }
   .shell-reading .shell-breadcrumb { font-size: var(--size-sm); line-height: var(--leading-sm); column-gap: var(--space-1); }
-  .shell-reading .shell-breadcrumb li + li::before { margin-right: var(--space-1); }
+  .shell-reading .shell-breadcrumb li:not(:last-child)::after { margin-left: var(--space-1); }
   .shell-reading .shell-product { display: none; }
   .shell-reading .shell-actions { width: auto; flex: none; flex-wrap: nowrap; }
   /* The bell and the user menu touch (44 px targets each), so the breadcrumb keeps its two lines (issue 557). */
@@ -821,10 +844,38 @@ ul.task-counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space
   /* The breadcrumb's links and buttons too, as "Progress" on Translation reviews (issue 574 F3); the editor's
      one header row keeps its small breadcrumb. */
   .shell:not(.shell-reading) .shell-breadcrumb :is(a, button) { display: inline-flex; align-items: center; min-width: var(--touch-target); min-height: var(--touch-target); }
+  .shell-reading .shell-breadcrumb .btn { min-height: 24px; padding-block: 0; }
   /* A summary keeps its display (and so its marker): the text is centred by padding instead. */
   .shell-reading-navigation > summary { padding-block: calc((var(--touch-target) - 2px - var(--leading-md)) / 2); line-height: var(--leading-md); }
   .app-nav .shell-nav-link,
   .shell-body > .app-nav .shell-nav-link { display: flex; align-items: center; min-height: var(--touch-target); }
+  /* Phone touch targets (issue 731): buttons, fields, icon buttons and disclosure summaries are at least 44px tall. */
+  .btn,
+  .btn-sm,
+  .form-control,
+  .form-select,
+  .data-table-sort,
+  details > summary,
+  .guidelines-versions a,
+  .practice-step__help,
+  .pinned-projects a {
+    min-height: var(--touch-target);
+  }
+  .btn-icon {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+  :where(details > summary:not(.help-chapters-summary)) {
+    padding-block: var(--space-2);
+  }
+  .settings-why > summary,
+  .guidelines-not-seen > summary {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    padding-block: 0;
+  }
 }
 
 /* Documents table primitives (Documents U1): disclosure, final marker, inline confirmation, segments. */
@@ -841,10 +892,6 @@ ul.task-counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space
 .inline-confirm-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .segment { border-bottom: 2px solid transparent; }
 .segment[aria-current="page"] { border-bottom-color: currentColor; text-decoration: underline; font-weight: var(--weight-strong); }
-.target-min { min-width: 24px; min-height: 24px; }
-/* Ontologies "Pinned by": each project link a 24 px target (axe target-size). */
-.pinned-projects { margin: 0; padding: 0; list-style: none; }
-.pinned-projects a { display: inline-flex; align-items: center; min-height: 24px; }
 @media (prefers-reduced-motion: reduce) {
   .disclosure-chevron { transition: none; }
   .data-table-expanded > td { animation: none; }
@@ -863,8 +910,8 @@ ul.task-counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space
   .project-switcher:focus-visible,
   .project-switcher-all:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
   .project-switcher { border-color: CanvasText; }
-  .project-switcher-option[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
-  .project-switcher-option[aria-selected="true"] :is(.project-switcher-option__link, .project-switcher-option__meta) { color: HighlightText; }
+  .project-switcher-option__link[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
+  .project-switcher-option__link[aria-selected="true"] .project-switcher-option__meta { color: HighlightText; }
   .segment[aria-current="page"] { border-bottom-color: Highlight; color: Highlight; }
 }
 
@@ -1086,6 +1133,9 @@ ul.task-counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space
   text-align: center;
 }
 .ui-tab-count--emphasised { background: var(--warning); color: var(--on-accent); }
+@media (max-width: 699px) {
+  .ui-tab { min-height: var(--touch-target); }
+}
 .ui-popover {
   z-index: var(--z-popover);
   display: flex;

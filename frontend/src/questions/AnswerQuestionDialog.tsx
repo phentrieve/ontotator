@@ -35,9 +35,9 @@ export function AnswerQuestionDialog({ question, onAnswered, onClose }: {
     } finally { if (active.current) setBusy(false); }
   };
 
-  return <Dialog open title={`Answer ${reporterName(question)}`} size="md" className="ask-lead-dialog" initialFocus={textarea} onClose={busy ? undefined : onClose} footer={<>
-    <Button variant="primary" loading={busy} onClick={() => { void send(); }}>{answerButton(proposal && take)}</Button>
+  return <Dialog open title={`Answer ${reporterName(question)}`} size="md" fit className="ask-lead-dialog" initialFocus={textarea} onClose={busy ? undefined : onClose} footer={<>
     <Button aria-disabled={busy || undefined} onClick={() => { if (!busy) onClose(); }}>Cancel</Button>
+    <Button variant="primary" loading={busy} onClick={() => { void send(); }}>{answerButton(proposal && take)}</Button>
   </>}>
     <div className="ask-lead-form">
       <div>

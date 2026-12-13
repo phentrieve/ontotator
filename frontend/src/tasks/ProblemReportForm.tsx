@@ -119,9 +119,9 @@ export function ProblemReportForm({ assignment, onSaveBeforeReport, onReported, 
     {!submitted && !assignment.held && <p className="field-hint problem-other">{PROBLEM_NAMES_ASK}</p>}
   </form>;
   const footer = <>
+    <Button aria-disabled={busy || undefined} onClick={cancel}>Cancel</Button>
     <Button variant="primary" loading={busy} aria-disabled={gated || undefined} aria-describedby={gated ? gateId : undefined}
       onClick={() => { void submit(); }}>Report and pause my task</Button>
-    <Button aria-disabled={busy || undefined} onClick={cancel}>Cancel</Button>
   </>;
   return frame({ body, footer, initialFocus: textarea, onClose: busy ? undefined : close });
 }

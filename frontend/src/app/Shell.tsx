@@ -263,7 +263,7 @@ export function Shell({ user, projects, route, onNavigate, onLogout, breadcrumb,
   const gear = user.is_system_admin && <a href={routeHref(ADMIN_START)} className="btn btn-quiet btn-sm shell-admin"
     aria-label={openReports ? `Administration, ${openReports} open technical reports` : "Administration"} title="Administration"
     aria-current={inAdmin ? "location" : undefined} onClick={inApp(ADMIN_START, onNavigate)}>
-    <IconGear />{!!openReports && <span className="shell-admin-count" aria-hidden="true">{openReports > 99 ? "99+" : openReports}</span>}
+    <span className="shell-icon-wrap"><IconGear />{!!openReports && <span className="shell-admin-count" aria-hidden="true">{openReports > 99 ? "99+" : openReports}</span>}</span>
   </a>;
   // The bell (issue 557) sits next to the user menu, after the gear.
   const actions = <>{gear}<NotificationBell state={notifications} onNavigate={onNavigate} /></>;
@@ -271,6 +271,6 @@ export function Shell({ user, projects, route, onNavigate, onLogout, breadcrumb,
   const home = current ? projectDestination(current) : MY_TASKS;
   return <AppShell user={user} userMenu={userMenu} actions={actions} breadcrumb={breadcrumb} nav={inAdmin ? adminNav : workNav}
     navLabel={inAdmin ? "Administration" : "Sections"} role={shellRole(user, projects, current, route.name === "task" ? taskKind : undefined)}
-    homeHref={routeHref(home)} onHome={() => onNavigate(home)}
+    homeHref={routeHref(home)} onHome={() => onNavigate(home)} inHelp={route.name === "help"}
     density={(route.name === "task" || route.name === "projectCase") ? "reading" : "compact"}>{children}<TechnicalReportHost /></AppShell>;
 }

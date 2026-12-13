@@ -29,7 +29,7 @@
 .practice-step__mark svg { width: 0.75rem; height: 0.75rem; }
 .practice-step--done .practice-step__mark { border-color: var(--success); background: var(--success); }
 .practice-step--done > span:nth-child(2) { color: var(--text-muted); }
-.practice-step__help { font-size: var(--size-sm); }
+.practice-step__help { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; padding-inline: var(--space-1); font-size: var(--size-sm); }
 /* The task page (reading shell): banner and panel on their own rows, the task below fills the rest. */
 .shell-main.density-reading > .practice-frame { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .practice-frame > .practice-banner, .practice-frame > .practice-panel { flex: none; margin: var(--space-2) var(--space-4) 0; }

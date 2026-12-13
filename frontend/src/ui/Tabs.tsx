@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from "react";
 
 export interface TabItem {
   id: string;
@@ -27,6 +27,16 @@ export const tabId = (panelId: string, id: string): string => `${panelId}-tab-${
  */
 export function Tabs({ label, tabs, active, panelId, onSelect }: TabsProps): JSX.Element {
   const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = list.current;
+    const activeTab = container?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!container || !activeTab) return;
+    // Scroll only the horizontal tab strip so mounting a tab bar below the fold never scrolls the page vertically.
+    const left = activeTab.offsetLeft;
+    const right = left + activeTab.offsetWidth;
+    if (left < container.scrollLeft) container.scrollLeft = left;
+    else if (right > container.scrollLeft + container.clientWidth) container.scrollLeft = right - container.clientWidth;
+  }, [active]);
   const onKeyDown = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "Enter" || event.key === " ") {

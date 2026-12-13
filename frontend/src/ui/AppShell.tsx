@@ -30,6 +30,8 @@ export interface AppShellProps {
   /** The product name links to the user's start page (R-1); `onHome` handles plain clicks in the app. */
   homeHref?: string;
   onHome?: () => void;
+  /** Marks the header Handbook link as current while viewing `#/help`. */
+  inHelp?: boolean;
   children: ReactNode;
 }
 
@@ -46,7 +48,7 @@ export function initials(name: string): string {
   return letters.join("").toLocaleUpperCase() || "?";
 }
 
-export function AppShell({ user, userMenu, breadcrumb, actions, nav, navLabel = "Sections", density = "compact", role, homeHref, onHome, children }: AppShellProps): JSX.Element {
+export function AppShell({ user, userMenu, breadcrumb, actions, nav, navLabel = "Sections", density = "compact", role, homeHref, onHome, inHelp, children }: AppShellProps): JSX.Element {
   const mainRef = useRef<HTMLElement>(null);
   const [caseBar, setCaseBar] = useState<HTMLDivElement | null>(null);
   const sectionsRef = useRef<HTMLDetailsElement>(null);
@@ -102,7 +104,7 @@ export function AppShell({ user, userMenu, breadcrumb, actions, nav, navLabel = 
         </ol></nav>}
       </div>
       <div className="shell-actions">
-        <a className="btn btn-quiet btn-sm shell-help" href={HANDBOOK_HREF} onKeyDown={onSpaceActivate}>Handbook</a>
+        <a className="btn btn-quiet btn-sm shell-help" href={HANDBOOK_HREF} aria-current={inHelp ? "location" : undefined} onKeyDown={onSpaceActivate}>Handbook</a>
         {actions}
         {/* Identity (D1): "Display name (pseudonym)"; the username stays out of the shell. */}
         {user && !userMenu?.length && identity}

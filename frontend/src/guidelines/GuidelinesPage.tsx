@@ -58,7 +58,9 @@ function GuidelinesView({ projectKey, version, canManage, onNavigate }: Guidelin
       : listing.versions.length === 0 ? <p className="guidelines-empty">This project has no guidelines yet.</p>
       : <>
         {version === undefined && current === null && <p className="guidelines-empty">No guideline is in force.</p>}
-        {shown !== null && <GuidelineReader projectKey={projectKey} version={shown} currentVersion={current} label={listing.versions.find(item => item.version === shown)?.label} currentLabel={listing.current?.label} />}
+        {shown !== null && <GuidelineReader projectKey={projectKey} version={shown} currentVersion={current} label={listing.versions.find(item => item.version === shown)?.label} currentLabel={listing.current?.label}
+          currentHref={current !== null ? routeHref({ name: "projectGuidelines", key: projectKey, version: current }) : undefined}
+          onOpenCurrent={current !== null ? () => onNavigate({ name: "projectGuidelines", key: projectKey, version: current }) : undefined} />}
         <div className="guidelines-versions">
           <h2 id={versionsId}>Versions</h2>
           <ul aria-labelledby={versionsId}>

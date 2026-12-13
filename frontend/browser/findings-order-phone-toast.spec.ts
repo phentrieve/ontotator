@@ -181,10 +181,9 @@ for (const size of [PHONE, { width: 375, height: 667 }, { width: 667, height: 37
 
 test("issue 452: a passage marked where the bar appears is moved clear of it, by no more than needed", async ({ page }) => {
   const errors = consoleErrors(page);
-  // A window so low that the first line of the text is at its bottom edge, where the bar goes. (258 px since the
-  // shell header got lower at this width: the user menu button is narrower than "Log out" was, so the breadcrumb
-  // wraps less, issue 510.)
-  const height = 258;
+  // A window so low that the first line of the text is at its bottom edge, where the bar goes. (286 px since phone
+  // controls keep 44 px touch targets, issue 731.)
+  const height = 286;
   const s = await openLoop(page, { width: 390, height });
   const text = s.texts["loop-en"];
   const line = (await textPane(page).locator(".run").first().boundingBox())!;

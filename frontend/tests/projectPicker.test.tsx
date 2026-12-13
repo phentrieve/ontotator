@@ -70,9 +70,9 @@ it("shows name, key, roles and destination, the current one marked, each with a 
   expect(first.querySelector("svg")).not.toBeNull();
   expect(reader.textContent).toContain("reader, Annotator, opens My tasks");
   expect(reader.textContent).not.toContain("Current");
-  const link = within(reader).getByRole("link");
-  expect(link.getAttribute("href")).toBe(routeHref({ name: "tasks", project: "reader" }));
-  expect(link.getAttribute("tabindex")).toBe("-1");
+  expect(reader.tagName).toBe("A");
+  expect(reader.getAttribute("href")).toBe(routeHref({ name: "tasks", project: "reader" }));
+  expect(reader.getAttribute("tabindex")).toBe("-1");
   const all = within(screen.getByRole("dialog")).getByRole("link", { name: "All projects" });
   expect(all.getAttribute("href")).toBe("#/projects");
   expect(screen.getByRole("dialog").querySelector("hr")).not.toBeNull();
@@ -123,7 +123,7 @@ it.each([{ ctrlKey: true }, { metaKey: true }])("opens the active project in a n
 it("navigates on a plain option click and keeps browser behaviour for modified clicks", async () => {
   const { props, trigger } = setup();
   await open(trigger);
-  const link = within(options()[2]).getByRole("link");
+  const link = options()[2];
   const modified = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true });
   let prevented: boolean | undefined;
   document.addEventListener("click", event => { prevented = event.defaultPrevented; event.preventDefault(); }, { once: true });

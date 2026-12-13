@@ -31,6 +31,8 @@
   white-space: nowrap;
 }
 button.mod-row-main {
+  min-width: 24px;
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: none;
@@ -91,8 +93,9 @@ button.mod-row-main:focus-visible {
 }
 .mod-row-nospan .btn-link,
 .mod-row-inspan .btn-link {
-  min-height: 0;
-  padding: 0;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 2px;
 }
 /* A quiet "…" (mockup 01 A, R-6): no frame until hover or focus. */
 .mod-row .ui-menu-button .btn {
@@ -106,6 +109,17 @@ button.mod-row-main:focus-visible {
 .mod-row .ui-menu-button .btn[aria-expanded="true"] {
   border-color: var(--border);
   color: var(--text);
+}
+@media (max-width: 699px) {
+  button.mod-row-main,
+  .mod-row-nospan .btn-link,
+  .mod-row-inspan .btn-link {
+    min-height: var(--touch-target);
+  }
+  .mod-row .ui-menu-button .btn {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
 }
 .mod-selected {
   margin: 0 0 var(--space-2);

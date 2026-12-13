@@ -220,7 +220,7 @@ export function App({ user: givenUser, onLogout }: AppProps): JSX.Element {
   useEffect(() => {
     if (shownRoute.current === route) return;
     shownRoute.current = route;
-    if (!document.activeElement || document.activeElement === document.body) document.getElementById("main")?.focus();
+    if (!document.activeElement || document.activeElement === document.body) document.getElementById("main")?.focus({ preventScroll: true });
   }, [route]);
   useDocumentTitle(routeTitle(route,
     "key" in route && projectsReady ? projects.find(project => project.project_key === route.key) ?? null : undefined,

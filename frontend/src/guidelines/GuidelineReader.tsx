@@ -4,7 +4,7 @@ import { api, type GuidelineDocument as GuidelineDocumentView, type GuidelineSum
 import { ErrorNotice } from "../admin/ErrorNotice";
 import { personLabel } from "../app/identity";
 import { MONTHS } from "../app/submissionLabels";
-import { GuidelineDocument, InlineMessage } from "../ui";
+import { Button, GuidelineDocument, InlineMessage } from "../ui";
 import "./guidelines.css";
 
 /** Local day, e.g. "20 Oct"; the year is added outside the current year ("2 Mar 2025"). Invalid input is returned unchanged. */
@@ -36,6 +36,9 @@ export interface GuidelineReaderProps {
   headingLevel?: 2 | 3;
   /** False when the surrounding container already names the version at `headingLevel` (task drawer). */
   showHeading?: boolean;
+  /** Optional link target and/or click handler to jump to the current version from the older-version banner. */
+  currentHref?: string;
+  onOpenCurrent?: () => void;
 }
 
 /**
@@ -43,7 +46,7 @@ export interface GuidelineReaderProps {
  * or the withdrawn line. Showing a version's text records `opened` for it (spec G16), so the
  * Settings reading view, the task drawer and the guidelines page need no call of their own.
  */
-export function GuidelineReader({ projectKey, version, currentVersion, label, currentLabel, headingLevel = 2, showHeading = true }: GuidelineReaderProps): JSX.Element {
+export function GuidelineReader({ projectKey, version, currentVersion, label, currentLabel, headingLevel = 2, showHeading = true, currentHref, onOpenCurrent }: GuidelineReaderProps): JSX.Element {
   const [loaded, setLoaded] = useState<{ key: string; version: number; document: GuidelineDocumentView } | null>(null);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -68,7 +71,19 @@ export function GuidelineReader({ projectKey, version, currentVersion, label, cu
       : withdrawn ? <p className="guideline-reader-withdrawn">{name} was withdrawn by the project lead.</p>
       : <>
         <p className="guideline-reader-meta">{[`Published ${formatGuidelineDay(document.created_at)}`, document.change_note].filter(Boolean).join(", ")}</p>
-        {currentVersion !== null && currentVersion !== version && <InlineMessage tone="info">This is {name}. The current version is {guidelineVersionName(currentVersion, currentLabel)}.</InlineMessage>}
+        {currentVersion !== null && currentVersion !== version && (() => {
+          const currentName = guidelineVersionName(currentVersion, currentLabel);
+          const currentLink = currentHref ? (
+            <a href={currentHref} onClick={event => {
+              if (!onOpenCurrent || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              onOpenCurrent();
+            }}>{currentName}</a>
+          ) : onOpenCurrent ? (
+            <Button variant="quiet" size="sm" className="btn-link" onClick={onOpenCurrent}>{currentName}</Button>
+          ) : currentName;
+          return <InlineMessage tone="info">This is {name}. The current version is {currentLink}.</InlineMessage>;
+        })()}
         <GuidelineDocument kind={document.kind} body={document.body!} headingOffset={headingLevel - 1} />
       </>}
   </div>;

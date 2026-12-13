@@ -415,7 +415,7 @@
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .tree-detail__body {
-    flex: 0 0 60px;
-    height: 60px;
+    flex: 0 0 96px;
+    height: 96px;
   }
 }

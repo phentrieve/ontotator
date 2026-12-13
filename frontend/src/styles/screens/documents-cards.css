@@ -58,6 +58,12 @@
 .document-card a,
 .document-card button,
 .document-card input[type="checkbox"] { min-height: 24px; min-width: 24px; }
+@media (max-width: 699px) {
+  .document-card a,
+  .document-card button,
+  .document-card .documents-action--block { min-height: var(--touch-target); }
+  .document-card-stage-button { display: inline-flex; align-items: center; }
+}
 /* Links wrap as a whole, never mid-link; long IDs may break anywhere. */
 .document-card a { white-space: nowrap; }
 .document-card .documents-id { overflow-wrap: anywhere; }
