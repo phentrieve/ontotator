@@ -11,7 +11,7 @@
   left: calc(var(--selection-bar-left, 0px) + var(--selection-bar-inset));
   right: calc(var(--selection-bar-right, 0px) + var(--selection-bar-inset));
   bottom: var(--space-3);
-  z-index: 70;
+  z-index: var(--z-bar);
   display: grid;
   gap: var(--space-2);
   max-height: calc(100dvh - 2 * var(--space-3));

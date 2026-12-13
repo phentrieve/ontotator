@@ -45,11 +45,13 @@ export const TEXT_PAIRS: Pair[] = [
   ["--notice-warning-text", "--notice-warning-fill", "warning notice, axis value: future"],
   ["--notice-info-text", "--notice-info-fill", "information notice, axis value: current"],
   ["--text-muted", "--surface-sunken", "disabled fields, axis values: other, historical"],
+  ["--text-muted", "--disabled-fill", "disabled filled buttons (primary, danger-solid)"],
 ];
 
 /** Lines and marks that carry meaning without text: WCAG 1.4.11, 3:1. */
 export const GRAPHIC_PAIRS: Pair[] = [
   ...cross(["--focus-ring", "--border-strong"], SURFACES, "focus rings and the borders of controls"),
+  ...cross(["--disabled-text"], [...SURFACES, "--accent-light"], "disabled secondary, quiet and danger buttons"),
   ...cross(["--focus-ring"], [...TINTS.slice(0, 4), ...MARK_FILLS], "focus ring on selected rows, notices and marks"),
   ...cross(["--mark-line", "--mark-selected"], ["--surface-raised", ...MARK_FILLS], "the line of a mark, the frame of the selected mark"),
   ...cross(["--mark-negated-hatch"], ["--surface-raised"], "the hatch of an excluded finding"),

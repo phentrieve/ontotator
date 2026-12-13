@@ -766,13 +766,13 @@
 
 .run--negated {
   background-image:
-    repeating-linear-gradient(135deg, transparent 0 5px, var(--mark-negated-hatch) 5px 6px),
+    repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--mark-negated-hatch) 60%, transparent) 5px 6px),
     var(--run-highlight);
 }
 
 .run--negated.run--bands-more {
   background-image:
-    repeating-linear-gradient(135deg, transparent 0 5px, var(--mark-negated-hatch) 5px 6px),
+    repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--mark-negated-hatch) 60%, transparent) 5px 6px),
     var(--run-highlight), var(--run-stripes);
   background-size: auto, 100% 100%, 100% 29%;
   background-position: 0 0, 0 0, 0 16.9%;
@@ -2704,9 +2704,8 @@ details.case-version-controls > .btn { vertical-align: bottom; }
 .run--context { outline: 1px dotted var(--focus-ring); outline-offset: 1px; }
 .reanchor-context { white-space: pre-wrap; overflow-wrap: break-word; }
 .problem-report-detail { width: min(100%, 72rem); margin-inline: auto; padding: var(--space-4); box-sizing: border-box; }
-.problem-report-detail form, .report-history { margin-block: var(--space-4); }
+.problem-report-detail form { margin-block: var(--space-4); }
 .problem-report-detail fieldset { min-width: 0; }
-.report-history dd { margin-inline-start: 0; }
 .reanchor-panel ol { padding-left: var(--space-4); }
 /* An item that needs review after a text change (#633): a dashed frame where its words are now or where they were.
    Its line form is its own (findings use fills and bottom borders); alone it has no fill, over a finding it keeps it. */
