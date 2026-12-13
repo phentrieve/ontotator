@@ -51,7 +51,7 @@ for (const [width, height] of SIZES) {
     // EN100028: an open consolidation; EN100023: open annotations, nothing submitted. Pause both, so that the menu gets its longest reasons.
     await moreActions(page).click();
     await menuOf(page).getByRole("menuitem", { name: "Pause texts…" }).click();
-    const dialog = page.getByRole("dialog", { name: "Pause texts: 2 texts" });
+    const dialog = page.getByRole("dialog", { name: "Pause: 2 texts" });
     const apply = dialog.getByRole("button", { name: "Pause 2 texts" });
     await expect(apply).toBeVisible();
     await dialog.getByLabel(/^Reason/).fill("The clinic is checking the source text");
@@ -88,9 +88,9 @@ for (const [width, height] of SIZES) {
     await page.keyboard.press("End");
     await expect(items.last()).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog", { name: "Release texts: 2 texts" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Release: 2 texts" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Release texts: 2 texts" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Release: 2 texts" })).toBeHidden();
 
     // Mouse: the last entry, the one useful for paused texts, can be clicked where it is.
     await moreActions(page).click();
@@ -100,7 +100,7 @@ for (const [width, height] of SIZES) {
     await expect(release).toBeInViewport({ ratio: 1 });
     const box = (await release.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.getByRole("dialog", { name: "Release texts: 2 texts" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Release: 2 texts" })).toBeVisible();
     expect(errors).toEqual([]);
   });
 }

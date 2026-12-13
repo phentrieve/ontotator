@@ -1,4 +1,4 @@
-import{a as e,c as t,i as n,n as r,r as i,t as a}from"./index-B374aiwY.js";import{n as o,t as s}from"./lib-DDirWoQG.js";var c=t(e(),1),l=i();function u(){let[e,t]=(0,c.useState)(null);return(0,c.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,l.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,l.jsxs)(l.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var d=`# Ontotator user handbook
+import{a as e,c as t,i as n,n as r,r as i,t as a}from"./index-D9tktvNf.js";import{n as o,t as s}from"./lib-DMWxbVdt.js";var c=t(e(),1),l=i();function u(){let[e,t]=(0,c.useState)(null);return(0,c.useEffect)(()=>{let e=!0;return n.getAbout().then(n=>{e&&t(n)},()=>void 0),()=>{e=!1}},[]),e?(0,l.jsxs)(`p`,{className:`help-version`,title:e.revision??void 0,children:[`Ontotator `,e.version,e.revision&&(0,l.jsxs)(l.Fragment,{children:[` · commit `,e.revision.slice(0,7)]})]}):null}var d=`# Ontotator user handbook
 
 This handbook explains how to work with Ontotator in the browser. It is for everyone who uses the app: annotators, translation reviewers, consolidators, leads and system administrators. It describes the version of Ontotator that you open it from. If you run the server, read the [server operations guide (for server operators)](../operations.md) instead.
 
@@ -3502,7 +3502,7 @@ The number after *v* counts the uploads of this project: the first file you publ
 What for: check which version is in force and who has not opened it yet.
 
 1. Open **Settings**, tab **Guidelines**. The top card shows the version **In force**.
-2. Read **Seen by**. Open **who not yet?** to see the names.
+2. Read **Seen by**. Open **Who not yet?** to see the names.
 3. Click **Read** to read a version. Close it with ✕.
 
 Older versions are listed under **All versions**.

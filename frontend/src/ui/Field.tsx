@@ -22,10 +22,12 @@ interface ControlProps {
 
 export interface FieldProps extends FieldOwn {
   required?: boolean;
+  /** Optional inline control placed beside the input (e.g. password show/hide toggle). */
+  suffix?: ReactNode;
   children: ReactElement<ControlProps>;
 }
 
-export function Field({ id, label, hint, error, required, help, children }: FieldProps) {
+export function Field({ id, label, hint, error, required, help, suffix, children }: FieldProps) {
   const helpState = useHelp();
   const hasHint = hint != null && hint !== false && hint !== "";
   const hasError = !!error;
@@ -36,12 +38,13 @@ export function Field({ id, label, hint, error, required, help, children }: Fiel
     ...(hasError ? [`${id}-error`] : []),
   ])].join(" ") || undefined;
   const labelElement = <label className="form-label" htmlFor={id}>{label}{isRequired && " (required)"}</label>;
+  const control = cloneElement(children, { id, required: isRequired, "aria-describedby": describedBy, "aria-invalid": hasError });
 
   return (
     <div className="form-group">
       {help ? <div className="form-label-row">{labelElement}<HelpButton help={helpState} topic={help.topic} /></div> : labelElement}
       {help && <HelpText help={helpState}>{help.content}</HelpText>}
-      {cloneElement(children, { id, required: isRequired, "aria-describedby": describedBy, "aria-invalid": hasError })}
+      {suffix ? <div className="form-control-wrap">{control}{suffix}</div> : control}
       {hasHint && <div id={`${id}-hint`} className="field-hint">{hint}</div>}
       {hasError && <div id={`${id}-error`} className="field-hint field-hint-error" role="alert">{error}</div>}
     </div>

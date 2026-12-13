@@ -61,7 +61,7 @@ describe("Report a technical problem", () => {
     await input.click(screen.getByRole("button", { name: "Send report" }));
     expect(screen.getByText("Describe what happened.")).toBeDefined();
     expect(send).not.toHaveBeenCalled();
-    await input.type(screen.getByLabelText("What happened?"), "  The list does not load. ");
+    await input.type(screen.getByLabelText("What happened? (required)"), "  The list does not load. ");
     await input.click(screen.getByRole("button", { name: "Send report" }));
     expect(await screen.findByText("Sent as TR-12.")).toBeDefined();
     // Issue 269: the receipt links to Profile › My technical reports.
@@ -78,10 +78,10 @@ describe("Report a technical problem", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(429, { code: "TECHNICAL_REPORT_LIMIT", details: "raw" }));
     render(<TechnicalReportDialog onClose={vi.fn()} />);
     const input = userEvent.setup();
-    await input.type(screen.getByLabelText("What happened?"), "Again");
+    await input.type(screen.getByLabelText("What happened? (required)"), "Again");
     await input.click(screen.getByRole("button", { name: "Send report" }));
     expect(await screen.findByText("You sent many reports in the last hour. Try again later.")).toBeDefined();
-    expect((screen.getByLabelText("What happened?") as HTMLTextAreaElement).value).toBe("Again");
+    expect((screen.getByLabelText("What happened? (required)") as HTMLTextAreaElement).value).toBe("Again");
   });
 
   it("is offered on the crash screen with the error message as context", async () => {
@@ -94,8 +94,8 @@ describe("Report a technical problem", () => {
     const dialog = screen.getByRole("dialog", { name: "Report a technical problem" });
     expect(within(dialog).getByText("Error message: TypeError: Cannot read properties of undefined")).toBeDefined();
     // The user's text stays empty: the error goes into the context only.
-    expect((within(dialog).getByLabelText("What happened?") as HTMLTextAreaElement).value).toBe("");
-    await input.type(within(dialog).getByLabelText("What happened?"), "Opened a task");
+    expect((within(dialog).getByLabelText("What happened? (required)") as HTMLTextAreaElement).value).toBe("");
+    await input.type(within(dialog).getByLabelText("What happened? (required)"), "Opened a task");
     await input.click(within(dialog).getByRole("button", { name: "Send report" }));
     await screen.findByText("Sent as TR-12.");
     // The app around the crash screen is broken: no link into it.
@@ -112,12 +112,12 @@ describe("My reports link in the dialog (issue 269)", () => {
     const input = userEvent.setup();
     const link = screen.getByRole("link", { name: "My reports" });
     expect(link.getAttribute("href")).toBe("#/me?section=technical-reports");
-    await input.type(screen.getByLabelText("What happened?"), "Half a sentence");
+    await input.type(screen.getByLabelText("What happened? (required)"), "Half a sentence");
     await input.click(link);
     expect(close).not.toHaveBeenCalled();
     expect(screen.getByText("Send or cancel this report first.")).toBeDefined();
     expect(window.location.hash).toBe("#/projects/p/documents?q=secret");
-    await input.clear(screen.getByLabelText("What happened?"));
+    await input.clear(screen.getByLabelText("What happened? (required)"));
     await input.click(link);
     expect(close).toHaveBeenCalledTimes(1);
     expect(window.location.hash).toBe("#/me?section=technical-reports");
@@ -193,7 +193,7 @@ describe("closing the report dialog", () => {
     const input = userEvent.setup();
     await input.keyboard("{Escape}");
     expect(close).toHaveBeenCalledTimes(1);
-    await input.type(screen.getByLabelText("What happened?"), "Half a sentence");
+    await input.type(screen.getByLabelText("What happened? (required)"), "Half a sentence");
     await input.keyboard("{Escape}");
     expect(close).toHaveBeenCalledTimes(1);
     await input.click(screen.getByRole("button", { name: "Cancel" }));

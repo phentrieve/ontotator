@@ -95,7 +95,7 @@ it("the menu entries name why they do nothing for the selection", () => {
 it("asks for the reason, shows the consequences, then pauses with the preview's token after I understand", async () => {
   const onApplied = vi.fn();
   render(<BulkPauseDialog projectKey="p" action="pause" rows={rows} onClose={vi.fn()} onApplied={onApplied} />);
-  const dialog = await screen.findByRole("dialog", { name: "Pause texts: 4 texts" });
+  const dialog = await screen.findByRole("dialog", { name: "Pause: 4 texts" });
   expect(await within(dialog).findByText("Pause 2 texts with 3 open tasks")).toBeTruthy();
   expect(api.pauseTexts).toHaveBeenCalledWith("p", "pause", { rows, preview: true }, expect.any(AbortSignal));
   expect(within(dialog).getByText("Will change:").parentElement?.textContent).toBe("Will change: the work on 3 texts");
@@ -118,7 +118,7 @@ it("asks for the reason, shows the consequences, then pauses with the preview's 
 it("a release needs no reason; a stale token shows the new preview and asks again", async () => {
   const onApplied = vi.fn();
   render(<BulkPauseDialog projectKey="p" action="release" rows={rows} onClose={vi.fn()} onApplied={onApplied} />);
-  const dialog = await screen.findByRole("dialog", { name: "Release texts: 4 texts" });
+  const dialog = await screen.findByRole("dialog", { name: "Release: 4 texts" });
   const button = await within(dialog).findByRole("button", { name: "Release 2 texts" });
   expect(within(dialog).getByLabelText("Reason (optional)")).toBeTruthy();
   fireEvent.click(button);
@@ -182,6 +182,6 @@ it("names one selected text in the singular (issue 613)", () => {
   expect(pauseActionLabel("pause", 1)).toBe("Pause text…");
   expect(pauseActionLabel("release", 1)).toBe("Release text…");
   expect(pauseActionLabel("pause", 2)).toBe("Pause texts…");
-  expect(pauseTitle("release", 3)).toBe("Release texts");
-  expect(pauseTitle("pause", 1)).toBe("Pause text");
+  expect(pauseTitle("release")).toBe("Release");
+  expect(pauseTitle("pause")).toBe("Pause");
 });

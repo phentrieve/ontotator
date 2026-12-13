@@ -20,6 +20,7 @@ export function personLabel(person: PersonRef | null | undefined, options?: { fa
   if (!person) return options?.fallback ?? DEFAULT_PERSON_FALLBACK;
   const name = person.display_name?.trim();
   if (!name) return person.pseudonym;
+  if (name === person.pseudonym) return person.is_me ? `${name} (you)` : name;
   return person.is_me ? `${name} (${person.pseudonym}, you)` : `${name} (${person.pseudonym})`;
 }
 

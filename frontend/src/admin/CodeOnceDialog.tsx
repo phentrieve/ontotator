@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { components } from "../api/generated";
-import { Button, Checkbox, Dialog, InlineMessage, Toolbar } from "../ui";
+import { Button, Checkbox, Dialog, InlineMessage, ReasonButton, Toolbar } from "../ui";
 import { formatTime } from "../app/submissionLabels";
 
 export type CodeOnceDialogProps = components["schemas"]["CodeResponse"] & {
@@ -68,7 +68,7 @@ function CodeSession(props: CodeOnceDialogProps): JSX.Element {
   const state = (what: "code" | "text") => copy?.what === what ? copy.state : "idle";
 
   return <Dialog open title={`${kind === "setup" ? "Setup code" : "Reset code"}${username ? ` for ${username}` : ""}`} size="sm" onClose={acknowledged ? close : undefined} closeOnBackdrop
-    footer={<Button variant="primary" disabled={!acknowledged} onClick={close}>Close</Button>}>
+    footer={<ReasonButton variant="primary" reason={acknowledged ? null : "Tick the box above to confirm you have handed over or stored the code."} onClick={close}>Close</ReasonButton>}>
     <p>This code is shown only once. Hand it over in person or by a secure channel.</p>
     <p className="code-once-value"><code>{code}</code></p>
     <p>This code works once and expires in {validity}, on <time dateTime={expires_at}>{formatTime(expires_at)}</time> (local time).</p>
@@ -78,7 +78,7 @@ function CodeSession(props: CodeOnceDialogProps): JSX.Element {
     </Toolbar>
     {copy?.state === "copied" && <InlineMessage tone="success">Copied to clipboard.</InlineMessage>}
     {copy?.state === "failed" && <InlineMessage tone="error">Could not copy to the clipboard. Select and copy the code manually.</InlineMessage>}
-    <details><summary>Hand-over text</summary><pre className="handover-text">{text}</pre></details>
+    <details className="code-once-details"><summary>Hand-over text</summary><pre className="handover-text">{text}</pre></details>
     <Checkbox id={checkboxId} label="I have handed over or stored the code" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
   </Dialog>;
 }

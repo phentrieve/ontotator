@@ -21,6 +21,10 @@
 .documents-search .form-control { width: 100%; padding-inline-end: calc(var(--space-2) + 24px); }
 .documents-search .form-control::-webkit-search-cancel-button { display: none; }
 .documents-search .btn-icon { position: absolute; inset-inline-end: 2px; }
+@media (max-width: 699px) {
+  .documents-search { flex: 1 1 100%; min-width: 0; }
+  .documents-search .form-control { max-width: none; }
+}
 .documents-filter-active { min-width: 18px; padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font-size: var(--size-xs); line-height: var(--leading-xs); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; text-align: center; }
 .documents-filter-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-width: 0; }
 .documents-filter-count { margin: 0; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }

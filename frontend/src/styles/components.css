@@ -414,6 +414,7 @@ textarea.form-control {
   gap: var(--space-1);
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
   font-size: var(--size-sm);
   line-height: var(--leading-sm);
   font-weight: var(--weight-strong);
@@ -445,8 +446,13 @@ textarea.form-control {
 .empty-state--compact { padding: var(--space-3) 0; }
 .empty-state-title { margin: 0; font-size: var(--size-xl); line-height: var(--leading-xl); font-weight: var(--weight-strong); }
 .empty-state--compact .empty-state-title { font-size: var(--size-md); line-height: var(--leading-md); }
+.not-found-title { margin: 0; font-family: var(--font-serif); font-size: var(--size-2xl); line-height: var(--leading-2xl); font-weight: var(--weight-regular); text-wrap: balance; }
 .empty-state-body { margin-top: var(--space-2); color: var(--text-muted); }
 .empty-state-action { margin-top: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.form-control-wrap { display: flex; align-items: stretch; gap: var(--space-1); }
+.form-control-wrap > .form-control { flex: 1 1 auto; min-width: 0; }
+.password-toggle { flex: none; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 /* Filters sit on one even grid so five controls read as one calm group. */
@@ -655,7 +661,7 @@ a.shell-product { display: inline-flex; align-items: center; min-height: 24px; c
 /* Issue 611: a refusal or notice page has one section; the toast after it must not leave its rule standing. */
 .shell-page .detail-section--alone { border-bottom: 0; }
 .shell-page :not(td) > .toolbar { margin-block: var(--space-3); }
-.shell-page :is(.form-control, .form-select) { max-width: var(--field-max-width); }
+.shell-page :is(.form-control, .form-select, .form-control-wrap) { max-width: var(--field-max-width); }
 .shell-page input.form-control[type="number"] { max-width: 8rem; }
 .shell-page .toolbar .form-group { margin-bottom: 0; }
 .notice { font-size: var(--size-md); line-height: var(--leading-md); }
@@ -1294,6 +1300,15 @@ details > summary { min-height: 24px; }
 .axis-value--absent { color: var(--axis-absent-text); background: var(--axis-absent-fill); }
 .axis-value--uncertain { color: var(--axis-uncertain-text); background: var(--axis-uncertain-fill); }
 .axis-value--patient { color: var(--axis-patient-text); background: var(--axis-patient-fill); }
+/* On selected rows and consolidation results (--accent-light), give the Patient pill a raised surface and subtle border so it stays distinct without clipping inline text. */
+.doc-item.selected .axis-value--patient {
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--axis-patient-text) 35%, transparent);
+}
+.cons-result .axis-value--patient {
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--axis-patient-text) 35%, transparent);
+}
 .axis-value--family { color: var(--axis-family-text); background: var(--axis-family-fill); }
 .axis-value--other { color: var(--axis-other-text); background: var(--axis-other-fill); }
 .axis-value--current { color: var(--axis-current-text); background: var(--axis-current-fill); }

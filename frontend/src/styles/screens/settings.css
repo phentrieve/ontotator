@@ -65,9 +65,13 @@
   padding-block-start: 0;
 }
 
-/* Save sits at the end of every section form (UX audit G). */
+/* Save sits at the end of every section form (UX audit G). Inside a card the grid gap already separates it. */
 .project-settings-sections .settings-section-actions {
   margin-block: var(--space-4) 0;
+}
+
+.project-settings-sections :is(.settings-card, .settings-card > fieldset) > .settings-section-actions {
+  margin-block-start: 0;
 }
 
 /* The page title reads as an eyebrow ("{project} · Settings"); the tabs and cards carry the structure. */
@@ -271,7 +275,8 @@ summary.settings-card-title {
 
 /* The one-time code: large, letter-spaced, in a sunken box, so it reads aloud and copies by hand without slips. */
 .code-once-value code { display: block; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--surface-sunken);
-  font-size: var(--size-xl); letter-spacing: 0.15em; text-align: center; overflow-wrap: anywhere; }
+  font-size: var(--size-lg); letter-spacing: 0.08em; text-align: center; overflow-wrap: anywhere; text-wrap: balance; }
+.code-once-details { margin-bottom: var(--space-3); }
 /* An API token is long: normal size, broken anywhere (not at its hyphens), one click selects it whole. */
 .code-once-value--token code { font-size: var(--size-md); letter-spacing: 0; text-align: left; word-break: break-all; user-select: all; }
 

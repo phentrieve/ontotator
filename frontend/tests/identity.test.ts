@@ -9,6 +9,8 @@ it("formats people for leads and others", () => {
   );
   expect(personLabel({ pseudonym: "ann-0004", display_name: null })).toBe("ann-0004");
   expect(personLabel({ pseudonym: "ann-0004", display_name: "" })).toBe("ann-0004");
+  expect(personLabel({ pseudonym: "ann-0004", display_name: "ann-0004" })).toBe("ann-0004");
+  expect(personLabel({ pseudonym: "ann-0004", display_name: "ann-0004", is_me: true })).toBe("ann-0004 (you)");
   expect(personLabel(null)).toBe("—");
   expect(personLabel(undefined, { fallback: "Former member" })).toBe("Former member");
 });

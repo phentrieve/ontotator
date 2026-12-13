@@ -70,7 +70,7 @@ async function run(page: Page, action: "Pause" | "Release", texts: number, chang
   // One selected text: the entry and the title read in the singular (issue 613).
   const noun = texts === 1 ? "text" : "texts";
   await menu.getByRole("menuitem", { name: `${action} ${noun}…` }).click();
-  const dialog = page.getByRole("dialog", { name: `${action} ${noun}: ${texts} ${noun}` });
+  const dialog = page.getByRole("dialog", { name: `${action}: ${texts} ${noun}` });
   const apply = dialog.getByRole("button", { name: `${action} ${changed} ${changed === 1 ? "text" : "texts"}` });
   await expect(apply).toBeVisible();
   if (reason) await dialog.getByLabel(/^Reason/).fill(reason);
@@ -113,7 +113,7 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
 
     // The dialog: the preview by consequence, the required reason.
     await menu.getByRole("menuitem", { name: "Pause texts…" }).click();
-    const dialog = page.getByRole("dialog", { name: "Pause texts: 4 texts" });
+    const dialog = page.getByRole("dialog", { name: "Pause: 4 texts" });
     const groups = dialog.getByRole("list", { name: "Preview" }).getByRole("listitem");
     await expect(groups).toHaveCount(2);
     await expect(groups.nth(0)).toContainText("Pause 2 texts with 3 open tasks · Tom Reis 2, R. Roe 1");
@@ -245,7 +245,7 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
     await expect(pauseEntry).toHaveAttribute("aria-disabled", "true");
     await expect(pauseEntry).toContainText("The selected texts are already paused.");
     await again.getByRole("menuitem", { name: "Release texts…" }).click();
-    const release = page.getByRole("dialog", { name: "Release texts: 4 texts" });
+    const release = page.getByRole("dialog", { name: "Release: 4 texts" });
     await expect(release.getByRole("list", { name: "Preview" }).getByRole("listitem").first()).toContainText("Release 3 texts with 4 open tasks");
     await expect(release.getByLabel("Reason (optional)")).toBeVisible();
     expect(await noHorizontalScroll(page)).toBe(true);
@@ -344,7 +344,7 @@ for (const [width, height, suffix] of [[1440, 900, ""], [390, 844, "-phone"]] as
     // The release names the task the report still pauses.
     const menu = await openMenu(page);
     await menu.getByRole("menuitem", { name: "Release text…" }).click();
-    const release = page.getByRole("dialog", { name: "Release text: 1 text" });
+    const release = page.getByRole("dialog", { name: "Release: 1 text" });
     const groups = release.getByRole("list", { name: "Preview" }).getByRole("listitem");
     await expect(groups.nth(1)).toContainText("1 task stays paused · paused by a problem report as well: decide the report under Problem reports");
     expect(await noHorizontalScroll(page)).toBe(true);

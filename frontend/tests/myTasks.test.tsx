@@ -229,7 +229,8 @@ describe("My tasks component", () => {
       expect(screen.queryByRole("button", { name: "Reopened, why" })).toBeNull();
       // Narrow: the notice under the badge says it once.
       expect(rows[0].querySelector(".task-lead-reason")).toBeNull();
-      expect(paused).toMatch(/In progress.*Paused.*The text names two doses\./);
+      expect(paused).toMatch(/Paused.*The text names two doses\./);
+      expect(paused).not.toContain("In progress");
       // Two projects are listed: each row names its project.
       expect(consolidation).toMatch(/doc-2.*Project Q \(q\).*Consolidation.*Reason from the lead: Assertion differs.*Open/);
       expect(within(rows[0]).getByRole("link", { name: "Continue" })).toBeDefined();
@@ -310,7 +311,7 @@ describe("My tasks component", () => {
     expect(tabNames()).toEqual(["To do, 2", "Paused, 2", "Submitted, 0", "All, 2"]);
   });
 
-  it("shows pauses alongside underlying status and keeps saved work accessible", async () => {
+  it("shows only the pause badge on paused tasks and keeps saved work accessible", async () => {
     vi.mocked(api.listMyTasks).mockResolvedValue([
       { ...task(11, "open"), held: true, hold_reason: "Source evidence needs clarification" },
       { ...task(12, "submitted"), held: true, hold_reason: "Lead is checking a reported conflict" },
@@ -319,11 +320,11 @@ describe("My tasks component", () => {
     const onNavigate = vi.fn();
     const rendered = render(<MyTasks projects={[]} onNavigate={onNavigate} />);
     const rows = await screen.findAllByTestId("task-row");
-    expect(within(rows[0]).getByText("Open")).toBeDefined();
+    expect(within(rows[0]).queryByText("Open")).toBeNull();
     expect(within(rows[0]).getByText("Paused")).toBeDefined();
     expect(within(rows[0]).getByText("Source evidence needs clarification")).toBeDefined();
     expect(within(rows[0]).queryByRole("link", { name: "Start" })).toBeNull();
-    expect(within(rows[1]).getByText("Submitted")).toBeDefined();
+    expect(within(rows[1]).queryByText("Submitted")).toBeNull();
     expect(within(rows[1]).getByText("Paused")).toBeDefined();
     expect(tabNames()).toEqual(["To do, 2", "Paused, 2", "Submitted, 1", "All, 3"]);
     const action = within(rows[0]).getByRole("link", { name: "View paused task" });

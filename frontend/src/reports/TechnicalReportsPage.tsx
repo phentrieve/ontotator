@@ -5,7 +5,7 @@ import { taskLabels } from "../app/labels";
 import { formatTime } from "../app/submissionLabels";
 import { personLabel, taskText } from "../app/identity";
 import { annotationTaskName } from "../editor/modes";
-import { Button, EmptyState, InlineMessage, Select, Toolbar } from "../ui";
+import { Button, EmptyState, InlineMessage, Select, StatusBadge, Toolbar } from "../ui";
 import "./reports.css";
 
 /** Sent after a report changed status: the navigation's open count reloads. */
@@ -162,7 +162,11 @@ export function TechnicalReportsPage(): JSX.Element {
         <ul className="technical-report-list" aria-label="Technical reports">
           {reports.map(report => <li key={report.id}>
             <article className="technical-report-card" aria-labelledby={`technical-report-${report.id}`}>
-              <h2 id={`technical-report-${report.id}`}>{`${report.reference} · ${STATUS_LABEL[report.status]}`}</h2>
+              <h2 id={`technical-report-${report.id}`}>
+                <span>{report.reference}</span>
+                <span className="visually-hidden">{" · "}</span>
+                <StatusBadge tone={report.status === "open" ? "warning" : "success"}>{STATUS_LABEL[report.status]}</StatusBadge>
+              </h2>
               <p className="technical-report-description">{report.description}</p>
               <dl className="technical-report-facts">{reportFacts(report).map(([label, value]) => <div key={label}>
                 <dt>{label}</dt><dd>{value}</dd>

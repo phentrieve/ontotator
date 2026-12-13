@@ -67,10 +67,10 @@ export function TechnicalReportDialog({ crashMessage, onClose }: { crashMessage?
   // The address may be open already (no route change): the section is told to scroll into view.
   const showMine = () => { onClose(); window.dispatchEvent(new Event(SHOW_MY_TECHNICAL_REPORTS)); };
   const footer = receipt
-    ? <Button ref={close} onClick={onClose}>Close</Button>
+    ? <Button key="close" ref={close} onClick={onClose}>Close</Button>
     : <>
-      <Button onClick={onClose} disabled={busy}>Cancel</Button>
-      <Button variant="primary" aria-disabled={busy || undefined} onClick={() => { void send(); }}>{busy ? "Sending…" : "Send report"}</Button>
+      <Button key="cancel" onClick={onClose} disabled={busy}>Cancel</Button>
+      <Button key="send" variant="primary" aria-disabled={busy || undefined} onClick={() => { void send(); }}>{busy ? "Sending…" : "Send report"}</Button>
     </>;
   return <Dialog open title="Report a technical problem" size="md" initialFocus={receipt ? close : textarea}
     // With text typed only Cancel closes: Esc must not drop what the user wrote.
@@ -86,7 +86,7 @@ export function TechnicalReportDialog({ crashMessage, onClose }: { crashMessage?
         if (description.trim()) { event.preventDefault(); setFieldError("Send or cancel this report first."); textarea.current?.focus(); return; }
         showMine();
       }}>My reports</a>: the reports you sent and whether they are done.</p>}
-      <Textarea id="technical-report-description" ref={textarea} label="What happened?" rows={6} maxLength={MAX_DESCRIPTION}
+      <Textarea id="technical-report-description" ref={textarea} label="What happened?" required rows={6} maxLength={MAX_DESCRIPTION}
         hint="What did you do, and what did you see? Do not add patient details beyond what is needed."
         error={fieldError ?? undefined} value={description} disabled={busy}
         onChange={event => { setDescription(event.target.value); if (fieldError) setFieldError(null); }} />

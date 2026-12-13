@@ -55,7 +55,7 @@ function NoteLine({ note }: { note: UploadNote }): JSX.Element {
   const [open, setOpen] = useState(false);
   return <li className={note.tone === "warning" ? "upload-note upload-note--warning" : "upload-note"}>
     <span className="upload-note-text">{note.text}</span>
-    {note.details.length > 0 && <Button size="sm" variant="quiet" aria-expanded={open} aria-controls={`${id}-details`} aria-label={`${open ? "Hide" : "Show"}: ${note.text}`} onClick={() => setOpen(value => !value)}>{open ? "Hide" : "Show"}</Button>}
+    {note.details.length > 0 && <Button size="sm" variant="quiet" className="btn-link" aria-expanded={open} aria-controls={`${id}-details`} aria-label={`${open ? "Hide" : "Show"}: ${note.text}`} onClick={() => setOpen(value => !value)}>{open ? "Hide" : "Show"}</Button>}
     {open && <ul id={`${id}-details`} className="upload-note-details">{note.details.map((line, index) => <li key={index}>{line}</li>)}</ul>}
   </li>;
 }

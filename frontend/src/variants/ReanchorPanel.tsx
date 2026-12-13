@@ -7,6 +7,7 @@ import { ReasonButton } from '../ui/Help';
 import { DiffView } from '../translation/DiffView';
 import { diffText, type TextDiffPart } from '../translation/textDiff';
 import { toUtf16 } from '../spans/offsets';
+import { wholeWordWindow } from '../spans/wholeWordWindow';
 import type { CodepointSegment } from '../spans/adapter';
 
 type Window = ReanchorItem['new_context'];
@@ -54,23 +55,6 @@ const stretchIn = (context: Window, windows: readonly Window[]): Span | null => 
 
 /** Codepoints around a place in the current context, as the server frames its window. */
 const CONTEXT = 40;
-/** Max codepoints to expand outward to a word boundary, matching `domain/reanchor.py:_whole_word_window`. */
-const WORD_BOUNDARY_LIMIT = 32;
-const isSpace = (char: string) => /\s/.test(char);
-
-/** Extend [left, right) to nearby token edges, without unbounded scans of unbroken text. */
-function wholeWordWindow(points: readonly string[], left: number, right: number): [number, number] {
-  let start = left, end = right;
-  while (start > 0 && start < points.length && !(isSpace(points[start - 1]) || isSpace(points[start]))) {
-    if (left - start === WORD_BOUNDARY_LIMIT) { start = left; break; }
-    start -= 1;
-  }
-  while (end > 0 && end < points.length && !(isSpace(points[end - 1]) || isSpace(points[end]))) {
-    if (end - right === WORD_BOUNDARY_LIMIT) { end = right; break; }
-    end += 1;
-  }
-  return [start, end];
-}
 
 /**
  * The current context at a place (issue 660): the server's window, centred on place 1, when the place lies in it;

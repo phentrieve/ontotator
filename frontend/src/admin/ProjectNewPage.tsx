@@ -71,7 +71,10 @@ export function ProjectNewPage({ onNavigate }: { onNavigate: (route: Route) => v
         </Select> : <ProfileUpload onChange={next => { setUploaded(next); setPins({}); }} disabled={busy} />}
         <PinFields ids={ids} ontologies={metadata.ontologies} value={shownPins} onChange={setPins} disabled={busy}
           loaded={source === "upload" && uploaded ? loadedPinFields(uploaded.profile) : undefined} />
-        <Button ref={createButton} type="submit" variant="primary" loading={busy} disabled={source === "upload" && uploaded === null}>Create project</Button>
+        <div className="toolbar">
+          <Button onClick={() => onNavigate({ name: "projects" })} disabled={busy}>Cancel</Button>
+          <Button ref={createButton} type="submit" variant="primary" loading={busy} disabled={source === "upload" && uploaded === null}>Create project</Button>
+        </div>
       </fieldset>
       {error !== undefined && !keyError && <ErrorNotice error={error} />}
     </form>}

@@ -411,10 +411,10 @@ export function ConsolidationScreen(props: ConsolidationScreenProps): JSX.Elemen
           {editInEditor && <Button size="sm" variant="quiet" title="For span changes and findings the comparison cannot express" onClick={editInEditor}>Open in full editor</Button>}
           {props.headerActions}
           {/* Issue 597: a mouse click keeps the text selection it quotes. */}
-          {asks && <Button size="sm" className="ask-lead-entry" onMouseDown={event => event.preventDefault()}
+          {asks && <Button size="sm" variant="quiet" className="ask-lead-entry" onMouseDown={event => event.preventDefault()}
             onClick={() => setAsking({ quote: askQuote() })}>{`${ASK_LABEL}…`}</Button>}
           {props.reportActions}
-          {!readOnly && decidedCount > 0 && <MenuButton label="More task actions" buttonLabel="More…" size="sm" items={[
+          {!readOnly && decidedCount > 0 && <MenuButton label="More task actions" buttonLabel="More…" size="sm" variant="quiet" items={[
             { id: "reopen-all", label: "Reopen all decisions…", onSelect: () => setReopeningAll({ open: true, busy: false }) },
           ]} />}
         </div>}

@@ -121,8 +121,8 @@
 }
 
 /* Quiet tools: the task's own buttons (Guidelines, Report a text problem) drawn as the quiet variant. */
-.cons-header-actions .btn-secondary { background: transparent; border-color: transparent; }
-.cons-header-actions .btn-secondary:hover { background: var(--surface-sunken); }
+.cons-header-actions .btn-secondary { background: transparent; border-color: transparent; color: var(--text-muted); }
+.cons-header-actions .btn-secondary:hover { background: var(--surface-sunken); border-color: transparent; color: var(--text); }
 
 .cons-passage-form {
   display: grid;

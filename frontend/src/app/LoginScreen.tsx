@@ -132,7 +132,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ notice, overlay = fals
         </InlineMessage>
       )}
       {view === "login" ? (
-        <form aria-labelledby="login-title" onSubmit={submitLogin} className="login-form">
+        <form key="login" aria-labelledby="login-title" onSubmit={submitLogin} className="login-form">
           <h1 id="login-title" ref={headingRef} tabIndex={-1}>Log in to Ontotator</h1>
           {info && <InlineMessage tone="info">{info}</InlineMessage>}
           <TextInput
@@ -166,7 +166,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ notice, overlay = fals
           </Button>
         </form>
       ) : (
-        <form aria-labelledby="code-title" onSubmit={submitCode} className="login-form">
+        <form key="code" aria-labelledby="code-title" onSubmit={submitCode} className="login-form">
           <h1 id="code-title" ref={headingRef} tabIndex={-1}>Set your password</h1>
           <TextInput
             id="code-username"

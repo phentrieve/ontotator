@@ -908,8 +908,12 @@ function LeadDocuments({ projectKey, query: route, onNavigate, canOverrideTransl
   const emptyState = (bar: DocumentRowsPage["bar"]): JSX.Element => {
     if (showSelected) return <EmptyState title="The selected texts are no longer in this project." />;
     if (query.q && !emptyProject) {
-      if (tab === "all" || !bar.all_tab_shown) return <EmptyState title="No texts match this search." />;
-      return <EmptyState title="No texts in this tab match this search." action={<RouteLink route={tabRoute(projectKey, query, "all")} className="btn btn-secondary" onNavigate={navigateLink}>{`Show ${plural(bar.all_tab_shown, "text")} under All`}</RouteLink>} />;
+      const clearSearch = <Button onClick={() => changeFilter({ q: undefined })}>Clear search</Button>;
+      if (tab === "all" || !bar.all_tab_shown) return <EmptyState title="No texts match this search." action={clearSearch} />;
+      return <EmptyState title="No texts in this tab match this search." action={<>
+        <RouteLink route={tabRoute(projectKey, query, "all")} className="btn btn-secondary" onNavigate={navigateLink}>{`Show ${plural(bar.all_tab_shown, "text")} under All`}</RouteLink>
+        {clearSearch}
+      </>} />;
     }
     if (tabCount(bar, tab) === 0) return <TabEmptyState tab={emptyProject ? "all" : tab} projectKey={projectKey} onNavigate={navigateLink} onUpload={uploadButton} />;
     return <EmptyState title="No texts match these filters." action={<Button size="sm" onClick={clearAll}>Clear all</Button>} />;
