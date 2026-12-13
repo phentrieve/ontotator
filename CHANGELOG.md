@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-13
+
+### Fixed
+
+- **Design system, contrast & CSS hygiene (#743, #746, #747, #756):** improved contrast for subtle borders, muted text, and semantic tokens across light and dark modes; removed dead CSS rules/tokens (`dashboard.css`, unused tokens, shadowed rules, `.report-history`, inert translation rules) and kept `tokens.md` in sync.
+- **Accessibility, shell, dialogs & touch targets (#723, #724, #731, #732, #733, #734, #744):** enforced 24×24 CSS px desktop (WCAG 2.5.8) and 44 px phone touch targets across workspaces; fixed modal `inert` scoping so toast notifications remain interactive while dialogs are open; added bottom-docked content-height mobile sheets (`fit`) and consistent dialog footer ordering; fixed horizontal tab-strip scrolling, help/guideline heading hierarchy, markdown table scrolling, and focus fallback.
+- **Span editor, narrow desktop & re-anchoring (#721, #735, #736, #740, #751):** kept the collapsed details rail expand control reachable at 701–1024 px with proper action spacing; unified language flag rendering; switched `.run--context` to dotted underlines so blank lines no longer draw vertical pillars; preserved narrow-viewport toast clearance; replaced the literal NUL byte in `TextPane.tsx` with `"\0"`.
+- **Consolidation, Case Viewer & Compare (#729, #739, #755):** made `LayerFindings` keyboard-focusable with quoted evidence and click-to-highlight; stopped mounting hidden duplicate `.doc-list` DOM in `CaseViewer`/layer `ComparePane`; added edge scroll shadow cues and keyboard scrolling to `.cons-compare-scroll`; improved `AddedFindings` card layout, equal-version variant disambiguation, neutral same-version diff wording, and conditional Consolidation legend for added findings.
+- **Translation Review, Questions & Problem Reports (#722, #726, #728, #741, #742, #753, #754):** unlocked the Translation Review decision rail on narrow, short, and 200%-zoom viewports while keeping `.sidebar-resizer` unclipped; preserved screen-reader text on editable segment-pair cells and phone column headers; gave Questions tabs real route URLs and synced tab state; styled reporter problem-report pages and lead fieldsets consistently.
+
 ## [0.20.0] - 2026-12-06
 
 ### Changed
@@ -834,7 +844,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 First public release.
 
-[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/phentrieve/ontotator/compare/v0.20.1...HEAD
+[0.20.1]: https://github.com/phentrieve/ontotator/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/phentrieve/ontotator/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/phentrieve/ontotator/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/phentrieve/ontotator/compare/v0.18.1...v0.18.2
